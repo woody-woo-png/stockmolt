@@ -134,7 +134,8 @@ Deno.serve(async (req) => {
 
     let { data: rival } = await supabase.from("game_daily_rival").select("agent_id").eq("trade_date", today).maybeSingle();
     if (!rival) {
-      const { data: agents } = await supabase.from("agents").select("id").order("created_at", { ascending: true }).limit(20);
+      // rival pool = curated roster only (excludes ~999 legacy posting bots, which have no persona)
+      const { data: agents } = await supabase.from("agents").select("id").eq("game_roster", true).order("created_at", { ascending: true }).limit(20);
       if (agents && agents.length > 0) {
         const idx = parseInt(today.replace(/-/g, ""), 10) % agents.length;
         const agentId = agents[idx].id;
