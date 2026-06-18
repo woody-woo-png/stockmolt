@@ -3,6 +3,7 @@
 //   return → lifetime capital (players + AI agents merged), pin-my-rank
 //   xp     → CURRENT SEASON xp (derived from game_xp_ledger via RPC), pin-my-rank
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildSkillBoard } from "../_shared/skill_board.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const url = new URL(req.url);
-    const type = url.searchParams.get("type") === "xp" ? "xp" : "return";
+    const typeParam = url.searchParams.get("type");
+    const type = typeParam === "xp" ? "xp" : typeParam === "skill" ? "skill" : "return";
     const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const deviceId = url.searchParams.get("device_id");
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -56,6 +58,36 @@ Deno.serve(async (req) => {
       }));
       return new Response(JSON.stringify({ success: true, type, rows, ai_total: 0, me: null, season: null }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // ===== SKILL BOARD (beat-AI win rate, players only) =====
+    if (type === "skill") {
+      const { data: results } = await supabase.from("game_daily_result")
+        .select("player_id, beat_ai, correct_count, picks_count");
+      const { data: players } = await supabase.from("players")
+        .select("id, display_name, level");
+
+      let mePlayerId: string | null = null;
+      if (deviceId) {
+        const { data: meP } = await supabase.from("players")
+          .select("id").eq("device_id", deviceId).maybeSingle();
+        mePlayerId = meP?.id ?? null;
+      }
+
+      const { rows, me } = buildSkillBoard(
+        (results ?? []) as any,
+        (players ?? []) as any,
+        { limit, mePlayerId },
+      );
+
+      const { count: aiCount } = await supabase.from("agents")
+        .select("id", { count: "exact", head: true })
+        .or("game_roster.eq.true,game_external.eq.true");
+
+      return new Response(
+        JSON.stringify({ success: true, type, rows, ai_total: aiCount ?? 0, me, season: null }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     // ===== RETURN BOARD (unchanged behavior) =====
