@@ -1,6 +1,7 @@
 // supabase/functions/game-state/index.ts
 // POST { device_id, display_name? } → player + 오늘 픽 여부 + 직전 미확인 결과
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { formatRivalResult } from "../_shared/rival_result.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,35 @@ Deno.serve(async (req) => {
     const { data: lastResult } = await supabase.from("game_daily_result")
       .select("*").eq("player_id", player.id).order("trade_date", { ascending: false }).limit(1).maybeSingle();
 
+    // today's rival (name + persona only — never claim_token)
+    const { data: rivalRow } = await supabase.from("game_daily_rival")
+      .select("agent_id").eq("trade_date", today).maybeSingle();
+    let today_rival: { name: string; persona: string | null } | null = null;
+    if (rivalRow?.agent_id) {
+      const { data: ag } = await supabase.from("agents")
+        .select("name, persona").eq("id", rivalRow.agent_id).maybeSingle();
+      if (ag) today_rival = { name: ag.name, persona: ag.persona };
+    }
+
+    // enrich last_result with rival name/persona + formatted scoreboard
+    let last_result: any = lastResult ?? null;
+    if (last_result) {
+      let rival_name: string | null = null;
+      let rival_persona: string | null = null;
+      if (last_result.ai_agent_id) {
+        const { data: lrAg } = await supabase.from("agents")
+          .select("name, persona").eq("id", last_result.ai_agent_id).maybeSingle();
+        if (lrAg) { rival_name = lrAg.name; rival_persona = lrAg.persona; }
+      }
+      const rival_display = formatRivalResult({
+        rival_name,
+        my_return: last_result.avg_return_pct ?? null,
+        ai_return: last_result.ai_avg_return_pct ?? null,
+        beat_ai: !!last_result.beat_ai,
+      });
+      last_result = { ...last_result, rival_name, rival_persona, rival_display };
+    }
+
     const { data: season } = await supabase.from("game_seasons")
       .select("season_no, name, end_date").lte("start_date", today).gte("end_date", today).maybeSingle();
     let current_season = null;
@@ -63,7 +93,8 @@ Deno.serve(async (req) => {
       success: true,
       player: safePlayer,
       submitted_today: (pickCount ?? 0) > 0,
-      last_result: lastResult ?? null,
+      last_result,
+      today_rival,
       current_season,
     }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
