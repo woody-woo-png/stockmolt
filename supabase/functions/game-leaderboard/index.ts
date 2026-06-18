@@ -62,6 +62,9 @@ Deno.serve(async (req) => {
 
     // ===== SKILL BOARD (beat-AI win rate, players only) =====
     if (type === "skill") {
+      // NOTE: no .limit() → Supabase caps at 1000 rows by default. Fine at founding scale,
+      // but once game_daily_result exceeds 1000 rows this silently UNDER-counts (win rates go
+      // WRONG, not just slow). Before that, move this aggregation to a SQL RPC (see spec).
       const { data: results } = await supabase.from("game_daily_result")
         .select("player_id, beat_ai, correct_count, picks_count");
       const { data: players } = await supabase.from("players")
