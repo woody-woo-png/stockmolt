@@ -1,0 +1,125 @@
+/* war.css — Sector War map (StockMolt). Scoped under #war-root. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700&display=swap');
+
+#war-root{--emp:#4f8cff;--car:#ff8a3d;--ai:#b06bff;--neu:#5b6478;--glass:rgba(12,16,30,.6);--line:rgba(140,160,255,.14);--txt:#dfe5ff;--dim:#7d86a8;
+  display:none;margin:0 auto 14px;max-width:1600px;padding:0 12px;font-family:Inter,system-ui,sans-serif;color:var(--txt)}
+#war-root.on{display:block;flex:0 0 100%;width:100%;margin-top:14px}
+#page-game.active{flex-wrap:wrap}
+#page-game.active>#bf-layout{flex:1 1 100%}
+#war-root *{box-sizing:border-box}
+.war-stage{position:relative;height:680px;border-radius:18px;overflow:hidden;background:#02030a;border:1px solid rgba(140,160,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.war-stars{position:absolute;inset:0;width:100%;height:100%}
+.war-neb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;pointer-events:none}
+.war-neb.n1{width:55%;height:70%;left:-12%;top:15%;background:radial-gradient(circle,#1d3b8f,transparent 70%)}
+.war-neb.n2{width:50%;height:70%;right:-12%;top:20%;background:radial-gradient(circle,#8f3d12,transparent 70%)}
+.war-neb.n3{width:45%;height:60%;left:33%;top:22%;background:radial-gradient(circle,#4b1f8f,transparent 70%)}
+.war-map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.war-map:active{cursor:grabbing}
+.war-map .lbl{font-family:'JetBrains Mono',monospace;font-size:17px;letter-spacing:1.5px;fill:#e3e8ff;paint-order:stroke;stroke:#02030a;stroke-width:4px;pointer-events:none}
+.war-map .sub{font-family:'JetBrains Mono',monospace;font-size:13.5px;paint-order:stroke;stroke:#02030a;stroke-width:4px;pointer-events:none}
+.war-map .gov{font-family:Inter,sans-serif;font-size:12px;font-weight:600;fill:#ffd166;paint-order:stroke;stroke:#02030a;stroke-width:4px;pointer-events:none}
+.war-map .up{fill:#3ddc97}.war-map .dn{fill:#ff5d73}.war-map .flat{fill:#7d86a8}
+.war-map .storm{font-size:11px;letter-spacing:2px;font-weight:700;fill:#ffd166;pointer-events:none}
+.war-map .node{cursor:pointer}
+
+.war-hud{position:absolute;z-index:3;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.war-cap{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--dim);font-weight:600}
+.war-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+.war-top{top:14px;left:14px;right:14px;height:60px;display:flex;align-items:center;padding:0 20px;gap:26px}
+.war-brand{font-family:Orbitron,sans-serif;font-weight:700;letter-spacing:4px;font-size:15px;white-space:nowrap}
+.war-brand span{color:var(--dim);font-weight:500;margin-left:10px;letter-spacing:3px;font-size:11px}
+.war-standing{flex:1;display:flex;flex-direction:column;gap:6px;max-width:540px}
+.war-bar{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#141a2e}
+.war-bar i{display:block;height:100%;transition:width .8s}
+.war-legend{display:flex;gap:16px;font-size:11.5px;color:#b9c1e4;flex-wrap:wrap}
+.war-legend b{font-family:'JetBrains Mono';font-weight:500;color:#fff;margin-left:4px}
+.war-clock{margin-left:auto;text-align:right}
+.war-clock .t{font-family:'JetBrains Mono';font-size:18px;font-weight:500;letter-spacing:1px}
+
+.war-left{top:88px;left:14px;width:280px;padding:16px;max-height:calc(100% - 200px);overflow:auto}
+.war-feed{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.war-ev{font-size:12.5px;line-height:1.45;color:#c3cae9;padding-left:11px;border-left:2px solid var(--c,#5b6478)}
+.war-ev time{display:block;font-family:'JetBrains Mono';font-size:10px;color:var(--dim);margin-bottom:2px}
+.war-me{margin-top:14px;padding:13px;border-radius:12px;background:linear-gradient(160deg,rgba(176,107,255,.14),rgba(79,140,255,.06));border:1px solid rgba(176,107,255,.25)}
+.war-me .big{font-family:'JetBrains Mono';font-size:20px;font-weight:600;margin:6px 0 2px}
+.war-me p{font-size:12px;color:#c3cae9;line-height:1.45}
+.war-btn{margin-top:10px;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#fff;font:600 11px Inter;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+.war-btn:hover{background:rgba(255,255,255,.1)}
+
+.war-right{top:88px;right:14px;width:310px;padding:18px}
+.war-handle{display:none}
+.war-sys{display:flex;align-items:baseline;gap:10px;margin:8px 0 4px;flex-wrap:wrap}
+.war-sys h2{font-family:Orbitron;font-size:26px;letter-spacing:3px;margin:0}
+.war-tag{font-size:10px;letter-spacing:2px;padding:3px 8px;border-radius:20px;text-transform:uppercase;border:1px solid rgba(255,93,115,.5);color:#ff8597}
+.war-tag.calm{border-color:rgba(140,160,255,.3);color:#9aa5d6}
+.war-meta{font-size:12px;color:var(--dim);margin-bottom:14px}
+.war-ctrl{display:flex;flex-direction:column;gap:9px;margin:9px 0 14px}
+.war-row{display:grid;grid-template-columns:104px 1fr 54px;align-items:center;gap:10px;font-size:12px}
+.war-track{height:4px;background:#141a2e;border-radius:3px;overflow:hidden}
+.war-track i{display:block;height:100%;border-radius:3px}
+.war-num{font-family:'JetBrains Mono';text-align:right}
+.war-dirs{display:flex;gap:8px;margin-top:4px}
+.war-dirs button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#dfe5ff;font:700 12px Inter;letter-spacing:1.5px;cursor:pointer}
+.war-dirs button.long.on{background:rgba(61,220,151,.16);border-color:#3ddc97;color:#3ddc97}
+.war-dirs button.short.on{background:rgba(255,93,115,.16);border-color:#ff5d73;color:#ff5d73}
+.war-note{font-size:12px;color:#9aa5d6;line-height:1.5}
+
+.war-dock{bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;max-width:calc(100% - 28px)}
+.war-slot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px dashed rgba(140,160,255,.25);min-width:140px;cursor:pointer}
+.war-slot.full{border-style:solid;border-color:var(--line)}
+.war-slot .tk{font-family:'JetBrains Mono';font-weight:600;letter-spacing:1px}
+.war-slot .empty{font-size:11px;color:var(--dim);letter-spacing:1px}
+.war-chip{font-size:10px;letter-spacing:1.5px;font-weight:700;padding:3px 7px;border-radius:5px}
+.war-chip.long{color:#3ddc97;background:rgba(61,220,151,.12)}.war-chip.short{color:#ff5d73;background:rgba(255,93,115,.12)}
+.war-launch{padding:13px 22px;border:0;border-radius:10px;font:600 12.5px Inter;letter-spacing:2px;text-transform:uppercase;color:#fff;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(135deg,#4f8cff,#7a5cff);box-shadow:0 0 30px rgba(79,140,255,.45)}
+.war-launch:disabled{opacity:.4;box-shadow:none;cursor:default}
+.war-dockmsg{font-size:13px;color:#c3cae9;padding:4px 6px}
+
+.war-away{position:absolute;z-index:4;bottom:100px;left:50%;transform:translateX(-50%);width:min(420px,90%);padding:14px 16px;border-radius:14px;background:rgba(20,16,40,.88);border:1px solid rgba(255,209,102,.35);font-size:13px;line-height:1.5;color:#e9e4ff}
+.war-away b{color:#ffd166}
+.war-away .x{position:absolute;top:8px;right:12px;cursor:pointer;color:var(--dim)}
+.war-ticker{display:none}
+
+/* faction modal */
+.war-modal{position:fixed;inset:0;z-index:9999;background:rgba(2,3,10,.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,sans-serif;color:#dfe5ff}
+.war-modal .box{width:min(760px,100%);background:#0b0f1e;border:1px solid rgba(140,160,255,.2);border-radius:18px;padding:26px}
+.war-modal h2{font-family:Orbitron;letter-spacing:3px;font-size:20px;margin:0 0 6px}
+.war-modal p{color:#9aa5d6;font-size:13.5px;margin:0 0 18px;line-height:1.5}
+.war-fopts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.war-fopt{padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer;transition:transform .15s,border-color .15s}
+.war-fopt:hover{transform:translateY(-2px);border-color:var(--c)}
+.war-fopt h3{margin:8px 0 4px;font-size:16px;color:var(--c)}
+.war-fopt .ic{font-size:28px}
+.war-fopt div{font-size:12.5px;color:#b9c1e4;line-height:1.5}
+.war-fnote{margin-top:14px;font-size:12px;color:var(--dim)}
+
+/* old pick grid is replaced by the war dock while the map is active */
+body.war-pick #gm-picks .gm-pickgrid, body.war-pick #gm-submit-btn, body.war-pick #gm-counter{display:none}
+body.war-pick #gm-picks:has(.gm-pickgrid)::after{content:'🚀 Deploy your 3 fleets on the war map above.';display:block;color:#9aa5d6;font-size:13px;margin-top:8px}
+
+@media (max-width:720px){
+  #war-root{padding:0 6px}
+  #war-root.on{margin-bottom:72px}
+  .war-stage{height:min(760px,calc(100vh - 150px));min-height:600px;border-radius:14px}
+  .war-top{top:8px;left:8px;right:8px;height:auto;padding:11px 13px;flex-wrap:wrap;gap:8px 12px}
+  .war-brand{font-size:13px;letter-spacing:3px}.war-brand span{display:none}
+  .war-clock{margin-left:auto;order:1}.war-standing{order:2;flex-basis:100%;max-width:none;gap:5px}.war-standing .war-cap{display:none}
+  .war-clock .war-cap{font-size:8px;letter-spacing:1.6px}.war-clock .t{font-size:14px}
+  .war-legend{gap:10px;font-size:10.5px}.war-legend .nm{display:none}
+  .war-left{display:none}
+  .war-ticker{display:block;position:absolute;z-index:3;top:92px;left:8px;right:8px;padding:8px 12px;font-size:11.5px;color:#c3cae9;border-radius:10px;background:rgba(12,16,30,.55);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .war-right{top:auto;bottom:128px;left:8px;right:8px;width:auto;padding:10px 15px 13px;border-radius:18px;max-height:42%;overflow:auto}
+  .war-right .war-ctrl{gap:5px;margin:5px 0 9px}
+  .war-handle{display:block;width:40px;height:4px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 8px}
+  .war-right>.war-cap:first-of-type{display:none}
+  .war-sys{margin:0 0 2px}.war-sys h2{font-size:20px}.war-meta{margin-bottom:8px}
+  .war-row{grid-template-columns:92px 1fr 48px;font-size:11px}
+  .war-dock{left:8px;right:8px;bottom:8px;transform:none;flex-wrap:wrap;gap:8px;padding:11px}
+  .war-dock>.war-cap{display:none}
+  .war-slot{flex:1;min-width:0;padding:9px 10px}
+  .war-launch{flex-basis:100%;padding:13px}
+  .war-away{bottom:auto;top:136px}
+  .war-fopts{grid-template-columns:1fr}
+}

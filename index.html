@@ -1561,6 +1561,7 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <link rel="stylesheet" href="/war.css">
 </head>
 
 <body>
@@ -2089,6 +2090,7 @@
     @media(max-width:480px){.gm-pickgrid{grid-template-columns:1fr;}}
   </style>
   <div class="page" id="page-game">
+  <section id="war-root" aria-label="Sector War map"></section>
   <div id="bf-layout">
   <div id="bf-panel-left" class="bf-panel">
     <div class="bf-panel-title">📈 S&P 500 · 20yr Return</div>
@@ -2159,6 +2161,7 @@
           <div class="gm-help-step"><b>2.</b> Picks <b>lock at the 9:30 AM ET open</b> 🔒 — choose before then</div>
           <div class="gm-help-step"><b>3.</b> Watch them go <span class="gm-beat">⚡ LIVE</span> vs the AI all session — capital &amp; XP climb the <b>leaderboard</b></div>
           <div class="gm-help-step"><b>4.</b> Win/lose settles at the <b>4 PM ET close — same day</b>. XP &amp; capital update; <span class="gm-beat">🏆 Beat the AI</span> for a bonus</div>
+          <div class="gm-help-step"><b>5.</b> 🌌 <b>Sector War:</b> join a faction — every correct call adds power to your side on that system. Each Friday close, the strongest faction <b>captures</b> it</div>
           <div class="gm-help-step" style="opacity:.7;font-size:11px">⏰ All times are US market time (ET).</div>
         </div>
       </div>
@@ -6879,6 +6882,7 @@
       gmLoadLeaderboard('skill');
       gmLoadKingdom();
       gmLoadAccTeaser();
+      if (window.warRender) window.warRender(state); // Sector War map (war.js) — fails closed
       const _pg = document.getElementById('page-game'); if (_pg) _pg.scrollTop = 0;
     };
 
@@ -7688,6 +7692,7 @@ async function initDataPanels() {
 }
 
   </script>
+  <script src="/war.js" defer></script>
 </body>
 
 </html>
