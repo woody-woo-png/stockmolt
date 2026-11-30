@@ -233,6 +233,16 @@ Deno.serve(async (req) => {
     try {
       warMap ??= await loadMap(supabase);
       const anchor = resolvedDates.length ? resolvedDates[resolvedDates.length - 1] : today;
+      // 재시도: 최근 2주 정산 완료 날짜 중 원장 없는 날 보충 (writeLedgerForDate는 날짜 단위 멱등)
+      const since = new Date(weekStart(anchor) + "T00:00:00Z"); since.setUTCDate(since.getUTCDate() - 7);
+      const { data: doneRows } = await supabase.from("game_ticker_pool").select("trade_date")
+        .eq("resolved", true).gte("trade_date", since.toISOString().slice(0, 10)).lte("trade_date", anchor);
+      const tickers = new Set(warMap.systems.map((x) => x.ticker));
+      for (const d of [...new Set((doneRows ?? []).map((r) => r.trade_date as string))].sort()) {
+        if (resolvedDates.includes(d)) continue;
+        try { const n = await writeLedgerForDate(supabase, d, tickers); if (n) warLog.push({ retry: d, ledger_rows: n }); }
+        catch (e) { console.error("war ledger retry error", d, e); }
+      }
       warLog.push({ finalized: await finalizeDueWeeks(supabase, warMap, anchor) });
     } catch (e) { console.error("war finalize error", e); }
 

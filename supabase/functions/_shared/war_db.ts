@@ -61,6 +61,7 @@ const addDays = (d: string, n: number) => {
 
 /** 정산된 날짜의 픽 → 전투력 원장. 날짜 단위 멱등(이미 있으면 skip). */
 export async function writeLedgerForDate(sb: SB, tradeDate: string, systemTickers: Set<string>): Promise<number> {
+  if (tradeDate < WAR.START_DATE) return 0;
   const { count } = await sb.from("war_power_ledger").select("id", { count: "exact", head: true }).eq("trade_date", tradeDate);
   if ((count ?? 0) > 0) return 0;
   const ws = weekStart(tradeDate);

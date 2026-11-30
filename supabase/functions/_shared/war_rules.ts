@@ -12,6 +12,7 @@ export const WAR = {
   RECRUIT_EACH: 0.10, RECRUIT_CAP: 0.50, RECRUIT_MIN_DAYS: 3,
   DEFENDER: 1.2, UNDERDOG: 1.3,
   AI_TOP_N: 3, FRONT_SIZE: 6,
+  START_DATE: "2026-12-02", // 이 날짜 이전 거래일은 원장에 기록하지 않음(출시 전 봇 픽 제외). 배포일에 맞춰 조정
   HUMAN_FACTIONS: ["empire", "cartel"] as Faction[],
   ALL_FACTIONS: ["empire", "cartel", "ai"] as Faction[],
 };

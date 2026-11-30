@@ -63,7 +63,7 @@ function seed() {
 
 Deno.test("원장: 세력 있는 사람 + 로스터 봇만, 배수 적용, 날짜 멱등", async () => {
   const db = seed(); const sb = fake(db);
-  const d = "2026-12-01";
+  const d = "2026-12-02";
   db.game_pick.push(
     { player_id: "p1", trade_date: d, ticker: "NVDA", return_pct: 2.5, resolved: true },  // 150 ×1.2(streak3) = 180
     { player_id: "p1", trade_date: d, ticker: "AAPL", return_pct: -1, resolved: true },   // 0
@@ -83,6 +83,13 @@ Deno.test("원장: 세력 있는 사람 + 로스터 봇만, 배수 적용, 날�
   assertEquals(byKey, { p1NVDA: 180, p1AAPL: 0, p2NVDA: 340, a1NVDA: 120 });
   assertEquals(db.war_power_ledger[0].week_start, "2026-11-30");
   assertEquals(await writeLedgerForDate(sb, d, new Set(map.systems.map((s) => s.ticker))), 0); // 멱등
+});
+
+Deno.test("원장: 전쟁 시작일 이전 날짜는 기록 안 함", async () => {
+  const db = seed(); const sb = fake(db);
+  db.game_agent_pick.push({ agent_id: "a1", trade_date: "2026-11-27", ticker: "NVDA", return_pct: 2, resolved: true });
+  assertEquals(await writeLedgerForDate(sb, "2026-11-27", new Set(["NVDA"])), 0);
+  assertEquals(db.war_power_ledger.length, 0);
 });
 
 Deno.test("주간 정산: 금요일에만, 1회만, 다음 주는 새 주인 기준", async () => {
