@@ -7146,17 +7146,24 @@
         +'<button class="gm-sharebtn" onclick="gmShareResult()">📣 Share result</button>';
     }
 
-    // 현재 라운드 단계: 'pick'(개장 전) | 'live'(장중, 잠금) | 'settled'(마감 후). 시각은 EDT(13:30/20:00 UTC).
+    // 미국 정규장 09:30–16:00 ET → UTC (서머타임 자동). 백엔드 _shared/market_hours.ts와 동일 계산.
+    function gmMarketHours(d){
+      let off=5;
+      try{ const tz=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(new Date(d+'T12:00:00Z')).find(p=>p.type==='timeZoneName'); const m=tz&&tz.value.match(/GMT([+-]\d+)/); if(m) off=-parseInt(m[1],10); }catch(e){}
+      const base=new Date(d+'T00:00:00Z').getTime();
+      return { open:new Date(base+((9+off)*60+30)*60000), close:new Date(base+(16+off)*3600000) };
+    }
+    // 현재 라운드 단계: 'pick'(개장 전) | 'live'(장중, 잠금) | 'settled'(마감 후).
     function gmRoundPhase(tradeDate){
       const now=new Date();
-      const open=new Date(tradeDate+'T13:30:00Z'), close=new Date(tradeDate+'T20:00:00Z');
+      const mh=gmMarketHours(tradeDate), open=mh.open, close=mh.close;
       if(now<open) return 'pick';
       if(now<close) return 'live';
       return 'settled';
     }
     function gmFmtCountdown(ms){ const m=Math.max(0,Math.floor(ms/60000)); return m>=60?(Math.floor(m/60)+'h '+(m%60)+'m'):(m+'m'); }
     function gmPhaseBanner(phase,tradeDate){
-      if(phase==='pick'){ const ms=new Date(tradeDate+'T13:30:00Z')-new Date(); return '<div class="gm-phase pick">🟢 Picks open — <b>lock at 9:30 AM ET</b> (in '+gmFmtCountdown(ms)+')</div>'; }
+      if(phase==='pick'){ const ms=gmMarketHours(tradeDate).open-new Date(); return '<div class="gm-phase pick">🟢 Picks open — <b>lock at 9:30 AM ET</b> (in '+gmFmtCountdown(ms)+')</div>'; }
       if(phase==='live'){ return '<div class="gm-phase live">🔒 Locked · <b>⚡ LIVE</b> — results at 4 PM ET</div>'; }
       return '<div class="gm-phase settled">📊 <b>Today\'s results are in</b> ↓</div>';
     }
