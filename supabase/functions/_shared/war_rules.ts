@@ -13,6 +13,7 @@ export const WAR = {
   DEFENDER: 1.2, UNDERDOG: 1.3,
   AI_TOP_N: 1, FRONT_SIZE: 6, // AI: 성계·일자별 최고 기여 1개만 인정 (2026-12-01 시뮬레이션 후 3→1)
   START_DATE: "2026-12-01", // 이 날짜 이전 거래일은 원장에 기록하지 않음(출시 전 봇 픽 제외). 배포일에 맞춰 조정
+  KIR_WIN: 1.2, KIR_LOSE: 0.9, // Admiral Kir: 그 주 실제 펀드가 VOO를 이기면 AI 전투력 ×1.2, 지면 ×0.9, 데이터 없으면 ×1
   PRESEASON_UNTIL: "2026-12-16", // 이 날까지 Preseason 표시, 다음 시즌(4)부터 정식 지도
   HUMAN_FACTIONS: ["empire", "cartel"] as Faction[],
   ALL_FACTIONS: ["empire", "cartel", "ai"] as Faction[],
@@ -114,8 +115,8 @@ function underdogs(owners: Owners): Set<string> {
 
 /** 주간 성계별 세력 전투력(배수 적용 후, 정수). */
 export function tallyWeek(
-  { ledger, owners, recruitBonusByPlayer }:
-  { ledger: LedgerRow[]; owners: Owners; recruitBonusByPlayer: Record<string, number> },
+  { ledger, owners, recruitBonusByPlayer, aiMult = 1 }:
+  { ledger: LedgerRow[]; owners: Owners; recruitBonusByPlayer: Record<string, number>; aiMult?: number },
 ): Totals {
   const raw: Totals = {};
   const aiByDay: Record<string, number[]> = {};
@@ -142,6 +143,7 @@ export function tallyWeek(
       let x = v;
       if (owners[ticker] === f) x *= WAR.DEFENDER;
       if (under.has(f)) x *= WAR.UNDERDOG;
+      if (f === "ai") x *= aiMult;
       out[ticker][f] = Math.round(x);
     }
   }
@@ -192,4 +194,23 @@ export function marginsFromTotals(totals: Totals): Record<string, number> {
     m[t] = (v[0] - (v[1] ?? 0)) / v[0];
   }
   return m;
+}
+
+// ---------- Admiral Kir (실제 돈으로 운용하는 AI 펀드) ----------
+export interface KirDay { session: string; ratio: number } // ratio = 펀드 가치 ÷ 같은 날 같은 금액 VOO 가치
+
+/** 그 주(ws 월~금) 펀드의 VOO 대비 초과수익(%). 기준 = 그 주 시작 전 마지막 세션, 끝 = 그 주 마지막 세션. */
+export function kirWeekAlpha(days: KirDay[], ws: string): number | null {
+  const end = new Date(ws + "T00:00:00Z"); end.setUTCDate(end.getUTCDate() + 4);
+  const endStr = end.toISOString().slice(0, 10);
+  const sorted = [...days].filter((d) => d.ratio > 0).sort((a, b) => (a.session < b.session ? -1 : 1));
+  const before = sorted.filter((d) => d.session < ws).pop();
+  const last = sorted.filter((d) => d.session >= ws && d.session <= endStr).pop();
+  if (!before || !last) return null;
+  return Math.round((last.ratio / before.ratio - 1) * 10000) / 100;
+}
+
+export function kirMult(alphaPct: number | null): number {
+  if (alphaPct == null) return 1;
+  return alphaPct > 0 ? WAR.KIR_WIN : WAR.KIR_LOSE;
 }

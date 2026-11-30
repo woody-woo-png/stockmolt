@@ -127,3 +127,21 @@ Deno.test("주간 정산: 금요일 휴장이면 다음 주 첫 정산에서 따
   assertEquals(res[0].week_start, "2026-11-30");
   assertEquals(res[0].flips, [{ ticker: "TSLA", from: null, to: "empire" }]);
 });
+
+Deno.test("주간 정산: Admiral Kir가 VOO를 이긴 주 → AI ×1.2로 역전", async () => {
+  const db = seed(); const sb = fake(db);
+  const map = await loadMap(sb);
+  // NVDA(ai 소유): cartel 300 vs ai 220 → 배수 없으면 ai 220×1.2(방어)=264 < 300×… (모두 언더독 1.3 동일) → cartel 점령
+  db.war_power_ledger.push(
+    { trade_date: "2026-12-01", week_start: "2026-11-30", ticker: "NVDA", faction: "cartel", player_id: "p2", agent_id: null, power: 300 },
+    { trade_date: "2026-12-01", week_start: "2026-11-30", ticker: "NVDA", faction: "ai", player_id: null, agent_id: "a1", power: 220 },
+  );
+  const noKir = await finalizeDueWeeks(sb, map, "2026-12-04", true);
+  assertEquals(noKir[0].flips, [{ ticker: "NVDA", from: "ai", to: "cartel" }]);
+  assertEquals(noKir[0].ai_mult, 1);
+  db.war_kir_daily = [{ session: "2026-11-27", ratio: 1.0 }, { session: "2026-12-04", ratio: 1.005 }]; // +0.5% vs VOO
+  const withKir = await finalizeDueWeeks(sb, map, "2026-12-04", true);
+  assertEquals(withKir[0].kir_alpha_pct, 0.5);
+  assertEquals(withKir[0].ai_mult, 1.2);
+  assertEquals(withKir[0].flips, []); // 220×1.2×1.2 = 316.8 > 300 → AI 방어 성공
+});

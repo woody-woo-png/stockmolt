@@ -2,7 +2,7 @@
 // Sector War DB 헬퍼 (service-role client 전용). 규칙 계산은 war_rules.ts.
 // deno-lint-ignore-file no-explicit-any
 import {
-  Faction, LedgerRow, Owners, pickPower, recruitBonus, resolveWeek, rookieMult, streakMult,
+  Faction, KirDay, kirMult, kirWeekAlpha, LedgerRow, Owners, pickPower, recruitBonus, resolveWeek, rookieMult, streakMult,
   tallyWeek, Totals, WAR, weekStart,
 } from "./war_rules.ts";
 
@@ -124,7 +124,18 @@ async function recruitBonuses(sb: SB, ws: string, playerIds: string[]): Promise<
   return out;
 }
 
+/** Admiral Kir 일별 비율(최근 ~3주). 테이블 없거나 실패하면 빈 배열 → 배수 1. */
+export async function kirDays(sb: SB, ws: string): Promise<KirDay[]> {
+  try {
+    const { data, error } = await sb.from("war_kir_daily").select("session, ratio")
+      .gte("session", addDays(ws, -21)).lte("session", addDays(ws, 6));
+    if (error) return [];
+    return (data ?? []).map((r: any) => ({ session: r.session, ratio: Number(r.ratio) }));
+  } catch (_) { return []; }
+}
+
 export interface WeekCalc {
+  kir_alpha_pct: number | null; ai_mult: number;
   week_start: string; season_no: number | null;
   owners: Owners; governors: Record<string, string | null>;
   ledger: LedgerRow[]; totals: Totals;
@@ -138,9 +149,11 @@ export async function computeWeek(sb: SB, map: WarMap, ws: string, seasonNo: num
   const ledger = (await weekLedger(sb, ws)).filter((r) => !seasonStart || r.trade_date >= seasonStart);
   const pids = [...new Set(ledger.filter((r) => r.player_id).map((r) => r.player_id as string))];
   const rb = await recruitBonuses(sb, ws, pids);
-  const totals = tallyWeek({ ledger, owners, recruitBonusByPlayer: rb });
+  const kir_alpha_pct = kirWeekAlpha(await kirDays(sb, ws), ws);
+  const ai_mult = kirMult(kir_alpha_pct);
+  const totals = tallyWeek({ ledger, owners, recruitBonusByPlayer: rb, aiMult: ai_mult });
   const result = resolveWeek({ totals, owners, ledger, prevGovernors: governors });
-  return { week_start: ws, season_no: seasonNo, owners, governors, ledger, totals, result };
+  return { kir_alpha_pct, ai_mult, week_start: ws, season_no: seasonNo, owners, governors, ledger, totals, result };
 }
 
 /** 정산 대상 주 처리: 금요일이면 이번 주 + 지난 미정산 주 따라잡기. 주 단위 멱등. */
@@ -170,7 +183,7 @@ export async function finalizeDueWeeks(sb: SB, map: WarMap, tradeDate: string, d
       const { error } = await sb.from("war_control").insert(rows);
       if (error) throw error;
     }
-    out.push({ week_start: ws, season_no: seasonNo, flips, dry_run: dryRun });
+    out.push({ week_start: ws, season_no: seasonNo, flips, kir_alpha_pct: calc.kir_alpha_pct, ai_mult: calc.ai_mult, dry_run: dryRun });
   }
   return out;
 }

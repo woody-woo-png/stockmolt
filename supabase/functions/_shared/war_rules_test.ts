@@ -1,7 +1,7 @@
 // supabase/functions/_shared/war_rules_test.ts
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  borderSystems, LedgerRow, Owners, ownersShare, pickFront, pickPower, recruitBonus,
+  borderSystems, kirMult, kirWeekAlpha, LedgerRow, Owners, ownersShare, pickFront, pickPower, recruitBonus,
   resolveWeek, rookieMult, streakMult, tallyWeek, WAR, weekStart,
 } from "./war_rules.ts";
 
@@ -117,4 +117,28 @@ Deno.test("resolveWeek: 주인과 동률이면 주인 유지", () => {
 Deno.test("ownersShare", () => {
   const s = ownersShare(owners);
   assertEquals(s, { empire: 0.25, ai: 0.25, cartel: 0.25, neutral: 0.25 });
+});
+
+Deno.test("Admiral Kir: 주간 VOO 대비 초과수익 → AI 배수", () => {
+  const days = [
+    { session: "2026-11-27", ratio: 1.010 },  // 지난주 마지막
+    { session: "2026-12-01", ratio: 1.012 },
+    { session: "2026-12-04", ratio: 1.0201 }, // 이번 주 마지막
+    { session: "2026-12-07", ratio: 1.03 },   // 다음 주 — 무시
+  ];
+  assertEquals(kirWeekAlpha(days, "2026-11-30"), 1);           // 1.0201/1.010 - 1 = +1.00%
+  assertEquals(kirWeekAlpha(days, "2026-11-23"), null);        // 기준 세션 없음
+  assertEquals(kirWeekAlpha([{ session: "2026-11-27", ratio: 1 }], "2026-11-30"), null); // 이번 주 세션 없음
+  assertEquals(kirMult(1), 1.2);
+  assertEquals(kirMult(-0.3), 0.9);
+  assertEquals(kirMult(0), 0.9);
+  assertEquals(kirMult(null), 1);
+});
+
+Deno.test("tallyWeek: aiMult는 AI 세력에만", () => {
+  const o: Owners = { A: "empire", B: "empire", C: "ai", D: "ai", E: "cartel", F: "cartel", G: null, H: null };
+  const t = tallyWeek({ ledger: [row({ ticker: "G", faction: "ai", agent_id: "a1", power: 100 }),
+    row({ ticker: "G", faction: "empire", player_id: "p1", power: 100 })], owners: o, recruitBonusByPlayer: {}, aiMult: 1.2 });
+  assertEquals(t.G.ai, 156);      // 100 × underdog 1.3 (모두 2개 동률) × 1.2
+  assertEquals(t.G.empire, 130);
 });

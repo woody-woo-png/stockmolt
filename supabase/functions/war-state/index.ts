@@ -122,13 +122,22 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Admiral Kir: 실제 돈으로 운용하는 AI 펀드 (%만, 금액 없음)
+    let kir: any = null;
+    try {
+      const { data: k } = await sb.from("war_kir_daily").select("session, fund_ret_pct, bench_ret_pct, holdings")
+        .order("session", { ascending: false }).limit(1).maybeSingle();
+      if (k) kir = { as_of: k.session, fund_ret_pct: k.fund_ret_pct, bench_ret_pct: k.bench_ret_pct, holdings: k.holdings ?? {},
+        week_alpha_pct: calc.kir_alpha_pct, ai_mult: calc.ai_mult };
+    } catch (_) { /* table not yet created */ }
+
     return json({
       success: true, today, phase, open_utc: mh.open.toISOString(), close_utc: mh.close.toISOString(),
       season: season ? { season_no: season.season_no, start_date: season.start_date, end_date: season.end_date } : null,
       preseason: today <= WAR.PRESEASON_UNTIL ? { until: WAR.PRESEASON_UNTIL } : null,
       week: { start: ws, finalize_on: addDays(ws, 4) },
       factions: map.factions, systems, lanes: map.lanes, share: ownersShare(owners),
-      deploy, feed: feed.slice(0, 12), me, away,
+      deploy, feed: feed.slice(0, 12), me, away, kir,
     });
   } catch (err) {
     console.error("war-state error:", err);
