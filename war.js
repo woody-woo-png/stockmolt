@@ -114,7 +114,8 @@
   function paint() {
     var d = S.data;
     var pickMode = d.phase === 'pick' && !submittedToday() && d.me && d.me.faction;
-    document.body.classList.toggle('war-pick', !!(d.phase === 'pick' && !submittedToday()));
+    // classic 6-card grid is hidden only when the war dock can actually submit (faction chosen) — unaligned players keep the classic picker
+    document.body.classList.toggle('war-pick', !!pickMode);
     if (!S.sel) { var fr = d.systems.filter(function (s) { return s.front; }); S.sel = (fr[0] || d.systems[0]).ticker; }
     drawMap(pickMode);
     drawTop(); drawLeft(); drawRight(pickMode); drawDock(pickMode); drawAway();
@@ -365,7 +366,7 @@
       return;
     }
     var msg;
-    if (d.me && !d.me.faction) msg = '🛰️ Choose a faction to send your fleets into the war.';
+    if (d.me && !d.me.faction) msg = '🛰️ <a href="#" id="war-dock-join" style="color:#ffd166">Choose a faction</a> to send your fleets into the war' + (d.phase === 'pick' && !submittedToday() ? ' — or make today&#39;s picks below without one.' : '.');
     else if (d.phase === 'pick' && submittedToday()) {
       var mp = myPicksLocal();
       msg = '✅ Fleets deployed' + (mp ? ': ' + mp.map(function (p) { return '<b>' + esc(p.ticker) + '</b> ' + (p.direction === 'long' ? '▲' : '▼'); }).join(' · ') : '') + ' — the battle starts at the 9:30 AM ET bell.';
@@ -373,6 +374,7 @@
     else if (d.phase === 'settled') msg = '📊 Today\'s battle is over. Power lands on the map after settlement — next deployment opens pre-market.';
     else msg = '🌙 No battle today. The next front opens pre-market on the next trading day.';
     dock.innerHTML = '<div class="war-dockmsg">' + msg + '</div>';
+    var dj = $('war-dock-join'); if (dj) dj.onclick = function (e) { e.preventDefault(); showFactionModal(); };
   }
 
   function drawAway() {
