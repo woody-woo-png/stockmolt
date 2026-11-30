@@ -3,6 +3,8 @@
 // 픽/AI콜 판정 → 플레이어 일일집계(game_daily_result) → XP/레벨/스트릭/자산 갱신. 멱등.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { marketHoursUtc } from "../_shared/market_hours.ts";
+import { computeWeek, finalizeDueWeeks, loadMap, seasonFor, WarMap, writeLedgerForDate } from "../_shared/war_db.ts";
+import { weekStart } from "../_shared/war_rules.ts";
 import { avg, computeReturnPct, isCorrect, levelFromXp, nextStreak, resultXp } from "../_shared/game_logic.ts";
 
 const corsHeaders = {
@@ -28,6 +30,21 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? serviceKey;
     const supabase = createClient(supabaseUrl, serviceKey);
     const today = todayUtc();
+
+    // Sector War dry-run: 쓰기 없이 이번 주 계산 + 정산 예정 결과만 반환 (body {"war_dry_run": true})
+    let body: { war_dry_run?: boolean } = {};
+    try { body = await req.json(); } catch (_) { /* cron: no body */ }
+    if (body.war_dry_run) {
+      const map = await loadMap(supabase);
+      const season = await seasonFor(supabase, today);
+      const calc = await computeWeek(supabase, map, weekStart(today), season?.season_no ?? null);
+      const due = await finalizeDueWeeks(supabase, map, today, true);
+      return new Response(JSON.stringify({ success: true, dry_run: true, week_start: calc.week_start,
+        season_no: calc.season_no, ledger_rows: calc.ledger.length, totals: calc.totals, projected: calc.result, due }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    let warMap: WarMap | null = null;
+    const warLog: unknown[] = [];
 
     // 당일 완결: 마감(16:00 ET, DST 자동) 지난 오늘 풀까지 정산. cron은 21:30 UTC(EDT·EST 모두 마감 후).
     // 장중(마감 전)이면 오늘 풀은 절대 건드리지 않고 과거 미정산분만 정산.
@@ -203,8 +220,21 @@ Deno.serve(async (req) => {
           } catch (e) { console.error("agent standings error", agentId, e); }
         }
       } catch (e) { console.error("roster standings block error", tradeDate, e); }
+      // === Sector War 전투력 원장 — 사람/봇 채점 이후, 런타임 격리(실패해도 채점·날짜 완료 무영향) ===
+      try {
+        warMap ??= await loadMap(supabase);
+        const n = await writeLedgerForDate(supabase, tradeDate, new Set(warMap.systems.map((x) => x.ticker)));
+        warLog.push({ trade_date: tradeDate, ledger_rows: n });
+      } catch (e) { console.error("war ledger error", tradeDate, e); }
       resolvedDates.push(tradeDate);
     }
+
+    // Sector War 주간 정산(금요일 + 미정산 주 따라잡기) — 격리, 멱등
+    try {
+      warMap ??= await loadMap(supabase);
+      const anchor = resolvedDates.length ? resolvedDates[resolvedDates.length - 1] : today;
+      warLog.push({ finalized: await finalizeDueWeeks(supabase, warMap, anchor) });
+    } catch (e) { console.error("war finalize error", e); }
 
     // Phase 2b: finalize any ended, not-yet-finalized season (idempotent; rides this daily run)
     try {
@@ -237,7 +267,7 @@ Deno.serve(async (req) => {
       }
     } catch (e) { console.error("season finalize block error", e); }
 
-    return new Response(JSON.stringify({ success: true, resolved_dates: resolvedDates }),
+    return new Response(JSON.stringify({ success: true, resolved_dates: resolvedDates, war: warLog }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("game-resolve error:", err);

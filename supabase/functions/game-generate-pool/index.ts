@@ -2,6 +2,8 @@
 // POST (cron) — 오늘 6종목 풀 생성, entry 시세 채움, 라이벌 AI 선정, AI 6콜 생성.
 // 멱등: 이미 오늘 풀이 있으면 종목 생성은 건너뛰고 누락 보강만.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
+import { marginsFromTotals, pickFront, WAR, weekStart } from "../_shared/war_rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +21,23 @@ function pickSix(seed: number): string[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr.slice(0, 6);
+}
+
+// Sector War: 오늘의 전선 6곳(국경 성계, 절반은 이번 주 접전 순). 실패 시 null → 기존 pickSix fallback.
+// deno-lint-ignore no-explicit-any
+async function warFront(supabase: any, today: string): Promise<string[] | null> {
+  const map = await loadMap(supabase);
+  if (map.systems.length < WAR.FRONT_SIZE) return null;
+  const season = await seasonFor(supabase, today);
+  const ws = weekStart(today);
+  const { owners } = await currentOwners(supabase, map, season?.season_no ?? null, ws);
+  let margins: Record<string, number> | undefined;
+  try {
+    const calc = await computeWeek(supabase, map, ws, season?.season_no ?? null);
+    const m = marginsFromTotals(calc.totals);
+    if (Object.keys(m).length) margins = m;
+  } catch (e) { console.error("war margins error", e); }
+  return pickFront({ tickers: map.systems.map((s) => s.ticker), owners, lanes: map.lanes, seed: today, margins });
 }
 
 async function getPrice(supabaseUrl: string, anonKey: string, ticker: string): Promise<number | null> {
@@ -109,7 +128,9 @@ Deno.serve(async (req) => {
       tickers = existing.map((r) => r.ticker);
     } else {
       const seed = parseInt(today.replace(/-/g, ""), 10);
-      tickers = pickSix(seed);
+      let front: string[] | null = null;
+      try { front = await warFront(supabase, today); } catch (e) { console.error("war front error (fallback to pickSix)", e); }
+      tickers = front && front.length === WAR.FRONT_SIZE ? front : pickSix(seed);
       const rows = tickers.map((t) => ({ trade_date: today, ticker: t, market: "US", sector: "US" }));
       const { error } = await supabase.from("game_ticker_pool").insert(rows);
       if (error) throw error;
