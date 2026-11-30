@@ -2,6 +2,7 @@
 // POST (cron) — 미판정 과거 풀(trade_date < 오늘)을 exit 시세로 판정.
 // 픽/AI콜 판정 → 플레이어 일일집계(game_daily_result) → XP/레벨/스트릭/자산 갱신. 멱등.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { marketHoursUtc } from "../_shared/market_hours.ts";
 import { avg, computeReturnPct, isCorrect, levelFromXp, nextStreak, resultXp } from "../_shared/game_logic.ts";
 
 const corsHeaders = {
@@ -28,10 +29,10 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceKey);
     const today = todayUtc();
 
-    // 당일 완결: 마감(20:00 UTC, EDT) 지난 오늘 풀까지 정산. cron이 20:30 UTC라 오늘 세션은 이미 마감.
+    // 당일 완결: 마감(16:00 ET, DST 자동) 지난 오늘 풀까지 정산. cron은 21:30 UTC(EDT·EST 모두 마감 후).
     // 장중(마감 전)이면 오늘 풀은 절대 건드리지 않고 과거 미정산분만 정산.
     const nowUtc = new Date();
-    const closeUtc = new Date(`${today}T20:00:00Z`);
+    const closeUtc = marketHoursUtc(today).close;
     const sessionClosed = nowUtc >= closeUtc;
     const cutoff = sessionClosed ? today : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const { data: pools } = await supabase.from("game_ticker_pool")

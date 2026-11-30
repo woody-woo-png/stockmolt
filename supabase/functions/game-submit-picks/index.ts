@@ -1,6 +1,7 @@
 // supabase/functions/game-submit-picks/index.ts
 // POST { device_id, picks:[{ticker,direction}] } — exactly 3 tickers from today's pool, once per day.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { marketHoursUtc } from "../_shared/market_hours.ts";
 import { XP } from "../_shared/game_logic.ts";
 
 const corsHeaders = {
@@ -43,9 +44,9 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ success: false, error: "Today's stocks aren't ready yet" }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    // 픽 잠금: 개장(13:30 UTC, EDT) 이후엔 제출 불가 — 가격 보고 고르는 것 방지
+    // 픽 잠금: 개장(09:30 ET, DST 자동) 이후엔 제출 불가 — 가격 보고 고르는 것 방지
     const nowUtc = new Date();
-    const openUtc = new Date(`${today}T13:30:00Z`);
+    const openUtc = marketHoursUtc(today).open;
     if (nowUtc >= openUtc) {
       return new Response(JSON.stringify({ success: false, error: "Picks are locked — the market is open. Come back before the next open." }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
