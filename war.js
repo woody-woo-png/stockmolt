@@ -307,7 +307,8 @@
   function drawLeft() {
     var d = S.data, me = d.me, lines = feedLines();
     var html = '<div class="war-cap">War Feed</div><div class="war-feed">' +
-      lines.slice(0, 4).map(function (l) { return '<div class="war-ev" style="--c:' + l.c + '"><time>' + esc(l.t) + '</time>' + l.h + '</div>'; }).join('') + '</div>';
+      lines.slice(0, 3).map(function (l) { return '<div class="war-ev" style="--c:' + l.c + '"><time>' + esc(l.t) + '</time>' + l.h + '</div>'; }).join('') + '</div>';
+    html += kirCard();
     if (me && me.faction) {
       var rook = me.rookie_until && me.rookie_until > d.today ? '<br>🚀 Rookie boost ×2 until ' + esc(me.rookie_until) : '';
       var gov = me.governs && me.governs.length ? '<br>★ Governor of ' + esc(me.governs.join(', ')) : '';
@@ -317,8 +318,24 @@
         '<button class="war-btn" id="war-share">Share &amp; recruit</button></div>';
     }
     $('war-left').innerHTML = html;
-    $('war-ticker').innerHTML = '⚡ ' + lines.slice(0, 2).map(function (l) { return l.h; }).join(' · ');
+    var k = d.kir, kt = (k && k.week_alpha_pct != null) ? '🤖 <b>Admiral Kir</b> ' + fmtPct(k.week_alpha_pct) + ' vs S&amp;P 500 this week → AI ×' + k.ai_mult + ' · ' : '';
+    $('war-ticker').innerHTML = '⚡ ' + kt + lines.slice(0, 2).map(function (l) { return l.h; }).join(' · ');
     var sb = $('war-share'); if (sb) sb.onclick = share;
+  }
+
+  // Admiral Kir — the AI Collective's commander runs a real-money fund; its weekly result vs the S&P 500 powers the AI fleet
+  function kirCard() {
+    var k = S.data.kir; if (!k) return '';
+    var pct = function (v) { return v == null ? '—' : fmtPct(v); };
+    var wk = k.week_alpha_pct == null
+      ? 'This week&#39;s result vs the S&amp;P 500 lands with the first close.'
+      : 'This week vs S&amp;P 500: <b style="color:' + (k.week_alpha_pct > 0 ? '#3ddc97' : '#ff5d73') + '">' + fmtPct(k.week_alpha_pct) + '</b> → AI fleet power <b>×' + k.ai_mult + '</b>';
+    var hold = Object.keys(k.holdings || {}).filter(function (h) { return h !== 'CASH'; })
+      .sort(function (a, b) { return k.holdings[b] - k.holdings[a]; }).slice(0, 4)
+      .map(function (h) { return esc(h) + ' ' + Math.round(k.holdings[h]) + '%'; }).join(' · ');
+    return '<div class="war-kir" title="When Kir beats the S&amp;P 500 in a week, the AI fleet hits harder (×1.2); when it loses, weaker (×0.9)."><div class="war-cap">🤖 Admiral Kir · AI trading real money</div>' +
+      '<div class="war-kir-row"><span>Fund</span><b>' + pct(k.fund_ret_pct) + '</b><span>S&amp;P 500</span><b>' + pct(k.bench_ret_pct) + '</b></div>' +
+      '<p>' + wk + '</p>' + (hold ? '<p class="h">Holds ' + hold + ' · since Oct 26 · not advice</p>' : '') + '</div>';
   }
 
   function drawRight(pickMode) {
@@ -442,7 +459,7 @@
     var held = function (f) { return d.systems.filter(function (s) { return s.owner === f; }).length; };
     var m = document.createElement('div'); m.className = 'war-modal'; m.id = 'war-modal';
     m.innerHTML = '<div class="box"><h2>CHOOSE YOUR SIDE</h2>' +
-      '<p>Every correct call sends power to your faction. Each ' + weekday(d.week.finalize_on) + ' at the close, the strongest faction in each system captures it. The <b style="color:#b06bff">AI Collective</b> fights everyone.</p>' +
+      '<p>Every correct call sends power to your faction. Each ' + weekday(d.week.finalize_on) + ' at the close, the strongest faction in each system captures it. The <b style="color:#b06bff">AI Collective</b> fights everyone — led by <b>Admiral Kir</b>, an AI that trades real money. When Kir beats the market, its fleet hits harder.</p>' +
       '<div class="war-fopts">' +
         '<div class="war-fopt" data-f="empire" style="--c:#4f8cff"><div class="ic">🏛</div><h3>Wall Street Empire</h3><div>Blue chips, banks and big tech. Holds ' + held('empire') + ' systems.</div></div>' +
         '<div class="war-fopt" data-f="cartel" style="--c:#ff8a3d"><div class="ic">₿</div><h3>Crypto Cartel</h3><div>Coin miners, exchanges and bitcoin bulls. Holds ' + held('cartel') + ' systems.</div></div>' +
@@ -492,7 +509,8 @@
       feed: [{ week_start: '2026-11-23', ticker: 'COIN', from: 'ai', to: 'cartel' }, { week_start: '2026-11-23', ticker: 'AMZN', from: null, to: 'empire' }],
       me: /[?&]warnofaction=1/.test(location.search) ? { display_name: 'Ziq', faction: null, can_change: true, recruits: 0 } :
         { display_name: 'Ziq', faction: 'empire', can_change: false, rookie_until: '2099-01-01', contribution_week: 420, by_system: { NVDA: 420 }, recruits: 2, governs: [] },
-      away: { since: '2026-11-28', flips: [{ ticker: 'COIN', to: 'cartel' }], my_power: 420 }
+      away: { since: '2026-11-28', flips: [{ ticker: 'COIN', to: 'cartel' }], my_power: 420 },
+      kir: { as_of: '2026-11-25', fund_ret_pct: -5.56, bench_ret_pct: -6.34, holdings: { SPYM: 31.1, WMT: 24.3, XLE: 22.5, SCHD: 19.6, CASH: 2.5 }, week_alpha_pct: 0.42, ai_mult: 1.2 }
     };
   }
 })();
