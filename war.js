@@ -271,7 +271,7 @@
     var pct = function (f) { return Math.round((sh[f] || 0) * 100); };
     $('war-top').innerHTML =
       '<div class="war-brand">STOCKMOLT<span>SECTOR WAR</span></div>' +
-      '<div class="war-standing"><div class="war-cap">Galactic Control' + (d.season ? ' · Season ' + d.season.season_no : '') + '</div>' +
+      '<div class="war-standing"><div class="war-cap">Galactic Control' + (d.preseason ? ' · Preseason — map resets ' + esc(d.preseason.until) : d.season ? ' · Season ' + d.season.season_no : '') + '</div>' +
         '<div class="war-bar"><i style="width:' + pct('empire') + '%;background:var(--emp)"></i><i style="width:' + pct('ai') + '%;background:var(--ai)"></i><i style="width:' + pct('cartel') + '%;background:var(--car)"></i><i style="width:' + pct('neutral') + '%;background:#2a3147"></i></div>' +
         '<div class="war-legend">' +
           '<span><i class="war-dot" style="background:var(--emp)"></i><span class="nm">Wall Street </span>Empire<b>' + pct('empire') + '%</b></span>' +
@@ -298,7 +298,7 @@
       out.push({ c: colOf(f.to), t: 'WEEK OF ' + f.week_start, h: txt });
     });
     if (!out.length) {
-      out.push({ c: COL.ai, t: 'THIS WEEK', h: 'The <b>Sector War</b> has begun. Every correct call adds power to your faction on that system.' });
+      out.push({ c: COL.ai, t: d.preseason ? 'PRESEASON' : 'THIS WEEK', h: 'The <b>Sector War</b> has begun' + (d.preseason ? ' — a practice campaign until ' + esc(d.preseason.until) + ', then the map resets for the season' : '') + '. Every correct call adds power to your faction on that system.' });
       out.push({ c: COL.neutral, t: 'EVERY ' + weekday(d.week.finalize_on).toUpperCase(), h: 'At the close, the strongest faction in each system <b>captures it</b>.' });
     }
     return out;
@@ -481,7 +481,7 @@
     var t = today(), now = Date.now();
     return {
       success: true, today: t, phase: phase, open_utc: new Date(now + 2 * 3600000 + 14 * 60000).toISOString(), close_utc: new Date(now + 6 * 3600000).toISOString(),
-      season: { season_no: 4 }, week: { start: t, finalize_on: t },
+      season: { season_no: 3 }, preseason: { until: '2026-12-16' }, week: { start: t, finalize_on: t },
       systems: sys.map(function (s) { return { ticker: s[0], x: s[1], y: s[2], cap_tier: s[3], owner: s[4], front: s[0] in front, change_pct: s[0] in front ? front[s[0]] : null,
         governor: s[0] === 'AAPL' ? 'zeke_the_bull' : s[0] === 'COIN' ? 'satoshi_fan' : null,
         week: s[0] === 'NVDA' ? { ai: 1460, empire: 1300, cartel: 410 } : s[0] === 'MSTR' ? { cartel: 900, ai: 860 } : {} }; }),
