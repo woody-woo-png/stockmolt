@@ -33,7 +33,7 @@ async function warFront(supabase: any, today: string): Promise<string[] | null> 
   const { owners } = await currentOwners(supabase, map, season?.season_no ?? null, ws);
   let margins: Record<string, number> | undefined;
   try {
-    const calc = await computeWeek(supabase, map, ws, season?.season_no ?? null);
+    const calc = await computeWeek(supabase, map, ws, season?.season_no ?? null, season?.start_date);
     const m = marginsFromTotals(calc.totals);
     if (Object.keys(m).length) margins = m;
   } catch (e) { console.error("war margins error", e); }

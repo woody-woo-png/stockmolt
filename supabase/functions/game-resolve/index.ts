@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     if (body.war_dry_run) {
       const map = await loadMap(supabase);
       const season = await seasonFor(supabase, today);
-      const calc = await computeWeek(supabase, map, weekStart(today), season?.season_no ?? null);
+      const calc = await computeWeek(supabase, map, weekStart(today), season?.season_no ?? null, season?.start_date);
       const due = await finalizeDueWeeks(supabase, map, today, true);
       return new Response(JSON.stringify({ success: true, dry_run: true, week_start: calc.week_start,
         season_no: calc.season_no, ledger_rows: calc.ledger.length, totals: calc.totals, projected: calc.result, due }),

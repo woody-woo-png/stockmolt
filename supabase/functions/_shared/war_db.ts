@@ -132,9 +132,10 @@ export interface WeekCalc {
 }
 
 /** 한 주 계산(쓰기 없음). war-state의 '이번 주 현황'과 정산이 같은 계산을 씀. */
-export async function computeWeek(sb: SB, map: WarMap, ws: string, seasonNo: number | null): Promise<WeekCalc> {
+export async function computeWeek(sb: SB, map: WarMap, ws: string, seasonNo: number | null, seasonStart?: string): Promise<WeekCalc> {
   const { owners, governors } = await currentOwners(sb, map, seasonNo, ws);
-  const ledger = await weekLedger(sb, ws);
+  // 시즌이 주 중간에 시작하면 이전 시즌 날짜의 기여는 새 시즌 지도에 넣지 않음
+  const ledger = (await weekLedger(sb, ws)).filter((r) => !seasonStart || r.trade_date >= seasonStart);
   const pids = [...new Set(ledger.filter((r) => r.player_id).map((r) => r.player_id as string))];
   const rb = await recruitBonuses(sb, ws, pids);
   const totals = tallyWeek({ ledger, owners, recruitBonusByPlayer: rb });
@@ -159,7 +160,7 @@ export async function finalizeDueWeeks(sb: SB, map: WarMap, tradeDate: string, d
     const { count } = await sb.from("war_control").select("ticker", { count: "exact", head: true })
       .eq("season_no", seasonNo).eq("week_start", ws);
     if ((count ?? 0) > 0) continue;
-    const calc = await computeWeek(sb, map, ws, seasonNo);
+    const calc = await computeWeek(sb, map, ws, seasonNo, season?.start_date);
     const rows = Object.entries(calc.result).map(([ticker, r]) => ({
       season_no: seasonNo, week_start: ws, ticker, owner: r.owner, prev_owner: calc.owners[ticker] ?? null,
       governor_player_id: r.governor_player_id, totals: calc.totals[ticker] ?? {},

@@ -11,8 +11,9 @@ export const WAR = {
   ROOKIE: 2.0, ROOKIE_DAYS: 7,
   RECRUIT_EACH: 0.10, RECRUIT_CAP: 0.50, RECRUIT_MIN_DAYS: 3,
   DEFENDER: 1.2, UNDERDOG: 1.3,
-  AI_TOP_N: 3, FRONT_SIZE: 6,
-  START_DATE: "2026-12-02", // 이 날짜 이전 거래일은 원장에 기록하지 않음(출시 전 봇 픽 제외). 배포일에 맞춰 조정
+  AI_TOP_N: 1, FRONT_SIZE: 6, // AI: 성계·일자별 최고 기여 1개만 인정 (2026-12-01 시뮬레이션 후 3→1)
+  START_DATE: "2026-12-01", // 이 날짜 이전 거래일은 원장에 기록하지 않음(출시 전 봇 픽 제외). 배포일에 맞춰 조정
+  PRESEASON_UNTIL: "2026-12-16", // 이 날까지 Preseason 표시, 다음 시즌(4)부터 정식 지도
   HUMAN_FACTIONS: ["empire", "cartel"] as Faction[],
   ALL_FACTIONS: ["empire", "cartel", "ai"] as Faction[],
 };

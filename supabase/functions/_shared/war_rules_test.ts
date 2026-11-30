@@ -72,7 +72,7 @@ const row = (p: Partial<LedgerRow>): LedgerRow => ({
   trade_date: "2026-12-01", ticker: "C", faction: "empire", player_id: null, agent_id: null, power: 0, ...p,
 });
 
-Deno.test("tallyWeek: AI는 성계·일자별 상위 3개만, 방어 ×1.2, 언더독 ×1.3", () => {
+Deno.test("tallyWeek: AI는 성계·일자별 상위 AI_TOP_N개만, 방어 ×1.2, 언더독 ×1.3", () => {
   const ledger: LedgerRow[] = [
     row({ faction: "ai", agent_id: "a1", power: 100 }), row({ faction: "ai", agent_id: "a2", power: 200 }),
     row({ faction: "ai", agent_id: "a3", power: 150 }), row({ faction: "ai", agent_id: "a4", power: 120 }),
@@ -81,8 +81,9 @@ Deno.test("tallyWeek: AI는 성계·일자별 상위 3개만, 방어 ×1.2, 언�
   ];
   // owners: empire 2, ai 2, cartel 2 → 모두 최소(동률) → 모두 ×1.3
   const t = tallyWeek({ ledger, owners, recruitBonusByPlayer: { p1: 1.2 } });
-  // AI: top3 = 200+150+120 = 470 × defender 1.2 (C is ai) × underdog 1.3 = 733.2 → 733
-  assertEquals(t.C.ai, 733);
+  // AI_TOP_N=1: top = 200 × defender 1.2 (C is ai) × underdog 1.3 = 312
+  assertEquals(WAR.AI_TOP_N, 1);
+  assertEquals(t.C.ai, 312);
   // Empire: 300 × 1.2 recruit × 1.3 = 468
   assertEquals(t.C.empire, 468);
 });

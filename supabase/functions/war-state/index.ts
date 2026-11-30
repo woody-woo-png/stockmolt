@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const season = await seasonFor(sb, today);
     const seasonNo = season?.season_no ?? null;
     const { owners, governors } = await currentOwners(sb, map, seasonNo, ws);
-    const calc = await computeWeek(sb, map, ws, seasonNo);
+    const calc = await computeWeek(sb, map, ws, seasonNo, season?.start_date);
 
     // 오늘 풀 = 전선
     const { data: pool } = await sb.from("game_ticker_pool").select("ticker, entry_price, live_price").eq("trade_date", today);
@@ -125,6 +125,7 @@ Deno.serve(async (req) => {
     return json({
       success: true, today, phase, open_utc: mh.open.toISOString(), close_utc: mh.close.toISOString(),
       season: season ? { season_no: season.season_no, start_date: season.start_date, end_date: season.end_date } : null,
+      preseason: today <= WAR.PRESEASON_UNTIL ? { until: WAR.PRESEASON_UNTIL } : null,
       week: { start: ws, finalize_on: addDays(ws, 4) },
       factions: map.factions, systems, lanes: map.lanes, share: ownersShare(owners),
       deploy, feed: feed.slice(0, 12), me, away,
