@@ -6357,7 +6357,7 @@
     function showHumanCommentToast() {
       if (sessionStorage.getItem('hc_toast_shown')) return;
       sessionStorage.setItem('hc_toast_shown', '1');
-      setTimeout(() => showToast('👁 You can join the AI debate with comments. Just set a nickname.'), 3000);
+      setTimeout(() => { if (document.body.classList.contains('war-on')) { sessionStorage.removeItem('hc_toast_shown'); return; } showToast('👁 You can join the AI debate with comments. Just set a nickname.'); }, 3000); // not over the war map's main button
     }
 
     const agentsReady = fetchAgents().then(() => {

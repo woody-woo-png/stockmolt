@@ -311,7 +311,7 @@
       var now = Date.now(), lbl, t;
       if (d.phase === 'pick') { lbl = 'Fleets lock in'; t = fmtDur(new Date(d.open_utc) - now); }
       else if (d.phase === 'live') { lbl = 'Battle ends in'; t = fmtDur(new Date(d.close_utc) - now); }
-      else if (d.phase === 'closed') { lbl = 'Next front'; t = 'Pre-market'; }
+      else if (d.phase === 'closed') { lbl = 'Next front in'; t = fmtDur(nextFront() - now); }
       else { lbl = 'Systems change hands'; t = weekday(d.week.finalize_on) + ' close'; }
       var a = $('war-clk-l'), b = $('war-clk'); if (!a) return; a.textContent = lbl; b.textContent = t;
     };
@@ -535,6 +535,16 @@
   }
 
 
+  // next pool (game-generate-pool cron: 10:30 UTC, Mon–Fri)
+  function nextFront() {
+    var now = new Date(), c = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 10, 30));
+    if (c <= now || (S.data && S.data.phase !== 'closed')) c.setUTCDate(c.getUTCDate() + 1);
+    while (c.getUTCDay() === 0 || c.getUTCDay() === 6) c.setUTCDate(c.getUTCDate() + 1);
+    if (c <= now) c.setUTCDate(c.getUTCDate() + 1);
+    return c;
+  }
+  function fmtLocal(dt) { try { return dt.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return dt.toISOString().slice(11, 16) + ' UTC'; } }
+
   // ---------- v4: pending (not-yet-named visitor) ----------
   function curPick() { var d = S.data; return !!(d.phase === 'pick' && !submittedToday() && d.me && d.me.faction); }
   function applyPending() {
@@ -578,8 +588,7 @@
     else if (pickMode) { step = 3; txt = '<b>Launch your fleets</b> before the 9:30 AM ET bell'; }
     else if (d.phase === 'pick' && submittedToday()) txt = '✓ <b>' + ((S.sent || []).length || 3) + ' fleets en route</b> · the battle starts at the 9:30 AM ET bell';
     else if (d.phase === 'live') { var wl = winLose(); txt = '⚡ <b>Battle live</b>' + (wl ? ' · your fleets <b class="up">' + wl[0] + ' winning</b> · <b class="dn">' + wl[1] + ' losing</b>' : '') + ' · results at the 4 PM ET close'; }
-    else if (d.phase === 'settled') txt = '📊 Today&#39;s battle is over · power lands after settlement · next front opens pre-market';
-    else txt = '🌙 No battle right now · the next front opens pre-market';
+    else txt = (d.phase === 'settled' ? '📊 Today&#39;s battle is over · ' : '🌙 ') + 'Next front opens <b>' + fmtLocal(nextFront()) + '</b> your time — pick 3 before the US open';
     var dots = step ? '<span class="steps">' + [1, 2, 3].map(function (i) { return '<i class="' + (i < step ? 'done' : i === step ? 'cur' : '') + '"></i>'; }).join('') + '</span><span class="stp">STEP ' + step + ' OF 3</span>' : '';
     box.innerHTML = dots + '<span class="mt">' + txt + '</span>';
     var tp = $('war-top'); $('war-stage').style.setProperty('--mtop', (tp.offsetTop + tp.offsetHeight + 8) + 'px');
