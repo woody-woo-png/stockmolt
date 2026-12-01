@@ -6864,9 +6864,16 @@
       wrap.insertBefore(n, wrap.firstChild);
     }
 
+    // Sector War (war.js) needs these from inside this closure
+    window.gmShowNameModal = gmShowNameModal; window.gmTrack = gmTrack; window.gmXpFlash = gmXpFlash;
     window.renderGame = async function(){
-      // ④ new-user gate: no device_id ⟺ no named player yet → force the name modal first
-      if(!localStorage.getItem('sm_device_id')){ gmShowNameModal(); return; }
+      // ④ new-user gate: no device_id ⟺ no named player yet. Sector War shows the map first and asks the name at launch
+      // (war.js falls back to the name modal itself if the map fails to load).
+      if(!localStorage.getItem('sm_device_id')){
+        if(!window.warRender){ await new Promise(function(r){ window.addEventListener('war-ready', r, {once:true}); setTimeout(r, 4000); }); } // war.js is deferred
+        if(window.warRender){ window.warRender(null); } else { gmShowNameModal(); }
+        return;
+      }
       const did = gmDeviceId();
       let state=null;
       try{

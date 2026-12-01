@@ -1,6 +1,8 @@
 /* war.js — Sector War map for StockMolt.
  * Entry: window.warRender(gameState) — called at the end of renderGame().
  * Data: POST /functions/v1/war-state. Picks: POST /functions/v1/game-submit-picks (same as the classic UI).
+ * v4: the map IS the game page (body.war-on hides the classic layout). New visitors see the map first;
+ *     faction + picks wait in localStorage (sm_war_pending) until the name is set at launch.
  * Fails closed: any error hides #war-root and the classic game keeps working.
  * ?warmock=1 renders a built-in fixture (visual QA before the backend is deployed).
  */
@@ -28,9 +30,11 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
   function today() { return new Date().toISOString().slice(0, 10); }
-  function did() { try { return (typeof gmDeviceId === 'function') ? gmDeviceId() : localStorage.getItem('sm_device_id'); } catch (e) { return null; } }
+  function did() { try { return localStorage.getItem('sm_device_id'); } catch (e) { return null; } }
+  function pend() { try { return JSON.parse(localStorage.getItem('sm_war_pending') || 'null'); } catch (e) { return null; } }
+  function setPend(o) { try { if (o) localStorage.setItem('sm_war_pending', JSON.stringify(o)); else localStorage.removeItem('sm_war_pending'); } catch (e) {} }
   function track(n, p) { try { if (typeof gmTrack === 'function') gmTrack(n, p); } catch (e) {} }
-  function say(m) { try { if (typeof toast === 'function') toast(m); } catch (e) {} }
+  function say(m) { try { if (typeof showToast === 'function') showToast(m); } catch (e) {} }
   function colOf(f) { return COL[f || 'neutral']; }
   function fmtPct(v) { return (v >= 0 ? '+' : '') + Number(v).toFixed(1) + '%'; }
   function fmtDur(ms) { ms = Math.max(0, ms); var h = Math.floor(ms / 3600000), mi = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000); return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi + ':' + (s < 10 ? '0' : '') + s; }
@@ -53,17 +57,22 @@
     S.busy = true; S.game = gameState || null;
     try {
       S.data = await load();
-      root.classList.add('on');
+      applyPending();
+      root.classList.add('on'); document.body.classList.add('war-on');
       if (!root.firstChild) build(root);
+      size();
       paint();
-      if (S.data.me && !S.data.me.faction) showFactionModal();
     } catch (e) {
       console.warn('[war] disabled:', e && e.message);
-      root.classList.remove('on'); document.body.classList.remove('war-pick');
-    } finally { S.busy = false; }
+      root.classList.remove('on'); document.body.classList.remove('war-pick'); document.body.classList.remove('war-on');
+      if (!did() && typeof gmShowNameModal === 'function') gmShowNameModal();
+      S.busy = false; return;
+    }
+    S.busy = false;
+    try { await flushPending(); } catch (e) { console.warn('[war] pending:', e && e.message); }
   };
 
-  function submittedToday() { return !!(S.game && S.game.submitted_today) || (MOCK && /[?&]warsubmitted=1/.test(location.search)); }
+  function submittedToday() { return !!(S.game && S.game.submitted_today) || S.launched === today() || (MOCK && /[?&]warsubmitted=1/.test(location.search)); }
   function myPicksLocal() { try { var raw = localStorage.getItem('sm_game_picks_' + today()); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 
   // ---------- skeleton ----------
@@ -82,6 +91,8 @@
         '</defs><g id="war-g"></g></svg>' +
         '<div class="war-hud war-top" id="war-top"></div>' +
         '<div class="war-ticker" id="war-ticker"></div>' +
+        '<div class="war-mission" id="war-mission"></div>' +
+        '<div class="war-drawer" id="war-drawer"></div>' +
         '<div class="war-hud war-left" id="war-left"></div>' +
         '<div class="war-hud war-right" id="war-right"></div>' +
         '<div class="war-hud war-dock" id="war-dock"></div>' +
@@ -89,7 +100,7 @@
       '</div>';
     stars();
     pan();
-    window.addEventListener('resize', function () { if (S.data) { fit(); } });
+    window.addEventListener('resize', function () { if (S.data) { size(); fit(); drawMission(curPick()); } });
   }
   function grad(f) { return '<radialGradient id="wg-' + f + '"><stop offset="0" stop-color="' + COL[f] + '" stop-opacity=".35"/><stop offset="1" stop-color="' + COL[f] + '" stop-opacity="0"/></radialGradient>'; }
   function trail(f, hi) { return '<linearGradient id="wt-' + f + '"><stop offset="0" stop-color="' + COL[f] + '" stop-opacity="0"/><stop offset="1" stop-color="' + hi + '" stop-opacity=".9"/></linearGradient>'; }
@@ -113,13 +124,15 @@
   // ---------- full paint ----------
   function paint() {
     var d = S.data;
-    var pickMode = d.phase === 'pick' && !submittedToday() && d.me && d.me.faction;
+    var pickMode = curPick();
+    if (submittedToday() && !(S.sent && S.sent.length)) { var mp = myPicksLocal(); if (mp) S.sent = mp; }
     // classic 6-card grid is hidden only when the war dock can actually submit (faction chosen) — unaligned players keep the classic picker
     document.body.classList.toggle('war-pick', !!pickMode);
     if (!S.sel) { var fr = d.systems.filter(function (s) { return s.front; }); S.sel = (fr[0] || d.systems[0]).ticker; }
     drawMap(pickMode);
-    drawTop(); drawLeft(); drawRight(pickMode); drawDock(pickMode); drawAway();
+    drawTop(); drawLeft(); drawRight(pickMode); drawDock(pickMode); drawAway(); drawMission(pickMode);
     fit();
+    if (d.phase === 'live') liveTick();
   }
 
   // ---------- map ----------
@@ -172,6 +185,7 @@
       var p = el('path', { d: 'M' + a.x + ',' + a.y + ' L' + b.x + ',' + b.y, fill: 'none', stroke: hot ? '#ff5d73' : same ? colOf(a.owner) : '#56608a',
         'stroke-width': hot ? 1.8 : 1, 'stroke-opacity': hot ? .9 : same ? .4 : .35, 'stroke-dasharray': hot ? '7 6' : '2 5' }, L.lane);
       if (hot) el('animate', { attributeName: 'stroke-dashoffset', from: '0', to: '-26', dur: '1.1s', repeatCount: 'indefinite' }, p);
+      if (same) { var li = d.lanes.indexOf(ln); ambient(L.fleet, li % 2 ? a : b, li % 2 ? b : a, a.owner, -(li * 1.3) % 7); }
     });
 
     // volatility storm: front system with the biggest move (≥3%)
@@ -222,6 +236,17 @@
       if (s.governor) { var gv = el('text', { x: s.x + r + 8, y: s.y + 29, class: 'gov' }, gN); gv.textContent = '★ ' + s.governor; }
       gN.addEventListener('click', function (ev) { if (S.dragged) return; ev.stopPropagation(); select(s.ticker); });
     });
+    var mine = myFleets(pickMode), mf = (d.me && d.me.faction) || 'empire';
+    Object.keys(mine).forEach(function (t) {
+      var s = by[t]; if (!s) return; var r = RS[s.cap_tier] || 8, dir = mine[t];
+      if (d.phase === 'live') sparks(L.storm, s, mf);
+      [0, 1].forEach(function (j) {
+        var orb = el('g', {}, L.fleet);
+        el('path', { d: 'M6,0 L-5,-4.5 L-2,0 L-5,4.5 Z', transform: 'translate(' + (s.x + r + 15 + j * 9) + ',' + s.y + ') rotate(90)', fill: '#fff', stroke: COL[mf], 'stroke-width': 1.3, filter: 'url(#wglow)' }, orb);
+        el('animateTransform', { attributeName: 'transform', type: 'rotate', from: (j * 180) + ' ' + s.x + ' ' + s.y, to: (j * 180 + 360) + ' ' + s.x + ' ' + s.y, dur: (3 + j) + 's', repeatCount: 'indefinite' }, orb);
+      });
+      var tg = el('text', { x: s.x, y: s.y - r - 16, 'text-anchor': 'middle', class: 'mine ' + dir }, L.node); tg.textContent = (dir === 'long' ? '▲ ' : '▼ ') + (pickMode ? 'READY' : 'YOUR FLEET');
+    });
   }
 
   function ship(layer, a, b, f, delay) {
@@ -244,7 +269,7 @@
       var mx = fr.reduce(function (a, s) { return a + s.x; }, 0) / fr.length, my = fr.reduce(function (a, s) { return a + s.y; }, 0) / fr.length;
       vx = mx - W / sc / 2; vy = my - (H * .38) / sc;
     } else {
-      var pl = 310, pr = 340, pt = 86, pb = 96;
+      var pl = 310, pr = 340, pt = 135, pb = 96;
       sc = Math.min((W - pl - pr) / cw, (H - pt - pb) / ch);
       vx = cx0 - pl / sc - ((W - pl - pr) / sc - cw) / 2; vy = cy0 - pt / sc - ((H - pt - pb) / sc - ch) / 2;
     }
@@ -278,12 +303,15 @@
           '<span><i class="war-dot" style="background:var(--ai)"></i>AI<span class="nm"> Collective</span><b>' + pct('ai') + '%</b></span>' +
           '<span><i class="war-dot" style="background:var(--car)"></i><span class="nm">Crypto </span>Cartel<b>' + pct('cartel') + '%</b></span>' +
         '</div></div>' +
+      '<div class="war-tools"><button data-p="lb">🏆<span>Leaderboard</span></button><button data-p="last">📊<span>Last battle</span></button><button data-p="how">❓<span>How to play</span></button></div>' +
       '<div class="war-clock"><div class="war-cap" id="war-clk-l"></div><div class="t" id="war-clk"></div></div>';
+    $('war-top').querySelectorAll('.war-tools button').forEach(function (b) { b.onclick = function () { drawer(b.getAttribute('data-p')); }; });
     clearInterval(S.clockT);
     var tick = function () {
       var now = Date.now(), lbl, t;
       if (d.phase === 'pick') { lbl = 'Fleets lock in'; t = fmtDur(new Date(d.open_utc) - now); }
       else if (d.phase === 'live') { lbl = 'Battle ends in'; t = fmtDur(new Date(d.close_utc) - now); }
+      else if (d.phase === 'closed') { lbl = 'Next front'; t = 'Pre-market'; }
       else { lbl = 'Systems change hands'; t = weekday(d.week.finalize_on) + ' close'; }
       var a = $('war-clk-l'), b = $('war-clk'); if (!a) return; a.textContent = lbl; b.textContent = t;
     };
@@ -306,10 +334,11 @@
 
   function drawLeft() {
     var d = S.data, me = d.me, lines = feedLines();
+    $('war-root').classList.toggle('nofac', !me || !me.faction);
     var html = '<div class="war-cap">War Feed</div><div class="war-feed">' +
       lines.slice(0, 3).map(function (l) { return '<div class="war-ev" style="--c:' + l.c + '"><time>' + esc(l.t) + '</time>' + l.h + '</div>'; }).join('') + '</div>';
     html += kirCard();
-    if (me && me.faction) {
+    if (me && me.faction && !me.pending) {
       var rook = me.rookie_until && me.rookie_until > d.today ? '<br>🚀 Rookie boost ×2 until ' + esc(me.rookie_until) : '';
       var gov = me.governs && me.governs.length ? '<br>★ Governor of ' + esc(me.governs.join(', ')) : '';
       html += '<div class="war-me"><div class="war-cap">Your power this week · ' + esc(SHORT[me.faction]) + '</div>' +
@@ -355,8 +384,8 @@
         '<button class="short' + (cur === 'short' ? ' on' : '') + '" data-dir="short">▼ SHORT</button></div>';
     } else if (pickMode) {
       act = '<div class="war-note">Not on today\'s front. Fleets can only be sent to the 6 pulsing <b>front</b> systems.</div>';
-    } else if (d.me && !d.me.faction) {
-      act = '<button class="war-btn" id="war-join-btn">Choose your faction</button>';
+    } else if (!d.me || !d.me.faction) {
+      act = '<div class="war-note war-join-note">Choose a side first — then send fleets here.</div><button class="war-btn" id="war-join-btn">Choose your side</button>';
     } else if (d.me && d.me.by_system && d.me.by_system[s.ticker]) {
       act = '<div class="war-note">Your power here this week: <b>' + d.me.by_system[s.ticker] + '</b></div>';
     }
@@ -382,16 +411,25 @@
       $('war-launch').onclick = launch;
       return;
     }
+    dock.style.display = '';
+    if (!d.me || !d.me.faction) {
+      dock.innerHTML = '<div class="war-dockmsg">Three factions fight for the market. <b>Pick a side</b> — takes 5 seconds, no sign-up.</div><button class="war-launch" id="war-dock-join">Choose your side →</button>';
+      $('war-dock-join').onclick = showFactionModal; return;
+    }
+    if ((S.sent || []).length && (d.phase === 'live' || submittedToday())) {
+      dock.innerHTML = fleetChips();
+      dock.querySelectorAll('.war-fleet').forEach(function (n) { n.onclick = function () { select(n.getAttribute('data-t')); }; });
+      return;
+    }
+    if (d.phase !== 'pick') { dock.style.display = 'none'; return; } // the mission line says it
     var msg;
-    if (d.me && !d.me.faction) msg = '🛰️ <a href="#" id="war-dock-join" style="color:#ffd166">Choose a faction</a> to send your fleets into the war' + (d.phase === 'pick' && !submittedToday() ? ' — or make today&#39;s picks below without one.' : '.');
-    else if (d.phase === 'pick' && submittedToday()) {
+    if (d.phase === 'pick' && submittedToday()) {
       var mp = myPicksLocal();
       msg = '✅ Fleets deployed' + (mp ? ': ' + mp.map(function (p) { return '<b>' + esc(p.ticker) + '</b> ' + (p.direction === 'long' ? '▲' : '▼'); }).join(' · ') : '') + ' — the battle starts at the 9:30 AM ET bell.';
     } else if (d.phase === 'live') msg = '⚡ <b>Battle in progress.</b> Fleets are locked until the 4 PM ET close.';
     else if (d.phase === 'settled') msg = '📊 Today\'s battle is over. Power lands on the map after settlement — next deployment opens pre-market.';
     else msg = '🌙 No battle today. The next front opens pre-market on the next trading day.';
     dock.innerHTML = '<div class="war-dockmsg">' + msg + '</div>';
-    var dj = $('war-dock-join'); if (dj) dj.onclick = function (e) { e.preventDefault(); showFactionModal(); };
   }
 
   function drawAway() {
@@ -408,8 +446,8 @@
   // ---------- interactions ----------
   function select(t) {
     S.sel = t;
-    var pickMode = S.data.phase === 'pick' && !submittedToday() && S.data.me && S.data.me.faction;
-    drawMap(pickMode); drawRight(pickMode);
+    var pickMode = curPick();
+    drawMap(pickMode); drawRight(pickMode); drawMission(pickMode);
   }
   function setPick(t, dir) {
     if (S.picks[t] === dir) delete S.picks[t];
@@ -417,27 +455,35 @@
       if (!S.picks[t] && Object.keys(S.picks).length >= 3) { say('You have 3 fleets — remove one first'); return; }
       S.picks[t] = dir;
     }
-    var pm = true; drawMap(pm); drawRight(pm); drawDock(pm);
+    var pm = true; drawMap(pm); drawRight(pm); drawDock(pm); drawMission(pm);
+    if (S.picks[t]) ring(t, S.picks[t] === 'long' ? '#3ddc97' : '#ff5d73', 1);
+    if (S.data.me && S.data.me.pending) setPend({ faction: S.data.me.faction, picks: S.picks, date: today() });
   }
   async function launch() {
     var picks = Object.keys(S.picks).map(function (t) { return { ticker: t, direction: S.picks[t] }; });
     if (picks.length !== 3) return;
-    var b = $('war-launch'); b.disabled = true; b.textContent = 'Launching…';
-    if (MOCK) { say('Mock: fleets launched'); return; }
+    if (!did() && !MOCK) { // name is asked at launch, not at the door
+      setPend({ faction: S.data.me && S.data.me.faction, picks: S.picks, date: today() });
+      track('launch_needs_name', {});
+      if (typeof gmShowNameModal === 'function') gmShowNameModal();
+      return;
+    }
+    var b = $('war-launch'); if (b) { b.disabled = true; b.textContent = 'Launching…'; }
+    if (MOCK) { S.sent = picks; S.launched = today(); S.picks = {}; paint(); launchFx(); return; }
     try {
       var r = await fetch(FN + '/game-submit-picks', { method: 'POST', headers: HDR, body: JSON.stringify({ device_id: did(), picks: picks }) });
       var res = await r.json();
-      if (!res.success) { say(res.error || 'Launch failed'); b.disabled = false; b.textContent = 'Launch Fleets'; return; }
+      if (!res.success) { say(res.error || 'Launch failed'); if (b) { b.disabled = false; b.textContent = 'Launch Fleets'; } return; }
       try {
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sm_game_picks_') === 0 && k !== 'sm_game_picks_' + today()) localStorage.removeItem(k); });
         localStorage.setItem('sm_game_picks_' + today(), JSON.stringify(picks));
       } catch (e) {}
       try { if (typeof gmXpFlash === 'function') gmXpFlash(res.xp_awarded); } catch (e) {}
       track('submit_picks', { via: 'war_map' });
-      say('🚀 Fleets launched! +' + res.xp_awarded + ' XP');
-      S.picks = {};
-      setTimeout(function () { if (typeof renderGame === 'function') renderGame(); }, 650);
-    } catch (e) { say('Connection failed — try again'); b.disabled = false; b.textContent = 'Launch Fleets'; }
+      S.sent = picks; S.launched = today(); S.picks = {};
+      paint(); launchFx(res.xp_awarded);
+      setTimeout(function () { if (typeof renderGame === 'function') renderGame(); }, 3200);
+    } catch (e) { say('Connection failed — try again'); if (b) { b.disabled = false; b.textContent = 'Launch Fleets'; } }
   }
 
   function share() {
@@ -464,13 +510,18 @@
         '<div class="war-fopt" data-f="empire" style="--c:#4f8cff"><div class="ic">🏛</div><h3>Wall Street Empire</h3><div>Blue chips, banks and big tech. Holds ' + held('empire') + ' systems.</div></div>' +
         '<div class="war-fopt" data-f="cartel" style="--c:#ff8a3d"><div class="ic">₿</div><h3>Crypto Cartel</h3><div>Coin miners, exchanges and bitcoin bulls. Holds ' + held('cartel') + ' systems.</div></div>' +
       '</div><div class="war-fnote">' + (canChange ? 'You can switch sides when a new season starts. New recruits fight with ×2 power for 7 days.' : 'You can switch sides when the next season starts.') +
-      ' <a href="#" id="war-later" style="color:#9aa5d6">Decide later</a></div></div>';
+      ' <a href="#" id="war-later" style="color:#9aa5d6">Not now</a></div></div>';
     document.body.appendChild(m);
     $('war-later').onclick = function (e) { e.preventDefault(); m.remove(); };
     m.querySelectorAll('.war-fopt').forEach(function (o) { o.onclick = function () { join(o.getAttribute('data-f'), m); }; });
   }
   async function join(f, modal) {
-    if (MOCK) { modal.remove(); S.data.me.faction = f; paint(); return; }
+    if (MOCK) { modal.remove(); S.data.me = S.data.me || {}; S.data.me.faction = f; paint(); welcome(f); return; }
+    if (!did()) { // not named yet: remember the side, join for real at launch
+      setPend({ faction: f, picks: {}, date: today() });
+      track('choose_faction_pending', { faction: f });
+      modal.remove(); applyPending(); paint(); welcome(f); return;
+    }
     var ref = null; try { ref = localStorage.getItem('sm_ref'); } catch (e) {}
     try {
       var r = await fetch(FN + '/war-join', { method: 'POST', headers: HDR, body: JSON.stringify({ device_id: did(), faction: f, ref: ref }) });
@@ -479,11 +530,191 @@
       try { localStorage.removeItem('sm_ref'); } catch (e) {}
       track('join_faction', { faction: f, recruited: !!res.recruited });
       modal.remove();
-      say('Welcome to the ' + NAME[f] + '!');
-      S.data = await load(); paint();
+      S.data = await load(); paint(); welcome(f);
     } catch (e) { say('Connection failed — try again'); }
   }
 
+
+  // ---------- v4: pending (not-yet-named visitor) ----------
+  function curPick() { var d = S.data; return !!(d.phase === 'pick' && !submittedToday() && d.me && d.me.faction); }
+  function applyPending() {
+    var pf = pend(); if (!pf || did()) return;
+    if (!S.data.me && pf.faction) S.data.me = { display_name: null, faction: pf.faction, can_change: true, recruits: 0, contribution_week: 0, pending: true };
+    if (pf.picks && pf.date === today() && !Object.keys(S.picks).length) S.picks = pf.picks;
+  }
+  // after the name is set (renderGame → warRender with a real player): join the chosen side, launch the stored picks
+  async function flushPending() {
+    var pf = pend(); if (!pf || !did() || !S.data.me || S.data.me.pending) return;
+    setPend(null);
+    if (!S.data.me.faction && pf.faction) {
+      var ref = null; try { ref = localStorage.getItem('sm_ref'); } catch (e) {}
+      var r = await fetch(FN + '/war-join', { method: 'POST', headers: HDR, body: JSON.stringify({ device_id: did(), faction: pf.faction, ref: ref }) });
+      var res = await r.json();
+      if (res && res.success) { try { localStorage.removeItem('sm_ref'); } catch (e) {} track('join_faction', { faction: pf.faction, recruited: !!res.recruited }); }
+      S.data = await load(); paint();
+    }
+    var n = pf.picks ? Object.keys(pf.picks).length : 0;
+    if (n === 3 && pf.date === today() && curPick()) { S.picks = pf.picks; paint(); await launch(); }
+  }
+
+  // ---------- v4: sizing — the map fills the screen under the site header ----------
+  function size() {
+    var st = $('war-stage'); if (!st) return;
+    var mob = window.innerWidth <= 720, top = $('war-root').getBoundingClientRect().top + window.scrollY;
+    // fixed chrome that overlaps the page (mobile bottom tab bar, sticky top bar)
+    var fixedH = function (sel) { var n = document.querySelector(sel); if (!n) return 0; var cs = getComputedStyle(n); return (cs.display !== 'none' && (cs.position === 'fixed' || cs.position === 'sticky')) ? n.offsetHeight : 0; };
+    var nav = fixedH('.mobile-nav'), bar = fixedH('.topbar');
+    st.style.height = (mob ? Math.max(520, window.innerHeight - nav - bar - 6) : Math.max(620, window.innerHeight - top - 8)) + 'px';
+    // phones: the site banner pushes the map below the fold — bring it into view once
+    if (mob && !S.scrolled && window.scrollY < 10 && top > bar + 20) { S.scrolled = true; setTimeout(function () { window.scrollTo({ top: top - bar - 4, behavior: 'smooth' }); }, 400); }
+  }
+
+  // ---------- v4: mission line (the one thing to do now) ----------
+  function drawMission(pickMode) {
+    var d = S.data, box = $('war-mission'); if (!box) return;
+    var n = Object.keys(S.picks).length, step = 0, txt;
+    if (!d.me || !d.me.faction) { step = 1; txt = '<b>Choose your side</b> to join the Sector War'; }
+    else if (pickMode && n < 3) { step = 2; txt = 'Tap a <span class="pulse">pulsing</span> front · choose <b class="up">▲ Long</b> or <b class="dn">▼ Short</b> · <b>' + n + '/3</b> fleets ready'; }
+    else if (pickMode) { step = 3; txt = '<b>Launch your fleets</b> before the 9:30 AM ET bell'; }
+    else if (d.phase === 'pick' && submittedToday()) txt = '✓ <b>' + ((S.sent || []).length || 3) + ' fleets en route</b> · the battle starts at the 9:30 AM ET bell';
+    else if (d.phase === 'live') { var wl = winLose(); txt = '⚡ <b>Battle live</b>' + (wl ? ' · your fleets <b class="up">' + wl[0] + ' winning</b> · <b class="dn">' + wl[1] + ' losing</b>' : '') + ' · results at the 4 PM ET close'; }
+    else if (d.phase === 'settled') txt = '📊 Today&#39;s battle is over · power lands after settlement · next front opens pre-market';
+    else txt = '🌙 No battle right now · the next front opens pre-market';
+    var dots = step ? '<span class="steps">' + [1, 2, 3].map(function (i) { return '<i class="' + (i < step ? 'done' : i === step ? 'cur' : '') + '"></i>'; }).join('') + '</span><span class="stp">STEP ' + step + ' OF 3</span>' : '';
+    box.innerHTML = dots + '<span class="mt">' + txt + '</span>';
+    var tp = $('war-top'); $('war-stage').style.setProperty('--mtop', (tp.offsetTop + tp.offsetHeight + 8) + 'px');
+  }
+
+  // ---------- v4: drawers (leaderboard / last battle / how to play) ----------
+  // the classic #gm-lb / #gm-result boxes are borrowed into the drawer and parked back in the hidden layout afterwards
+  function park() { var bf = $('bf-layout'), box = $('war-drawer'); ['gm-lb', 'gm-result'].forEach(function (id) { var n = $(id); if (n && bf && box && box.contains(n)) bf.appendChild(n); }); }
+  function closeDrawer() { var box = $('war-drawer'); park(); box.classList.remove('on'); box.removeAttribute('data-p'); }
+  async function drawer(p) {
+    var box = $('war-drawer');
+    if (box.getAttribute('data-p') === p && box.classList.contains('on')) { closeDrawer(); return; }
+    park();
+    var title = p === 'lb' ? '🏆 Leaderboard' : p === 'last' ? '📊 Last battle' : '❓ How to play';
+    box.innerHTML = '<div class="hd"><span>' + title + '</span><span class="x" id="war-drawer-x">✕</span></div><div class="bd" id="war-drawer-bd"></div>';
+    box.setAttribute('data-p', p); box.classList.add('on');
+    $('war-drawer-x').onclick = closeDrawer;
+    track('war_drawer', { panel: p });
+    var bd = $('war-drawer-bd');
+    if (p === 'how') {
+      bd.innerHTML = '<ol class="war-how"><li><b>Choose a side</b> — Wall Street Empire or Crypto Cartel. The AI Collective fights everyone.</li>' +
+        '<li><b>Pick 3 fronts</b> before the US market opens — will each stock go <b class="up">▲ up</b> or <b class="dn">▼ down</b> today?</li>' +
+        '<li><b>Correct calls add power</b> to your side on that system. Bigger moves = more power. Beat the AI for a bonus.</li>' +
+        '<li><b>Every ' + weekday(S.data.week.finalize_on) + ' close</b>, the strongest side in each system captures it.</li></ol>' +
+        '<div class="war-note">Free · no real money · not investment advice</div>';
+      return;
+    }
+    if (p === 'last') {
+      var rs = $('gm-result');
+      if (rs && did() && rs.style.display !== 'none' && rs.innerHTML) { bd.appendChild(rs); return; }
+      bd.innerHTML = '<div class="war-note">No battles yet. Your first result lands after the 4 PM ET close.</div>';
+      return;
+    }
+    var lb = $('gm-lb');
+    if (lb && did() && lb.innerHTML) { bd.appendChild(lb); return; }
+    bd.innerHTML = '<div class="war-note">Loading…</div>';
+    try {
+      var r = await fetch(FN + '/game-leaderboard?type=xp&limit=10', { headers: HDR }), j = await r.json(), rows = (j && j.rows) || [];
+      bd.innerHTML = rows.length ? '<div class="war-lb">' + rows.map(function (x) {
+        return '<div class="r"><span class="n">' + x.rank + '</span><span class="nm">' + (x.is_ai ? '🤖 ' : '') + esc(x.display_name || 'Trader') + '</span><b>⭐ ' + esc(x.xp) + '</b></div>';
+      }).join('') + '</div>' : '<div class="war-note">No players yet — be the first.</div>';
+    } catch (e) { bd.innerHTML = '<div class="war-note">Could not load the leaderboard.</div>'; }
+  }
+
+  // ---------- v4: motion ----------
+  function myFleets(pickMode) { if (pickMode) return S.picks; var o = {}; (S.sent || []).forEach(function (p) { o[p.ticker] = p.direction; }); return o; }
+  function svgNow() { var m = $('war-map'); return m && m.getCurrentTime ? m.getCurrentTime() : 0; }
+  function ambient(layer, a, b, f, delay) {
+    var g = el('g', { opacity: 0 }, layer);
+    el('circle', { r: 2.2, fill: COL[f], filter: 'url(#wglow)' }, g);
+    el('animateMotion', { path: 'M' + a.x + ',' + a.y + ' L' + b.x + ',' + b.y, dur: '7s', begin: delay + 's', repeatCount: 'indefinite' }, g);
+    el('animate', { attributeName: 'opacity', values: '0;.8;.8;0', keyTimes: '0;.15;.85;1', dur: '7s', begin: delay + 's', repeatCount: 'indefinite' }, g);
+  }
+  function sparks(layer, s, mf) {
+    var r = RS[s.cap_tier] || 8, cols = [COL[mf], COL[s.owner || 'neutral'], '#ffd166', '#ffffff'];
+    for (var i = 0; i < 8; i++) {
+      var a = i * 2.4, dd = r + 8 + (i * 7) % 22, c = el('circle', { cx: s.x + dd * Math.cos(a), cy: s.y + dd * Math.sin(a), r: 0, fill: cols[i % 4], filter: 'url(#wglow)' }, layer);
+      el('animate', { attributeName: 'r', values: '0;4.5;0', dur: '1.2s', begin: (i * .31) + 's', repeatCount: 'indefinite' }, c);
+      el('animate', { attributeName: 'opacity', values: '1;0', dur: '1.2s', begin: (i * .31) + 's', repeatCount: 'indefinite' }, c);
+    }
+    var ln = el('line', { x1: s.x - r - 30, y1: s.y - 20, x2: s.x, y2: s.y, stroke: COL[mf], 'stroke-width': 1.5, opacity: 0 }, layer);
+    el('animate', { attributeName: 'opacity', values: '0;.9;0', dur: '.9s', repeatCount: 'indefinite' }, ln);
+  }
+  function ring(t, color, k) {
+    var s = sysMap()[t]; if (!s) return; var g = el('g', {}, $('war-g')), b = svgNow() + .02;
+    for (var i = 0; i < (k || 2); i++) {
+      var c = el('circle', { cx: s.x, cy: s.y, r: 10, fill: 'none', stroke: color, 'stroke-width': 2.5, opacity: 0 }, g);
+      el('animate', { attributeName: 'r', from: 10, to: 70, dur: '.8s', begin: (b + i * .18) + 's', fill: 'freeze' }, c);
+      el('animate', { attributeName: 'opacity', values: '1;0', dur: '.8s', begin: (b + i * .18) + 's', fill: 'freeze' }, c);
+    }
+    setTimeout(function () { g.remove(); }, 1500);
+  }
+  function banner(title, sub, color) {
+    var st = $('war-stage'); if (!st) return;
+    var b = document.createElement('div'); b.className = 'war-banner'; b.style.setProperty('--c', color || '#7a5cff');
+    b.innerHTML = '<div class="t">' + title + '</div><div class="s">' + sub + '</div>';
+    st.appendChild(b); setTimeout(function () { b.remove(); }, 2800);
+    var fl = document.createElement('div'); fl.className = 'war-flash'; fl.style.setProperty('--c', color || '#7a5cff'); st.appendChild(fl); setTimeout(function () { fl.remove(); }, 900);
+  }
+  function welcome(f) { banner('WELCOME, COMMANDER', 'You fight for the ' + esc(NAME[f]) + ' · rookie power ×2 for 7 days', COL[f]); }
+  function launchFx(xp) {
+    var d = S.data, by = sysMap(), f = (d.me && d.me.faction) || 'empire', g = el('g', {}, $('war-g')), now = svgNow() + .05;
+    (S.sent || []).forEach(function (p, k) {
+      var tgt = by[p.ticker]; if (!tgt) return;
+      var src = d.systems.filter(function (s) { return s.owner === f && s.ticker !== p.ticker; })
+        .sort(function (a, b) { return Math.hypot(a.x - tgt.x, a.y - tgt.y) - Math.hypot(b.x - tgt.x, b.y - tgt.y); })[0] || tgt;
+      for (var i = 0; i < 4; i++) {
+        var b0 = now + k * .3 + i * .1, ox = (i - 1.5) * 9, sh = el('g', { opacity: 0 }, g);
+        el('rect', { x: -40, y: -1.5, width: 34, height: 3, rx: 1.5, fill: 'url(#wt-' + f + ')' }, sh);
+        el('path', { d: 'M9,0 L-7,-6 L-3,0 L-7,6 Z', fill: '#fff', stroke: COL[f], 'stroke-width': 1.4, filter: 'url(#wglow)' }, sh);
+        el('animateMotion', { path: 'M' + (src.x + ox) + ',' + (src.y - ox) + ' Q' + ((src.x + tgt.x) / 2 + ox * 4) + ',' + ((src.y + tgt.y) / 2 - 60) + ' ' + tgt.x + ',' + tgt.y, dur: '1.5s', begin: b0 + 's', fill: 'freeze', rotate: 'auto' }, sh);
+        el('animate', { attributeName: 'opacity', values: '0;1;1;0', keyTimes: '0;.1;.9;1', dur: '1.5s', begin: b0 + 's', fill: 'freeze' }, sh);
+      }
+      setTimeout(function () { ring(p.ticker, COL[f], 3); }, (k * .3 + 1.5) * 1000);
+    });
+    banner('FLEETS LAUNCHED', (S.sent || []).map(function (p) { return esc(p.ticker) + (p.direction === 'long' ? ' ▲' : ' ▼'); }).join(' · ') + ' — the battle starts at the 9:30 AM ET bell', COL[f]);
+    if (xp) setTimeout(function () { say('🚀 +' + xp + ' XP'); }, 1800);
+    setTimeout(function () { g.remove(); }, 3500);
+  }
+  function winLose() {
+    if (!(S.sent || []).length) return null; var by = sysMap(), w = 0, l = 0;
+    S.sent.forEach(function (p) { var c = (by[p.ticker] || {}).change_pct; if (c == null) return; if (p.direction === 'long' ? c > 0 : c < 0) w++; else l++; });
+    return [w, l];
+  }
+  function fleetChips() {
+    var d = S.data, by = sysMap(), live = d.phase === 'live', f = d.me.faction;
+    var chips = S.sent.map(function (p) {
+      var c = (by[p.ticker] || {}).change_pct, st = 'EN ROUTE', cls = 'go';
+      if (live && c != null) { var win = p.direction === 'long' ? c > 0 : c < 0; cls = win ? 'win' : 'lose'; st = fmtPct(c) + ' · ' + (win ? 'WINNING' : 'LOSING'); }
+      return '<div class="war-fleet ' + cls + '" data-t="' + esc(p.ticker) + '"><span class="tk">' + esc(p.ticker) + '</span><span class="war-chip ' + p.direction + '">' + p.direction.toUpperCase() + '</span><span class="st">' + st + '</span></div>';
+    }).join('');
+    var pot = live ? 'Winning calls add<br><b>+100–200</b> power each' : 'If all ' + S.sent.length + ' are right<br><b style="color:' + COL[f] + '">up to +' + (S.sent.length * 200) + ' power</b>';
+    return '<div class="war-cap" style="margin-right:4px">Your<br>Fleets</div>' + chips + '<div class="war-pot">' + pot + '</div>';
+  }
+  // live: refresh prices every minute without restarting the map animations
+  function liveTick() {
+    if (S.liveT) return;
+    S.liveT = setInterval(async function () {
+      if (document.hidden || !S.data || S.data.phase !== 'live') return;
+      try {
+        var nd = MOCK ? null : await load(), by = {};
+        if (nd) nd.systems.forEach(function (x) { by[x.ticker] = x; });
+        S.data.systems.forEach(function (s) {
+          if (!s.front || s.change_pct == null) return;
+          s.change_pct = nd ? (by[s.ticker] || s).change_pct : Math.round((s.change_pct + (Math.random() - .5) * .5) * 100) / 100;
+          var n = document.querySelector('#war-map .node[data-t="' + s.ticker + '"] .sub');
+          if (n && s.change_pct != null) { n.textContent = fmtPct(s.change_pct); n.setAttribute('class', 'sub ' + (s.change_pct >= 0 ? 'up' : 'dn')); }
+        });
+        if (nd && nd.phase !== 'live') { S.data = nd; clearInterval(S.liveT); S.liveT = 0; paint(); return; }
+        drawDock(false); drawMission(false);
+      } catch (e) {}
+    }, MOCK ? 1600 : 60000);
+  }
+
+  try { window.dispatchEvent(new Event('war-ready')); } catch (e) {}
   // visual QA: render the fixture even without a named player
   if (MOCK) window.addEventListener('load', function () { setTimeout(function () { if (!S.data) window.warRender(null); }, 300); });
 
