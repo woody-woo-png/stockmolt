@@ -2,6 +2,7 @@
 // POST { device_id, display_name? } → player + 오늘 픽 여부 + 직전 미확인 결과
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { formatRivalResult } from "../_shared/rival_result.ts";
+import { clientIp, ipHash, nameProblem, signupVerdict } from "../_shared/signup_guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,7 @@ function todayUtc(): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const { device_id, display_name } = await req.json();
+    const { device_id, display_name, confirm_new } = await req.json();
     if (!device_id || typeof device_id !== "string") {
       return new Response(JSON.stringify({ success: false, error: "Missing device_id" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -24,10 +25,26 @@ Deno.serve(async (req) => {
 
     let { data: player } = await supabase.from("players").select("*").eq("device_id", device_id).maybeSingle();
     if (!player) {
-      const name = (typeof display_name === "string" && display_name.trim()) ? display_name.trim().slice(0, 24)
-        : `Trader-${device_id.slice(0, 6)}`;
+      const reply = (o: Record<string, unknown>, status = 200) =>
+        new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const chosen = typeof display_name === "string" ? display_name.trim() : "";
+      if (chosen) {
+        const problem = nameProblem(chosen);
+        if (problem) return reply({ success: false, error: "name_not_allowed", message: problem });
+      }
+      const name = chosen ? chosen.slice(0, 24) : `Trader-${device_id.slice(0, 6)}`;
+      // soft duplicate guard: same network signed up recently → ask "restore or continue" (shared networks are normal)
+      const ip_hash = await ipHash(clientIp(req));
+      if (ip_hash) {
+        const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+        const { count: recent } = await supabase.from("players").select("id", { count: "exact", head: true })
+          .eq("signup_ip_hash", ip_hash).gte("created_at", since);
+        const verdict = signupVerdict(recent ?? 0, confirm_new === true);
+        if (verdict === "refuse") return reply({ success: false, error: "too_many_signups" }, 429);
+        if (verdict === "ask") return reply({ success: false, error: "network_has_accounts" });
+      }
       const { data: created, error: insErr } = await supabase.from("players")
-        .insert({ device_id, display_name: name }).select("*").single();
+        .insert({ device_id, display_name: name, signup_ip_hash: ip_hash }).select("*").single();
       if (insErr) throw insErr;
       player = created;
     }

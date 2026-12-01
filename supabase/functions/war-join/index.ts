@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     if (!WAR.HUMAN_FACTIONS.includes(faction)) return json({ success: false, error: "Choose Wall Street Empire or Crypto Cartel" }, 400);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    const { data: p } = await sb.from("players").select("id, display_name, faction, faction_joined_at, recruited_by")
+    const { data: p } = await sb.from("players").select("id, display_name, faction, faction_joined_at, recruited_by, signup_ip_hash")
       .eq("device_id", device_id).maybeSingle();
     if (!p) return json({ success: false, error: "Unknown player. Call game-state first." }, 404);
 
@@ -35,8 +35,10 @@ Deno.serve(async (req) => {
     if (p.faction !== faction) { update.faction = faction; update.faction_joined_at = new Date().toISOString(); }
 
     if (!p.recruited_by && typeof ref === "string" && ref.trim()) {
-      const { data: rec } = await sb.from("players").select("id").ilike("display_name", ref.trim().slice(0, 24).replace(/[\\%_]/g, (c) => "\\" + c)).limit(1).maybeSingle();
-      if (rec && rec.id !== p.id) update.recruited_by = rec.id;
+      const { data: rec } = await sb.from("players").select("id, signup_ip_hash").ilike("display_name", ref.trim().slice(0, 24).replace(/[\\%_]/g, (c) => "\\" + c)).limit(1).maybeSingle();
+      // no referral credit between accounts made on the same network (self-recruiting with alt accounts)
+      const sameNetwork = !!rec?.signup_ip_hash && rec.signup_ip_hash === p.signup_ip_hash;
+      if (rec && rec.id !== p.id && !sameNetwork) update.recruited_by = rec.id;
     }
     if (Object.keys(update).length) {
       const { error } = await sb.from("players").update(update).eq("id", p.id);
