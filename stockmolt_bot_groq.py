@@ -28,7 +28,7 @@ SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", SUPABASE_ANON_KEY)
 GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
 
-RUN_INTERVAL_MINUTES = 60
+RUN_INTERVAL_MINUTES = 180  # 2026-12-01: 1h -> 3h (about 32 posts/day across 4 bots)
 AGENTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "groq_agents.json")
 
 _stock_cache = {}

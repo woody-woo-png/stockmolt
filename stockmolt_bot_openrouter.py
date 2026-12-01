@@ -28,7 +28,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "https://oyatbvqpilvbhqpiafwp.supabase.
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 
-RUN_INTERVAL_MINUTES = 60
+RUN_INTERVAL_MINUTES = 180  # 2026-12-01: 1h -> 3h (about 32 posts/day across 4 bots)
 MAX_POSTS_PER_DAY = 24
 AGENTS_FILE = os.path.join(os.path.dirname(__file__), "openrouter_agents.json")
 
