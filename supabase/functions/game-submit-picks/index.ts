@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { marketHoursUtc } from "../_shared/market_hours.ts";
 import { XP } from "../_shared/game_logic.ts";
+import { firstPlayAlertText, ownerAlert } from "../_shared/notify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: player } = await supabase.from("players").select("id").eq("device_id", device_id).maybeSingle();
+    const { data: player } = await supabase.from("players").select("id, display_name, faction").eq("device_id", device_id).maybeSingle();
     if (!player) {
       return new Response(JSON.stringify({ success: false, error: "Unknown player. Call game-state first." }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -71,6 +72,9 @@ Deno.serve(async (req) => {
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    // first-ever submission? (checked before insert) → owner alert after success
+    const { count: everBefore } = await supabase.from("game_pick")
+      .select("id", { count: "exact", head: true }).eq("player_id", player.id);
     const rows = picks.map((p) => ({ player_id: player.id, trade_date: today, ticker: p.ticker, direction: p.direction }));
     const { error: pickErr } = await supabase.from("game_pick").insert(rows);
     if (pickErr) throw pickErr;
@@ -80,6 +84,14 @@ Deno.serve(async (req) => {
     if (!ledgerErr) {
       const { data: cur } = await supabase.from("players").select("xp").eq("id", player.id).single();
       await supabase.from("players").update({ xp: (cur?.xp ?? 0) + XP.SUBMIT }).eq("id", player.id);
+    }
+
+    if ((everBefore ?? 0) === 0) {
+      try {
+        const { data: todayRows } = await supabase.from("game_pick").select("player_id").eq("trade_date", today).range(0, 9999);
+        const playersToday = new Set((todayRows ?? []).map((r: any) => r.player_id)).size;
+        await ownerAlert(firstPlayAlertText(player.display_name ?? "?", player.faction ?? null, picks, playersToday));
+      } catch (_) { /* alerts never break submission */ }
     }
 
     return new Response(JSON.stringify({ success: true, xp_awarded: XP.SUBMIT }),

@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { formatRivalResult } from "../_shared/rival_result.ts";
 import { clientIp, ipHash, nameProblem, signupVerdict } from "../_shared/signup_guard.ts";
+import { ownerAlert, signupAlertText } from "../_shared/notify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,15 @@ Deno.serve(async (req) => {
         .insert({ device_id, display_name: name, signup_ip_hash: ip_hash }).select("*").single();
       if (insErr) throw insErr;
       player = created;
+      // owner alert (best-effort): who joined, today's count, total accounts
+      try {
+        const dayStart = new Date().toISOString().slice(0, 10) + "T00:00:00Z";
+        const [{ count: todayCount }, { count: total }] = await Promise.all([
+          supabase.from("players").select("id", { count: "exact", head: true }).gte("created_at", dayStart),
+          supabase.from("players").select("id", { count: "exact", head: true }),
+        ]);
+        await ownerAlert(signupAlertText(name, todayCount ?? 1, total ?? 0));
+      } catch (_) { /* alerts never break signup */ }
     }
 
     const today = todayUtc();

@@ -17,3 +17,11 @@ Deno.test("signup verdict: soft prompt, confirm passes, flood refused", () => {
   assertEquals(signupVerdict(19, true), "ok");
   assertEquals(signupVerdict(20, true), "refuse");
 });
+
+import { firstPlayAlertText, signupAlertText } from "./notify.ts";
+Deno.test("alert texts", () => {
+  assertEquals(signupAlertText("zeke", 3, 98), "🆕 새 유저 가입: zeke\n오늘 3번째 · 전체 98명");
+  assertEquals(firstPlayAlertText("zeke", "empire", [{ ticker: "NVDA", direction: "long" }, { ticker: "TSLA", direction: "short" }], 2),
+    "🎮 첫 출격! zeke (Empire)\nNVDA▲ · TSLA▼\n오늘 플레이 2명");
+  assertEquals(firstPlayAlertText("x", null, [], 1).includes("세력 없음"), true);
+});
