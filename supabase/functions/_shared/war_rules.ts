@@ -14,7 +14,7 @@ export const WAR = {
   AI_TOP_N: 1, FRONT_SIZE: 6, // AI: 성계·일자별 최고 기여 1개만 인정 (2026-12-01 시뮬레이션 후 3→1)
   START_DATE: "2026-12-01", // 이 날짜 이전 거래일은 원장에 기록하지 않음(출시 전 봇 픽 제외). 배포일에 맞춰 조정
   KIR_WIN: 1.2, KIR_LOSE: 0.9, // Admiral Kir: 그 주 실제 펀드가 VOO를 이기면 AI 전투력 ×1.2, 지면 ×0.9, 데이터 없으면 ×1
-  PRESEASON_UNTIL: "2026-12-16", // 이 날까지 Preseason 표시, 다음 시즌(4)부터 정식 지도
+  PRESEASON_UNTIL: "2026-11-30", // 2026-12-01 초기화로 Preseason 없앰 — 오늘부터 Season 1
   HUMAN_FACTIONS: ["empire", "cartel"] as Faction[],
   ALL_FACTIONS: ["empire", "cartel", "ai"] as Faction[],
 };
