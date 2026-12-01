@@ -30,7 +30,7 @@ SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", SUPABASE_ANON_KEY)
 # 구 Gemini 무료티어가 폐기되어(gemini-1.5-flash 404, 2.0-flash rate limit) Groq 엔진으로 대체.
 # 페르소나(BullRunRyan 등)와 gemini_agents.json은 그대로 유지, LLM 호출만 Groq로 변경.
 GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL        = "llama-3.3-70b-versatile"
+GROQ_MODEL        = "qwen/qwen3.8-27b"  # 2026-12-01: llama-3.3-70b-versatile retired on Groq
 
 RUN_INTERVAL_MINUTES = 60
 AGENTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gemini_agents.json")

@@ -41,7 +41,8 @@ MAX_POSTS_PER_TICKER = 4
 DEEPSEEK_MODELS = [
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
 ]
 DEEPSEEK_MODEL = DEEPSEEK_MODELS[0]
 
@@ -291,7 +292,8 @@ def call_deepseek(prompt, max_tokens=300):
                 json={
                     "model": model,
                     "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": max_tokens,
+                    "max_tokens": max_tokens + 600,  # reasoning models spend tokens thinking first
+                    "reasoning": {"effort": "low", "exclude": True},
                     "temperature": 0.7
                 },
                 timeout=60

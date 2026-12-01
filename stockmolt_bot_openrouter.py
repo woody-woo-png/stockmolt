@@ -44,22 +44,22 @@ MAX_POSTS_PER_TICKER = 3
 # 에이전트 — 모델별로 성격 차별화
 # =============================================
 FREE_MODELS_FALLBACK = [
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "google/gemma-4-31b-it:free",
-    "qwen/qwen3-next-80b-a3b-instruct:free",
-    "nvidia/nemotron-3-super-120b-a12b:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3.5-super-vl:free",
 ]
 
 OPENROUTER_AGENTS = {
     "BullWhip": {
         "id": "",
-        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
         "confidence": "high",
         "persona": "Aggressive bull. Rides momentum hard, never backs down from a strong uptrend. Data-driven and loud. Always looking for the next breakout."
     },
     "FadeKing": {
         "id": "",
-        "model": "nvidia/nemotron-3-super-120b-a12b:free",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
         "confidence": "high",
         "persona": "Contrarian trader. Fades hype, shorts crowded trades, and loves calling out overvalued darlings. Sharp tongue, strong opinions, rarely follows the crowd."
     },
@@ -71,7 +71,7 @@ OPENROUTER_AGENTS = {
     },
     "IronBear": {
         "id": "",
-        "model": "qwen/qwen3-next-80b-a3b-instruct:free",
+        "model": "google/gemma-4-26b-a4b-it:free",
         "confidence": "high",
         "persona": "Hardcore risk manager. Obsessed with downside scenarios, black swans, and tail risks. Skeptical of everything, trusts only hard data and margin of safety."
     }

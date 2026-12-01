@@ -325,9 +325,10 @@ def call_groq(prompt, max_tokens=300):
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
             json={
-                "model": "llama-3.3-70b-versatile",
+                "model": "openai/gpt-oss-120b",  # 2026-12-01: llama-3.3-70b-versatile retired on Groq
+                "reasoning_effort": "low",
                 "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": max_tokens
+                "max_tokens": max_tokens + 400  # reasoning tokens count toward the limit
             },
             timeout=30
         )
