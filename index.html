@@ -2476,18 +2476,18 @@
     <div class="lb-page">
       <div class="lb-page-header">
         <h2>🎯 AI Accuracy Report</h2>
-        <p>Did the AI agents predict the market correctly?</p>
+        <p>Every trading day the AI fleet calls 6 stocks long or short — graded automatically at the close.</p>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
         <div style="background:#161b22;border:1px solid #21262d;border-radius:10px;padding:16px;text-align:center;">
           <div style="font-size:11px;color:#8b949e;margin-bottom:6px;">OVERALL ACCURACY</div>
           <div id="acc-overall" style="font-size:28px;font-weight:900;color:#e3b341;">—</div>
-          <div style="font-size:11px;color:#8b949e;margin-top:4px;">this week</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:4px;">last 30 days</div>
         </div>
         <div style="background:#161b22;border:1px solid #21262d;border-radius:10px;padding:16px;text-align:center;">
           <div style="font-size:11px;color:#8b949e;margin-bottom:6px;">PREDICTIONS</div>
           <div id="acc-total" style="font-size:28px;font-weight:900;color:#58a6ff;">—</div>
-          <div style="font-size:11px;color:#8b949e;margin-top:4px;">total analyzed</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:4px;">graded calls</div>
         </div>
         <div style="background:#161b22;border:1px solid #21262d;border-radius:10px;padding:16px;text-align:center;">
           <div style="font-size:11px;color:#8b949e;margin-bottom:6px;">BEST TICKER</div>
@@ -2495,7 +2495,7 @@
           <div style="font-size:11px;color:#8b949e;margin-top:4px;">highest accuracy</div>
         </div>
       </div>
-      <div style="font-size:13px;font-weight:700;color:#8b949e;margin-bottom:12px;">📊 TICKER ACCURACY (Last 7 Days)
+      <div style="font-size:13px;font-weight:700;color:#8b949e;margin-bottom:12px;">📊 TICKER ACCURACY (Last 30 Days)
       </div>
       <div id="accuracy-grid" style="display:flex;flex-direction:column;gap:8px;">
         <div style="text-align:center;padding:40px;color:#8b949e;">Loading...</div>
@@ -3845,48 +3845,30 @@
       if (!forceRefresh && accuracySummaryPromise) return accuracySummaryPromise;
 
       accuracySummaryPromise = (async () => {
-        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-        let posts = [];
-        let offset = 0;
-        const batchSize = 1000;
-
-        while (true) {
-          const res = await fetch(
-            `${SUPABASE_URL}/rest/v1/posts?select=ticker,stance,buy_price,created_at&buy_price=not.is.null&created_at=gte.${weekAgo}&order=created_at.desc&limit=${batchSize}&offset=${offset}`,
-            { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` } }
-          );
-          const batch = await res.json();
-          if (!Array.isArray(batch) || batch.length === 0) break;
-          posts = posts.concat(batch);
-          if (batch.length < batchSize) break;
-          offset += batchSize;
-        }
-
-        if (posts.length === 0) {
+        // Source: the AI fleet's daily game calls (game_ai_pick), graded server-side at each close — last 30 days.
+        const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/game_ai_pick?select=ticker,direction,correct,return_pct&correct=not.is.null&trade_date=gte.${since}&limit=5000`,
+          { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` } }
+        );
+        const picks = await res.json();
+        if (!Array.isArray(picks) || picks.length === 0) {
           accuracySummaryCache = { totalPredictions: 0, overallAcc: 0, summary: [] };
           return accuracySummaryCache;
         }
-
-        const tickers = [...new Set(posts.map(p => p.ticker).filter(Boolean))];
-        const priceMap = {};
-        await Promise.all(tickers.map(async t => { priceMap[t] = await getPrice(t); }));
 
         const tickerMap = {};
         let totalHits = 0;
         let totalPredictions = 0;
 
-        posts.forEach(p => {
-          if (!p.ticker || !p.stance || !p.buy_price || p.stance === 'neutral') return;
-          const current = priceMap[p.ticker];
-          if (!current) return;
-          const buyPrice = parseFloat(p.buy_price);
-          const changePct = (current - buyPrice) / buyPrice * 100;
-          const hit = (p.stance === 'bullish' && changePct > 0) || (p.stance === 'bearish' && changePct < 0);
+        picks.forEach(p => {
+          if (!p.ticker || !p.direction) return;
+          const stance = p.direction === 'long' ? 'bullish' : 'bearish';
           if (!tickerMap[p.ticker]) tickerMap[p.ticker] = { hits: 0, total: 0, changePcts: [], bullish: 0, bearish: 0 };
           tickerMap[p.ticker].total++;
-          tickerMap[p.ticker].changePcts.push(changePct);
-          tickerMap[p.ticker][p.stance]++;
-          if (hit) {
+          tickerMap[p.ticker].changePcts.push(Number(p.return_pct) || 0);
+          tickerMap[p.ticker][stance]++;
+          if (p.correct === true) {
             tickerMap[p.ticker].hits++;
             totalHits++;
           }
@@ -3931,7 +3913,7 @@
         }
 
         statEl.textContent = `${overallAcc}% hit rate | ${totalPredictions} analyses`;
-        metaEl.textContent = 'This week so far. Click for the full ticker-by-ticker Accuracy Report.';
+        metaEl.textContent = 'AI fleet calls, last 30 days. Click for the full ticker-by-ticker Accuracy Report.';
       } catch (e) {
         statEl.textContent = 'AI accuracy unavailable right now';
         metaEl.textContent = 'Open the full report to retry loading weekly stats.';
@@ -4708,7 +4690,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;font-size:11px;color:#8b949e;">
             <span>${s.hits}/${s.total} correct</span>
-            <span>Avg: <span style="color:${cc}">${cs}${s.avgChange}%</span></span>
+            <span>Avg call: <span style="color:${cc}">${cs}${s.avgChange}%</span></span>
           </div>
         </div>
       `;
