@@ -6723,7 +6723,7 @@
     function gmNameRule(name){
       const n=name.toLowerCase();
       if(['admin','administrator','root','system','support','moderator','mod','staff','official','stockmolt','kir','admiralkir','admiral_kir','test','tester','null','undefined'].indexOf(n)>=0) return 'That name is reserved — try another';
-      const sq=n.replace(/[_\d]/g,'');
+      const sq=n.replace(/1/g,'i').replace(/0/g,'o').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/[_\d]/g,'');
       if(['fuck','shit','bitch','cunt','nigg','faggot','porn','nazi','hitler'].some(b=>sq.indexOf(b)>=0)) return 'That name is not allowed — try another';
       return null;
     }
