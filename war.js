@@ -60,11 +60,12 @@
       applyPending();
       root.classList.add('on'); document.body.classList.add('war-on');
       if (!root.firstChild) build(root);
+      document.body.classList.remove('war-boot');
       size();
       paint();
     } catch (e) {
       console.warn('[war] disabled:', e && e.message);
-      root.classList.remove('on'); document.body.classList.remove('war-pick'); document.body.classList.remove('war-on');
+      root.classList.remove('on'); document.body.classList.remove('war-pick', 'war-on', 'war-boot');
       if (!did() && typeof gmShowNameModal === 'function') gmShowNameModal();
       S.busy = false; return;
     }

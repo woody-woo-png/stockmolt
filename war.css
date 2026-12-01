@@ -191,3 +191,10 @@ body.war-on #war-root.on{margin:6px auto 0}
   .war-banner .t{font-size:26px;letter-spacing:4px}
   .war-fleet{min-width:0;flex:1 1 30%;flex-wrap:wrap;gap:4px;padding:8px}.war-fleet .st{margin-left:0;flex-basis:100%}.war-pot{flex-basis:100%;padding:0}
 }
+
+/* boot: map mode from the first paint — dark space placeholder instead of the classic layout flashing */
+body.war-boot #page-game #war-root{display:block;flex:0 0 100%;width:100%;margin:6px auto 0}
+body.war-boot #page-game #war-root::before{content:'Loading the war map…';display:flex;align-items:center;justify-content:center;height:calc(100vh - 150px);min-height:520px;
+  border-radius:16px;border:1px solid rgba(140,160,255,.12);background:radial-gradient(ellipse at 50% 45%,rgba(124,92,255,.14),transparent 60%),#05060d;
+  color:#7d86a8;font:500 12px Inter,system-ui,sans-serif;letter-spacing:3px;text-transform:uppercase;animation:wboot 1.6s ease-in-out infinite}
+@keyframes wboot{50%{color:#c4b5fd}}

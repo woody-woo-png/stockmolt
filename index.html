@@ -1565,6 +1565,13 @@
 </head>
 
 <body>
+<script>
+  // Sector War boot: start in map mode so the classic game layout never flashes while the map loads.
+  // war.js clears 'war-boot' when the map is up (or drops back to the classic layout if it fails).
+  document.body.classList.add('war-on', 'war-boot');
+  window.warBootEnd = function () { document.body.classList.remove('war-on', 'war-boot'); };
+  window.addEventListener('load', function () { setTimeout(function () { if (document.body.classList.contains('war-boot')) window.warBootEnd(); }, 10000); }); // safety: never leave a blank loader
+</script>
 
   <div class="landing-overlay" id="landing-overlay">
     <div class="landing-box">
@@ -6878,10 +6885,10 @@
       try{
         const r = await fetch(GM_FN+'/game-state',{method:'POST',headers:gmHeaders(),body:JSON.stringify({device_id:did})});
         state = await r.json();
-      }catch(e){ document.getElementById('gm-character').innerHTML='<div class="gm-muted">Connection failed. Please try again shortly.</div>'; return; }
-      if(!state || !state.success){ document.getElementById('gm-character').innerHTML='<div class="gm-muted">Failed to load player.</div>'; return; }
+      }catch(e){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Connection failed. Please try again shortly.</div>'; return; }
+      if(!state || !state.success){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Failed to load player.</div>'; return; }
       // auto-named player (Trader-xxxxxx) → force choosing a real name before entering
-      if(state.player && state.player.display_name === 'Trader-'+String(did).slice(0,6)){ gmShowNameModal({rename:true, did:did}); return; }
+      if(state.player && state.player.display_name === 'Trader-'+String(did).slice(0,6)){ if(window.warBootEnd) warBootEnd(); gmShowNameModal({rename:true, did:did}); return; }
       gmSeason = state.current_season || null;
       gmTodayRival = state.today_rival || null;
       gmStartBattle(state.submitted_today);
@@ -6894,7 +6901,8 @@
       gmLoadLeaderboard('skill');
       gmLoadKingdom();
       gmLoadAccTeaser();
-      if (window.warRender) window.warRender(state); // Sector War map (war.js) — fails closed
+      if(!window.warRender){ await new Promise(function(r){ window.addEventListener('war-ready', r, {once:true}); setTimeout(r, 4000); }); } // war.js is deferred — don't skip the map if game-state won the race
+      if (window.warRender) window.warRender(state); else if (window.warBootEnd) warBootEnd(); // Sector War map (war.js) — fails closed
       const _pg = document.getElementById('page-game'); if (_pg) _pg.scrollTop = 0;
     };
 
