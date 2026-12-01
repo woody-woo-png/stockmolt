@@ -6668,7 +6668,7 @@
       const inp=document.getElementById('gm-name-input');
       inp.addEventListener('input', gmNameCheck);
       inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && gmNameOK) gmNameSubmit(); });
-      document.getElementById('gm-name-start').onclick=gmNameSubmit;
+      document.getElementById('gm-name-start').onclick=()=>gmNameSubmit();
       const toR=document.getElementById('gm-to-restore'); if(toR) toR.onclick=()=>gmModalMode('restore');
       const toN=document.getElementById('gm-to-new'); if(toN) toN.onclick=()=>gmModalMode('new');
       const rb=document.getElementById('gm-restore-btn'); if(rb) rb.onclick=gmRestoreSubmit;
@@ -6707,6 +6707,7 @@
       const name=inp.value.trim();
       gmNameOK=false; btn.disabled=true;
       if(!/^[A-Za-z0-9_]{2,16}$/.test(name)){ st.textContent=name.length?'✗ Use 2–16 letters, numbers or _':''; st.className='gm-name-status bad'; return; }
+      const bad=gmNameRule(name); if(bad){ st.textContent='✗ '+bad; st.className='gm-name-status bad'; return; }
       st.textContent='Checking…'; st.className='gm-name-status';
       clearTimeout(gmNameTimer);
       gmNameTimer=setTimeout(async()=>{
@@ -6718,7 +6719,15 @@
         }catch(e){ st.textContent='Check failed — try again'; st.className='gm-name-status bad'; }
       }, 350);
     }
-    async function gmNameSubmit(){
+    // mirror of the server rule (supabase/functions/_shared/signup_guard.ts) — server still decides
+    function gmNameRule(name){
+      const n=name.toLowerCase();
+      if(['admin','administrator','root','system','support','moderator','mod','staff','official','stockmolt','kir','admiralkir','admiral_kir','test','tester','null','undefined'].indexOf(n)>=0) return 'That name is reserved — try another';
+      const sq=n.replace(/[_\d]/g,'');
+      if(['fuck','shit','bitch','cunt','nigg','faggot','porn','nazi','hitler'].some(b=>sq.indexOf(b)>=0)) return 'That name is not allowed — try another';
+      return null;
+    }
+    async function gmNameSubmit(confirmNew){
       const inp=document.getElementById('gm-name-input'), st=document.getElementById('gm-name-status'), btn=document.getElementById('gm-name-start');
       const name=inp.value.trim();
       if(!gmNameOK) return;
@@ -6737,8 +6746,19 @@
       const candidate=(window.crypto&&crypto.randomUUID?crypto.randomUUID():'dev-'+Date.now()+'-'+Math.random().toString(36).slice(2));
       let created=false;
       try{
-        const r=await fetch(GM_FN+'/game-state',{method:'POST',headers:gmHeaders(),body:JSON.stringify({device_id:candidate,display_name:name})});
+        const r=await fetch(GM_FN+'/game-state',{method:'POST',headers:gmHeaders(),body:JSON.stringify({device_id:candidate,display_name:name,confirm_new:confirmNew===true})});
         const state=await r.json();
+        // soft duplicate guard: same network signed up recently → offer restore, but a new player can always continue
+        if(state && state.error==='network_has_accounts'){
+          st.innerHTML='Someone on this network already plays. Is this you? <a href="#" id="gm-dup-restore" style="color:#c4b5fd;font-weight:700">Restore with code</a> · <a href="#" id="gm-dup-new" style="color:#c4b5fd;font-weight:700">I am new — continue</a>';
+          st.className='gm-name-status';
+          document.getElementById('gm-dup-restore').onclick=function(e){ e.preventDefault(); gmModalMode('restore'); };
+          document.getElementById('gm-dup-new').onclick=function(e){ e.preventDefault(); gmNameSubmit(true); };
+          btn.disabled=false; btn.textContent='Start Trading';
+          return;
+        }
+        if(state && state.error==='name_not_allowed'){ st.textContent='✗ '+(state.message||'That name is not allowed'); st.className='gm-name-status bad'; gmNameOK=false; btn.disabled=true; btn.textContent='Start Trading'; return; }
+        if(state && state.error==='too_many_signups'){ st.textContent='Too many new accounts from this network today — try again tomorrow, or restore with your code.'; st.className='gm-name-status bad'; btn.disabled=false; btn.textContent='Start Trading'; return; }
         if(!state||!state.success) throw new Error('create_failed');
         localStorage.setItem('sm_device_id', candidate); // invariant now holds
         created=true;
