@@ -94,6 +94,20 @@ Deno.serve(async (req) => {
         beat_ai: !!last_result.beat_ai,
       });
       last_result = { ...last_result, rival_name, rival_persona, rival_display };
+      // battle report: per-fleet outcome + war power each pick earned that day
+      const [{ data: lp }, { data: lw }] = await Promise.all([
+        supabase.from("game_pick").select("ticker, direction, return_pct, correct")
+          .eq("player_id", player.id).eq("trade_date", last_result.trade_date),
+        supabase.from("war_power_ledger").select("ticker, power")
+          .eq("player_id", player.id).eq("trade_date", last_result.trade_date),
+      ]);
+      const powerBy: Record<string, number> = {};
+      for (const r of lw ?? []) powerBy[r.ticker] = (powerBy[r.ticker] ?? 0) + Number(r.power || 0);
+      last_result.picks = (lp ?? []).map((p: any) => ({
+        ticker: p.ticker, direction: p.direction,
+        return_pct: p.return_pct == null ? null : Number(p.return_pct), correct: p.correct, power: powerBy[p.ticker] ?? 0,
+      }));
+      last_result.power_total = Object.values(powerBy).reduce((a, b) => a + b, 0);
     }
 
     const { data: season } = await supabase.from("game_seasons")
