@@ -3,6 +3,7 @@
 // 멱등: 이미 오늘 풀이 있으면 종목 생성은 건너뛰고 누락 보강만.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { inSession, openRound } from "../_shared/market_hours.ts";
+import { ownerAlert } from "../_shared/notify.ts";
 import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
 import { marginsFromTotals, pickFront, WAR, weekStart } from "../_shared/war_rules.ts";
 
@@ -13,6 +14,7 @@ const corsHeaders = {
 
 // Groq retired llama-3.3-70b (404) → every "AI" call silently fell back to coin flips. Keep this on a live model.
 const AI_MODEL = "openai/gpt-oss-120b";
+let aiFallbacks = 0; // counted per run → one owner alert, so a dead model never goes unnoticed again
 
 const US_UNIVERSE = ["NVDA","AAPL","TSLA","MSFT","META","GOOGL","AMZN","AMD","COIN","PLTR","NFLX","AVGO"];
 
@@ -86,7 +88,7 @@ async function getAgentPicks(persona: string, tickers: { ticker: string; entry: 
     [...all].sort(() => Math.random() - 0.5).slice(0, 3)
       .map((t) => ({ ticker: t, direction: (Math.random() < 0.5 ? "long" : "short") as "long" | "short" }));
   const groqKey = Deno.env.get("GROQ_API_KEY");
-  if (!groqKey) return randomThree();
+  if (!groqKey) { aiFallbacks++; return randomThree(); }
   const list = tickers.map((t) => `${t.ticker} @ $${t.entry}`).join(", ");
   const prompt = `You are ${persona}\nFrom these stocks, choose EXACTLY your 3 best trades for the next trading day, each LONG or SHORT, matching your trading style.\nStocks: ${list}.\nRespond ONLY as compact JSON mapping exactly 3 of the tickers to "long" or "short". Example: {"NVDA":"long","COIN":"short","AMD":"long"}`;
   try {
@@ -112,12 +114,14 @@ async function getAgentPicks(persona: string, tickers: { ticker: string; entry: 
     }
     return picks.slice(0, 3);
   } catch (_) {
+    aiFallbacks++;
     return randomThree();
   }
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  aiFallbacks = 0;
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -175,6 +179,7 @@ Deno.serve(async (req) => {
         .select("id", { count: "exact", head: true }).eq("trade_date", today).eq("agent_id", rival.agent_id);
       if ((aiCount ?? 0) === 0 && withEntry.length > 0) {
         const calls = await getAiCalls(withEntry);
+        if (!calls) aiFallbacks++;
         const aiRows = withEntry.map((t) => ({
           agent_id: rival!.agent_id, trade_date: today, ticker: t.ticker,
           direction: calls ? calls[t.ticker] : (Math.random() < 0.5 ? "long" : "short"),
@@ -196,7 +201,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ success: true, trade_date: today, tickers, priced: withEntry.length, rival: rival?.agent_id ?? null }),
+    if (aiFallbacks) await ownerAlert(`⚠️ StockMolt: AI 픽 ${aiFallbacks}건이 무작위로 대체됨 (${today}) — Groq 모델/키 확인 필요`);
+    return new Response(JSON.stringify({ success: true, ai_fallbacks: aiFallbacks, trade_date: today, tickers, priced: withEntry.length, rival: rival?.agent_id ?? null }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("game-generate-pool error:", err);
