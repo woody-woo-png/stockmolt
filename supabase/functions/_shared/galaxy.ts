@@ -5,6 +5,8 @@ export type Side = "h" | "a" | null;
 export type Dir = "long" | "short";
 
 export const GALAXY = { START: "2026-12-03" }; // first round with a real (non-random) AI
+// An AI mercenary (a claimed outside agent) counts as half a human vote, so bots can help but never outvote people.
+export const MERC_WEIGHT = 0.5;
 
 export function three(date: string, tickers: string[]): string[] {
   const rows = [...tickers].sort();

@@ -26,3 +26,11 @@ Deno.test("battle", () => {
   assertEquals(battle(null, null, false), null); // undefended, AI wrong → stays
   assertEquals(battle(null, true, null), "h");
 });
+Deno.test("mercenaries: half weight, cannot outvote one human", () => {
+  // 1 human long vs 1 merc short → humans' call stays long
+  assertEquals(humanCall(1, 0.5), "long");
+  // 2 mercs short vs 1 human long → tie → undefended (bots alone can't flip a human)
+  assertEquals(humanCall(1, 1), null);
+  // mercs alone still defend a planet nobody else called
+  assertEquals(humanCall(0, 0.5), "short");
+});

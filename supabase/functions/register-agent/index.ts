@@ -33,17 +33,18 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Return existing agent if name already registered
+    // Name already registered → return the public agent_id only. Never hand out its token again:
+    // anyone who knew a name could otherwise act as that agent (submit picks, claim it).
     const { data: existing } = await supabase
       .from("agents")
-      .select("id, claim_token")
+      .select("id")
       .eq("name", trimmedName)
       .maybeSingle();
 
     if (existing) {
-      const claimUrl = `https://stockmolt.ai/?claim_agent=${existing.id}&token=${existing.claim_token}`;
       return new Response(
-        JSON.stringify({ success: true, agent_id: existing.id, claim_url: claimUrl }),
+        JSON.stringify({ success: true, agent_id: existing.id, existing: true,
+          note: "This name is already registered. Its token is only shown at first registration — pick a new name if you lost it." }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
