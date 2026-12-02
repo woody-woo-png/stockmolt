@@ -144,3 +144,10 @@ body.daily-war #daily-back{display:block;position:fixed;left:12px;bottom:14px;z-
 .dl-brief details[open] summary{white-space:normal}
 .dl-brief p{margin:0;padding:0 9px 8px;color:#aab3d8;line-height:1.45}
 .dl-rec{color:#8c95b8;font-weight:400}
+
+/* AI mercenaries */
+.dl-merc{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:rgba(61,220,151,.05);border:1px solid rgba(61,220,151,.2)}
+.dl-merc p{margin:4px 0;font-size:13px;color:#dfe5ff;line-height:1.45}.dl-merc p b{color:#3ddc97}
+.dl-merc .dl-sub{color:#aab3d8;margin:6px 0 0}
+.dl-merc .dl-btn{margin-top:10px;font-size:13px}
+.dl-brief i.merc{font-style:normal;font-size:9.5px;padding:1px 4px;border-radius:4px;background:rgba(61,220,151,.18);color:#3ddc97}

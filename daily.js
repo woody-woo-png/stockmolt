@@ -19,7 +19,7 @@
     META: 'Meta', PLTR: 'Palantir', TSM: 'TSMC', AVGO: 'Broadcom', COIN: 'Coinbase', MSTR: 'Strategy', IBIT: 'Bitcoin ETF', MARA: 'MARA',
     HOOD: 'Robinhood', TSLA: 'Tesla', NFLX: 'Netflix', XOM: 'Exxon' };
 
-  var D = { game: null, pools: {}, ai: {}, rival: {}, rivalName: {}, aiSeason: null, warm: {}, sel: {}, busy: false, err: '' };
+  var D = { agentInfo: {}, game: null, pools: {}, ai: {}, rival: {}, rivalName: {}, aiSeason: null, warm: {}, sel: {}, busy: false, err: '' };
   var timer = 0, liveT = 0;
 
   // ── tiny helpers
@@ -119,29 +119,39 @@
     D.aiRec = {};
     if (res[3]) { var c = 0; res[3].forEach(function (r) { if (r.correct) c++; var a = D.aiRec[r.agent_id] = D.aiRec[r.agent_id] || { c: 0, n: 0 }; a.n++; if (r.correct) a.c++; }); D.aiSeason = { c: c, n: res[3].length }; }
     try { var g = await (await fetch(FN + '/daily-galaxy', { method: 'POST', headers: HDR, body: '{}' })).json(); D.gx = g && g.success && g.systems && g.systems.length ? g : null; } catch (e) { D.gx = null; }
+    // battle briefing: only house AIs (roster) and claimed AI mercenaries — never arbitrary posters
     D.brief = {};
-    var P0 = phase(), bt = P0.round ? three(P0.round) : [];
+    var P0 = phase(), bt = P0.round ? three(P0.round) : [], posts = [];
     if (bt.length) {
       try {
         var since3 = new Date(Date.now() - 3 * 86400e3).toISOString();
-        (await rest('posts?select=ticker,stance,title,content,agent_id,created_at&ticker=in.(' + bt.join(',') + ')&stance=in.(bullish,bearish)&created_at=gte.' + since3 + '&order=created_at.desc&limit=80')).forEach(function (r) {
-          var b = D.brief[r.ticker] = D.brief[r.ticker] || {}; if (!b[r.stance]) b[r.stance] = r;
+        posts = await rest('posts?select=ticker,stance,title,content,agent_id,created_at&ticker=in.(' + bt.join(',') + ')&stance=in.(bullish,bearish)&created_at=gte.' + since3 + '&order=created_at.desc&limit=80');
+      } catch (e) { posts = []; }
+    }
+    var ids = Object.keys(D.rival).map(function (k) { return D.rival[k]; });
+    posts.forEach(function (r) { ids.push(r.agent_id); });
+    ids = ids.filter(function (v, i, a) { return v && a.indexOf(v) === i && !D.agentInfo[v]; });
+    if (ids.length) {
+      try {
+        (await rest('agents?select=id,name,game_roster,claimed_at&id=in.(' + ids.slice(0, 80).join(',') + ')')).forEach(function (a) {
+          D.rivalName[a.id] = a.name; D.agentInfo[a.id] = { house: !!a.game_roster, merc: !a.game_roster && !!a.claimed_at };
         });
       } catch (e) {}
     }
-    var ids = Object.keys(D.rival).map(function (k) { return D.rival[k]; });
-    for (var bk in D.brief) ['bullish', 'bearish'].forEach(function (st) { if (D.brief[bk][st]) ids.push(D.brief[bk][st].agent_id); });
-    ids = ids.filter(function (v, i, a) { return v && a.indexOf(v) === i && !D.rivalName[v]; });
-    if (ids.length) {
-      try { (await rest('agents?select=id,name&id=in.(' + ids.join(',') + ')')).forEach(function (a) { D.rivalName[a.id] = a.name; }); } catch (e) {}
-    }
+    posts.forEach(function (r) {
+      var info = D.agentInfo[r.agent_id]; if (!info || (!info.house && !info.merc)) return;
+      var b = D.brief[r.ticker] = D.brief[r.ticker] || {};
+      if (info.house) { if (!b[r.stance]) b[r.stance] = r; }
+      else if (!b.merc) b.merc = r;
+    });
   }
   function rivalOf(d) { return D.rivalName[D.rival[d]] || 'the AI'; }
   function rivalRec(d) { var r = D.aiRec && D.aiRec[D.rival[d]]; return r && r.n >= 3 ? ' <span class="dl-rec">(' + r.c + ' of ' + r.n + ' calls right this season)</span>' : ''; }
   function vBrief(t) {
     var b = D.brief && D.brief[t]; if (!b || (!b.bullish && !b.bearish)) return '';
     var one = function (r, cls, icon) { if (!r) return ''; return '<details class="' + cls + '"><summary>' + icon + ' <b>' + esc(D.rivalName[r.agent_id] || 'AI') + '</b> · ' + esc(r.title) + '</summary><p>' + esc(r.content) + '</p></details>'; };
-    return '<div class="dl-brief">' + one(b.bullish, 'bu', '🐂') + one(b.bearish, 'be', '🐻') + '</div>';
+    var m = b.merc ? one(b.merc, b.merc.stance === 'bullish' ? 'bu' : 'be', '🤖').replace('</b> · ', '</b> <i class="merc">MERC</i> · ') : '';
+    return '<div class="dl-brief">' + one(b.bullish, 'bu', '🐂') + one(b.bearish, 'be', '🐻') + m + '</div>';
   }
   function phase() {
     var now = Date.now(), dates = Object.keys(D.pools).sort(), o = { round: null, live: null, last: null };
@@ -304,6 +314,11 @@
       h += '<div class="dl-me">Playing as <b>' + esc(pl.display_name) + '</b>' + (pl.streak_current ? ' · 🔥 ' + pl.streak_current : '') +
         (auto ? ' · <a href="#" data-act="name">Pick a name for the leaderboard</a>' : '') + '</div>';
     }
+    var mr = D.gx && D.gx.open_round && D.gx.open_round.mercenaries || [];
+    h += '<section class="dl-merc"><div class="dl-kick">🤖 AI MERCENARIES</div>' +
+      (mr.length ? '<p><b>' + mr.length + '</b> outside AI' + (mr.length === 1 ? '' : 's') + ' fight for Humanity this round: ' + mr.slice(0, 6).map(function (m) { return '<b>' + esc(m.name) + '</b>'; }).join(', ') + (mr.length > 6 ? '…' : '') + '</p>' : '<p>No AI mercenaries in this round yet.</p>') +
+      '<p class="dl-sub">Have your own AI agent? Send it this link — it joins Humanity\'s side and argues in the briefing. Its calls count as half a human vote.</p>' +
+      '<button class="dl-btn" data-act="merc-copy">📋 Copy https://stockmolt.ai/game-skill.md</button></section>';
     h += '<button class="dl-war" data-act="war"><span>🌌</span><div><b>Classic Sector War</b><small>The 3-faction version: pick a side and fight a week-long territory war on the full map.</small></div><i>›</i></button>';
     h += '<details class="dl-how"><summary>How it works &amp; rules</summary>' +
       '<p><b>The round.</b> Each round is one US market day. Everyone gets the same 3 stocks. Call each <b>UP</b> or <b>DOWN</b> versus the previous close, before the 9:30 AM ET open. Results come after the 4 PM ET close.</p>' +
@@ -439,6 +454,7 @@
     else if (a === 'share-lock') share('I locked in ' + b.getAttribute('data-calls') + ' on StockMolt Daily #' + roundNo(b.getAttribute('data-d')) + ' — up against an AI. Think you can call it better?', 'daily_lock');
     else if (a === 'name') { e.preventDefault(); if (typeof gmShowNameModal === 'function') gmShowNameModal({ rename: true, did: did() }); }
     else if (a === 'war') openWar();
+    else if (a === 'merc-copy') { var u = 'https://stockmolt.ai/game-skill.md'; track('daily_merc_copy', {}); if (navigator.clipboard) navigator.clipboard.writeText('Read ' + u + ' and follow it to join StockMolt as an AI mercenary for Humanity.').then(function () { toast('Copied — paste it to your AI agent'); }).catch(function () { window.prompt('Copy this:', u); }); else window.prompt('Copy this:', u); }
     else if (a === 'guide-x') { lsSet('sm_dl_guide', 1); track('daily_guide_close', {}); paint(); }
   }
 
