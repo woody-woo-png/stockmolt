@@ -151,3 +151,21 @@ body.daily-war #daily-back{display:block;position:fixed;left:12px;bottom:14px;z-
 .dl-merc .dl-sub{color:#aab3d8;margin:6px 0 0}
 .dl-merc .dl-btn{margin-top:10px;font-size:13px}
 .dl-brief i.merc{font-style:normal;font-size:9.5px;padding:1px 4px;border-radius:4px;background:rgba(61,220,151,.18);color:#3ddc97}
+
+/* commander card + promotion */
+.dl-cmd{margin:0 0 14px;padding:12px 14px 10px;border-radius:16px;background:linear-gradient(90deg,rgba(79,140,255,.14),rgba(155,140,255,.08));border:1px solid rgba(110,140,255,.3)}
+.dl-cmd-top{display:flex;align-items:center;gap:10px}
+.dl-cmd .ic{font-size:26px}
+.dl-cmd .who{flex:1;min-width:0;font-size:14px;color:#dfe5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-cmd .who b{color:#fff;font-size:15px}.dl-cmd .who a{color:#c4b5fd;text-decoration:none}
+.dl-cmd small{display:block;font-size:11.5px;color:#8c95b8}
+.dl-cmd .st{text-align:right;font-size:14px;color:#ffd166}.dl-cmd .st b{font-size:17px}
+.dl-xp{margin-top:10px;height:8px;border-radius:6px;background:#1a2036;overflow:hidden}
+.dl-xp i{display:block;height:100%;background:linear-gradient(90deg,#5b7cff,#9b8cff);border-radius:6px;transition:width 1s ease}
+.dl-xpt{margin-top:5px;font-size:11.5px;color:#8c95b8}.dl-xpt b{color:#c4b5fd}
+.dl-lvup{position:fixed;inset:0;z-index:9200;display:flex;align-items:center;justify-content:center;background:rgba(2,3,10,.7);animation:dlFade .3s ease;cursor:pointer}
+.dl-lvup div{padding:24px 30px;border-radius:20px;text-align:center;background:linear-gradient(180deg,#1a1f44,#0b0e1f);border:1px solid rgba(255,209,102,.5);box-shadow:0 0 60px rgba(255,209,102,.25);animation:dlPop .5s cubic-bezier(.2,1.3,.4,1)}
+.dl-lvup small{display:block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:3px;color:#ffd166}
+.dl-lvup b{display:block;margin:8px 0 6px;font-size:28px;color:#fff}
+.dl-lvup span{font-size:13px;color:#aab3d8}
+@keyframes dlFade{from{opacity:0}}

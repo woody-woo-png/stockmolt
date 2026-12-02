@@ -235,6 +235,7 @@
           '<span class="' + (r.ok ? 'ok' : 'no') + '">You ' + arrow(r.dir) + (r.ok ? ' ✓' : ' ✗') + '</span>' +
           '<span class="' + (r.aiOk ? 'ok' : 'no') + '">AI ' + (r.aiDir ? arrow(r.aiDir) + (r.aiOk ? ' ✓' : ' ✗') : '—') + '</span></div>';
       }).join('') + '</div>' +
+      (D.game && D.game.last_result && D.game.last_result.trade_date === d && D.game.last_result.xp_earned ? (function () { var L = lvInfo(D.game.player.xp); return '<div class="dl-gain">⭐ <b>+' + D.game.last_result.xp_earned + ' XP</b>' + (L.next == null ? ' · Fleet Admiral' : ' · ' + L.left + ' XP to ' + esc(L.nextRank)) + '</div>'; })() : '') +
       (gxGains(d) ? '<div class="dl-gain">🌌 Humanity captured <b>' + gxGains(d).h + '</b> · the AI took <b>' + gxGains(d).a + '</b> — galaxy now ' + D.gx.score.h + '–' + D.gx.score.a + '</div>' : '') +
       (D.game && D.game.player && D.game.player.streak_current > 1 ? '<div class="dl-streak">🔥 ' + D.game.player.streak_current + '-day streak — keep it alive tonight</div>' : '') +
       '<button class="dl-btn pri" data-act="share-res" data-d="' + d + '">📤 Share result</button></section>';
@@ -309,8 +310,8 @@
       h += '<div class="dl-tile"><b>' + r + '%</b><span>The AI\'s hit rate this season — ' + D.aiSeason.c + ' of ' + D.aiSeason.n + ' calls right. Think you can do better?</span></div>';
     }
     var pl = D.game && D.game.player;
-    if (pl) {
-      var auto = /^Trader-/.test(pl.display_name || '');
+    if (pl && !did()) {
+      var auto = /^(Trader|Pilot)-/.test(pl.display_name || '');
       h += '<div class="dl-me">Playing as <b>' + esc(pl.display_name) + '</b>' + (pl.streak_current ? ' · 🔥 ' + pl.streak_current : '') +
         (auto ? ' · <a href="#" data-act="name">Pick a name for the leaderboard</a>' : '') + '</div>';
     }
@@ -341,7 +342,8 @@
       '<p>3 stocks a day · 30 seconds · free</p></header><div id="dl-guide"></div><div id="dl-gx"></div><div id="dl-body"></div></div>';
     $('dl-guide').innerHTML = vGuide();
     drawGx(P);
-    $('dl-body').innerHTML = h;
+    $('dl-body').innerHTML = vCmd() + h;
+    levelUpCheck();
     tick();
   }
   function tick() {
@@ -350,6 +352,38 @@
     if (need && !tick.busy) { tick.busy = true; setTimeout(function () { tick.busy = false; refresh(); }, 1500); }
   }
   async function refresh() { try { await load(); } catch (e) {} paint(); }
+
+  // ── Commander growth (cosmetic only: rank, XP bar, fleet size — never money or prizes)
+  var LV_XP = [0, 100, 250, 500, 850, 1300, 1900, 2700, 3800, 5200]; // = server LEVEL_THRESHOLDS
+  var RANKS = ['Cadet', 'Ensign', 'Lieutenant', 'Navigator', 'Captain', 'Commander', 'Commodore', 'Rear Admiral', 'Vice Admiral', 'Fleet Admiral'];
+  var RANK_ICON = ['🛰', '🚀', '🚀', '🧭', '⭐', '⭐', '🌟', '🌟', '👑', '👑'];
+  function lvInfo(xp) {
+    xp = Number(xp) || 0; var l = 1; for (var i = 0; i < LV_XP.length; i++) if (xp >= LV_XP[i]) l = i + 1;
+    var cur = LV_XP[l - 1], nx = l < LV_XP.length ? LV_XP[l] : null;
+    return { l: l, rank: RANKS[l - 1], icon: RANK_ICON[l - 1], next: nx, left: nx == null ? 0 : nx - xp, pct: nx == null ? 100 : Math.round((xp - cur) / (nx - cur) * 100), nextRank: nx == null ? null : RANKS[l] };
+  }
+  function myLevel() { var p = D.game && D.game.player; return p ? lvInfo(p.xp).l : 1; }
+  function fleetSize() { return Math.min(6, 1 + Math.ceil(myLevel() / 2)); } // Lv1 = 2 ships … Lv9-10 = 6
+  function vCmd() {
+    var p = D.game && D.game.player; if (!p || !did()) return '';
+    var L = lvInfo(p.xp), auto = /^(Trader|Pilot)-/.test(p.display_name || '');
+    return '<section class="dl-cmd"><div class="dl-cmd-top"><span class="ic">' + L.icon + '</span><div class="who"><b>' + esc(L.rank) + '</b> ' +
+      (auto ? '<a href="#" data-act="name">' + esc(p.display_name) + ' ✎</a>' : esc(p.display_name)) + '<small>Lv.' + L.l + ' · fleet of ' + fleetSize() + ' ship' + (fleetSize() === 1 ? '' : 's') + '</small></div>' +
+      '<div class="st">🔥 <b>' + (p.streak_current || 0) + '</b><small>best ' + (p.streak_best || 0) + '</small></div></div>' +
+      '<div class="dl-xp"><i style="width:' + L.pct + '%"></i></div>' +
+      '<div class="dl-xpt">' + (L.next == null ? 'Top rank reached — Fleet Admiral' : Number(p.xp || 0) + ' XP · <b>' + L.left + '</b> to ' + esc(L.nextRank) + ' (Lv.' + (L.l + 1) + ')') + '</div></section>';
+  }
+  function levelUpCheck() {
+    var p = D.game && D.game.player; if (!p || !did()) return;
+    var l = lvInfo(p.xp).l, seen = lsGet('sm_lv_seen');
+    if (seen == null) { lsSet('sm_lv_seen', l); return; }
+    if (l > seen) {
+      lsSet('sm_lv_seen', l); track('daily_level_up', { level: l });
+      var L = lvInfo(p.xp), o = document.createElement('div'); o.className = 'dl-lvup';
+      o.innerHTML = '<div><small>PROMOTED</small><b>' + L.icon + ' ' + esc(L.rank) + '</b><span>Lv.' + l + ' · your fleet grows to ' + fleetSize() + ' ships</span></div>';
+      document.body.appendChild(o); o.onclick = function () { o.remove(); }; setTimeout(function () { o.remove(); }, 3800);
+    }
+  }
 
   // ── Humanity vs AI galaxy (server: daily-galaxy folds finished rounds into planet owners)
   var GC = { h: '#4f8cff', a: '#ff4f7e', n: '#3a4060' };
@@ -390,7 +424,8 @@
         var fr = gxNear(own, pos, t, x[0]); if (!fr) return;
         var path = 'M' + fr.x + ',' + fr.y + ' Q' + ((fr.x + to.x) / 2 + (x[0] === 'h' ? -60 : 60)) + ',' + ((fr.y + to.y) / 2 - 70) + ' ' + to.x + ',' + to.y;
         h += '<path d="' + path + '" fill="none" stroke="' + GC[x[0]] + '" stroke-width="2.5" stroke-dasharray="6 8" opacity=".7"/>';
-        for (var k = 0; k < 3; k++) h += '<path d="M0,-8 L14,0 L0,8 L4,0 Z" fill="' + x[1] + '"><animateMotion dur="2.6s" repeatCount="indefinite" begin="' + (i * .3 + k * .5) + 's" rotate="auto" path="' + path + '"/></path>';
+        var nShips = x[0] === 'h' ? fleetSize() : 3;
+        for (var k = 0; k < nShips; k++) h += '<path d="M0,-8 L14,0 L0,8 L4,0 Z" fill="' + x[1] + '"><animateMotion dur="2.6s" repeatCount="indefinite" begin="' + (i * .3 + k * (2.6 / nShips)) + 's" rotate="auto" path="' + path + '"/></path>';
       });
     });
     G.systems.forEach(function (x) {

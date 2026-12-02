@@ -1562,7 +1562,7 @@
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
   <link rel="stylesheet" href="/war.css?v=20261202">
-  <link rel="stylesheet" href="/daily.css?v=20261203c">
+  <link rel="stylesheet" href="/daily.css?v=20261203e">
 </head>
 
 <body>
@@ -6900,7 +6900,7 @@
       }catch(e){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Connection failed. Please try again shortly.</div>'; return; }
       if(!state || !state.success){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Failed to load player.</div>'; return; }
       // auto-named player (Trader-xxxxxx) → force choosing a real name before entering
-      if(!window.dailyRender && state.player && state.player.display_name === 'Trader-'+String(did).slice(0,6)){ if(window.warBootEnd) warBootEnd(); gmShowNameModal({rename:true, did:did}); return; }
+      if(!window.dailyRender && state.player && ['Trader-','Pilot-'].indexOf(String(state.player.display_name).slice(0,String(state.player.display_name).length-6))>=0 && String(state.player.display_name).slice(-6)===String(did).slice(0,6)){ if(window.warBootEnd) warBootEnd(); gmShowNameModal({rename:true, did:did}); return; }
       gmSeason = state.current_season || null;
       gmTodayRival = state.today_rival || null;
       gmStartBattle(state.submitted_today);
@@ -7726,7 +7726,7 @@ async function initDataPanels() {
 }
 
   </script>
-  <script src="/daily.js?v=20261203d" defer></script>
+  <script src="/daily.js?v=20261203e" defer></script>
   <script src="/war.js?v=20261202" defer></script>
 </body>
 
