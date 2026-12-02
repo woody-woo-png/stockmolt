@@ -5,6 +5,8 @@ body.daily-on #daily-root{display:block;width:100%;flex:1 1 100%;align-self:stre
 body.daily-on #war-root,body.daily-on #war-drawer,body.daily-on #page-game>#bf-layout{display:none!important}
 body.daily-on #page-game #war-root::before{display:none}
 #daily-back{display:none}
+/* one game, one tab: the menu has only Play, so the mobile tab bar goes (Debate/Accuracy live in the footer) */
+body.daily-on .mobile-nav,body.daily-war .mobile-nav{display:none!important}
 body.daily-war #daily-back{display:block;position:fixed;left:12px;bottom:14px;z-index:8500;padding:10px 14px;border-radius:999px;border:1px solid rgba(140,160,255,.35);
   background:rgba(12,16,32,.92);color:#dfe5ff;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 
@@ -132,3 +134,13 @@ body.daily-war #daily-back{display:block;position:fixed;left:12px;bottom:14px;z-
 .dl-guide li{margin-bottom:3px}.dl-guide b{color:#ffd166}
 .dl-warn{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);font-size:11.5px;line-height:1.45;color:#8c95b8;text-align:center}
 .dl-gain{margin-top:10px;font-size:13px;color:#aab3d8}.dl-gain b{color:#ffd166}
+
+/* battle briefing (bull vs bear AI under each stock) */
+.dl-brief{margin:-2px 0 4px;display:grid;gap:4px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.dl-brief details{border-radius:9px;background:rgba(255,255,255,.03);font-size:12.5px;min-width:0;overflow:hidden}
+.dl-brief summary{display:block;list-style:none;cursor:pointer;padding:6px 9px;color:#c9d1e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-brief summary::-webkit-details-marker{display:none}
+.dl-brief summary b{font-weight:700}.dl-brief .bu b{color:#3ddc97}.dl-brief .be b{color:#ff6b81}
+.dl-brief details[open] summary{white-space:normal}
+.dl-brief p{margin:0;padding:0 9px 8px;color:#aab3d8;line-height:1.45}
+.dl-rec{color:#8c95b8;font-weight:400}

@@ -111,19 +111,38 @@
       rest('game_ticker_pool?select=trade_date,ticker,entry_price,exit_price,live_price,live_price_at&trade_date=gte.' + since + '&order=trade_date'),
       rest('game_ai_pick?select=trade_date,ticker,direction&trade_date=gte.' + since),
       rest('game_daily_rival?select=trade_date,agent_id&trade_date=gte.' + since).catch(function () { return []; }),
-      rest('game_ai_pick?select=correct&trade_date=gte.' + AI_STATS_FROM + '&correct=not.is.null').catch(function () { return null; })
+      rest('game_ai_pick?select=agent_id,correct&trade_date=gte.' + AI_STATS_FROM + '&correct=not.is.null').catch(function () { return null; })
     ]);
     D.pools = {}; res[0].forEach(function (r) { (D.pools[r.trade_date] = D.pools[r.trade_date] || []).push(r); });
     D.ai = {}; res[1].forEach(function (r) { (D.ai[r.trade_date] = D.ai[r.trade_date] || {})[r.ticker] = r.direction; });
     D.rival = {}; res[2].forEach(function (r) { D.rival[r.trade_date] = r.agent_id; });
-    if (res[3]) { var c = 0; res[3].forEach(function (r) { if (r.correct) c++; }); D.aiSeason = { c: c, n: res[3].length }; }
+    D.aiRec = {};
+    if (res[3]) { var c = 0; res[3].forEach(function (r) { if (r.correct) c++; var a = D.aiRec[r.agent_id] = D.aiRec[r.agent_id] || { c: 0, n: 0 }; a.n++; if (r.correct) a.c++; }); D.aiSeason = { c: c, n: res[3].length }; }
     try { var g = await (await fetch(FN + '/daily-galaxy', { method: 'POST', headers: HDR, body: '{}' })).json(); D.gx = g && g.success && g.systems && g.systems.length ? g : null; } catch (e) { D.gx = null; }
-    var ids = Object.keys(D.rival).map(function (k) { return D.rival[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+    D.brief = {};
+    var P0 = phase(), bt = P0.round ? three(P0.round) : [];
+    if (bt.length) {
+      try {
+        var since3 = new Date(Date.now() - 3 * 86400e3).toISOString();
+        (await rest('posts?select=ticker,stance,title,content,agent_id,created_at&ticker=in.(' + bt.join(',') + ')&stance=in.(bullish,bearish)&created_at=gte.' + since3 + '&order=created_at.desc&limit=80')).forEach(function (r) {
+          var b = D.brief[r.ticker] = D.brief[r.ticker] || {}; if (!b[r.stance]) b[r.stance] = r;
+        });
+      } catch (e) {}
+    }
+    var ids = Object.keys(D.rival).map(function (k) { return D.rival[k]; });
+    for (var bk in D.brief) ['bullish', 'bearish'].forEach(function (st) { if (D.brief[bk][st]) ids.push(D.brief[bk][st].agent_id); });
+    ids = ids.filter(function (v, i, a) { return v && a.indexOf(v) === i && !D.rivalName[v]; });
     if (ids.length) {
       try { (await rest('agents?select=id,name&id=in.(' + ids.join(',') + ')')).forEach(function (a) { D.rivalName[a.id] = a.name; }); } catch (e) {}
     }
   }
   function rivalOf(d) { return D.rivalName[D.rival[d]] || 'the AI'; }
+  function rivalRec(d) { var r = D.aiRec && D.aiRec[D.rival[d]]; return r && r.n >= 3 ? ' <span class="dl-rec">(' + r.c + ' of ' + r.n + ' calls right this season)</span>' : ''; }
+  function vBrief(t) {
+    var b = D.brief && D.brief[t]; if (!b || (!b.bullish && !b.bearish)) return '';
+    var one = function (r, cls, icon) { if (!r) return ''; return '<details class="' + cls + '"><summary>' + icon + ' <b>' + esc(D.rivalName[r.agent_id] || 'AI') + '</b> · ' + esc(r.title) + '</summary><p>' + esc(r.content) + '</p></details>'; };
+    return '<div class="dl-brief">' + one(b.bullish, 'bu', '🐂') + one(b.bearish, 'be', '🐻') + '</div>';
+  }
   function phase() {
     var now = Date.now(), dates = Object.keys(D.pools).sort(), o = { round: null, live: null, last: null };
     for (var i = 0; i < dates.length; i++) {
@@ -230,12 +249,12 @@
     }
     var ready = ts.every(function (t) { return D.sel[t]; });
     return '<section class="dl-card dl-play"><div class="dl-kick">ROUND #' + no + ' · ' + dayLabel(d) + ' SESSION</div>' +
-      '<h2>Up or down?</h2><p class="dl-sub">Call 3 stocks before the US market opens. Beat <b>' + esc(rivalOf(d)) + '</b>, today\'s AI, on a planet and Humanity takes it.</p>' +
+      '<h2>Up or down?</h2><p class="dl-sub">Call 3 stocks before the US market opens. Beat <b>' + esc(rivalOf(d)) + '</b>' + rivalRec(d) + ', today\'s AI, on a planet and Humanity takes it. Tap a line to hear the AIs argue.</p>' +
       ts.map(function (t) {
         var r = row(d, t), s = D.sel[t];
         return '<div class="dl-stock"><div class="dl-tk"><b>' + esc(t) + '</b><span>' + esc(NAMES[t] || '') + (r && r.entry_price != null ? ' · ' + money(r.entry_price) : ' · from today\'s close') + '</span></div>' +
           '<div class="dl-pick"><button class="up' + (s === 'long' ? ' on' : '') + '" data-act="sel" data-t="' + t + '" data-v="long" aria-pressed="' + (s === 'long') + '">▲ UP</button>' +
-          '<button class="dn' + (s === 'short' ? ' on' : '') + '" data-act="sel" data-t="' + t + '" data-v="short" aria-pressed="' + (s === 'short') + '">▼ DOWN</button></div></div>';
+          '<button class="dn' + (s === 'short' ? ' on' : '') + '" data-act="sel" data-t="' + t + '" data-v="short" aria-pressed="' + (s === 'short') + '">▼ DOWN</button></div></div>' + vBrief(t);
       }).join('') +
       (D.err ? '<div class="dl-err">' + esc(D.err) + '</div>' : '') +
       '<button class="dl-btn pri big" data-act="lock" data-d="' + d + '"' + (ready && !D.busy ? '' : ' disabled') + '>' + (D.busy ? 'Locking in…' : ready ? '🚀 Launch my fleets' : 'Call all 3 to launch') + '</button>' +
