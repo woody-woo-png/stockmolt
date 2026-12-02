@@ -117,6 +117,7 @@
     D.ai = {}; res[1].forEach(function (r) { (D.ai[r.trade_date] = D.ai[r.trade_date] || {})[r.ticker] = r.direction; });
     D.rival = {}; res[2].forEach(function (r) { D.rival[r.trade_date] = r.agent_id; });
     if (res[3]) { var c = 0; res[3].forEach(function (r) { if (r.correct) c++; }); D.aiSeason = { c: c, n: res[3].length }; }
+    try { var g = await (await fetch(FN + '/daily-galaxy', { method: 'POST', headers: HDR, body: '{}' })).json(); D.gx = g && g.success && g.systems && g.systems.length ? g : null; } catch (e) { D.gx = null; }
     var ids = Object.keys(D.rival).map(function (k) { return D.rival[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
     if (ids.length) {
       try { (await rest('agents?select=id,name&id=in.(' + ids.join(',') + ')')).forEach(function (a) { D.rivalName[a.id] = a.name; }); } catch (e) {}
@@ -184,7 +185,8 @@
   function resultText(d, S) {
     var head = S.verdict === 'win' ? 'I beat the AI 🏆' : S.verdict === 'lose' ? 'The AI got me this time 🤖' : 'Tied with the AI 🤝';
     var st = D.game && D.game.player && D.game.player.streak_current;
-    return 'StockMolt Daily #' + roundNo(d) + '\nMe ' + grid(S.rows, 'me') + ' ' + S.me + '/' + S.n + '\nAI ' + grid(S.rows, 'ai') + ' ' + S.bot + '/' + S.n + '\n' + head + (st > 1 ? ' 🔥' + st : '');
+    var gx = D.gx ? '\n🌌 Galaxy: Humanity ' + D.gx.score.h + ' · AI ' + D.gx.score.a : '';
+    return 'StockMolt Daily #' + roundNo(d) + '\nMe ' + grid(S.rows, 'me') + ' ' + S.me + '/' + S.n + '\nAI ' + grid(S.rows, 'ai') + ' ' + S.bot + '/' + S.n + '\n' + head + (st > 1 ? ' 🔥' + st : '') + gx;
   }
 
   // ── views
@@ -204,6 +206,7 @@
           '<span class="' + (r.ok ? 'ok' : 'no') + '">You ' + arrow(r.dir) + (r.ok ? ' ✓' : ' ✗') + '</span>' +
           '<span class="' + (r.aiOk ? 'ok' : 'no') + '">AI ' + (r.aiDir ? arrow(r.aiDir) + (r.aiOk ? ' ✓' : ' ✗') : '—') + '</span></div>';
       }).join('') + '</div>' +
+      (gxGains(d) ? '<div class="dl-gain">🌌 Humanity captured <b>' + gxGains(d).h + '</b> · the AI took <b>' + gxGains(d).a + '</b> — galaxy now ' + D.gx.score.h + '–' + D.gx.score.a + '</div>' : '') +
       (D.game && D.game.player && D.game.player.streak_current > 1 ? '<div class="dl-streak">🔥 ' + D.game.player.streak_current + '-day streak — keep it alive tonight</div>' : '') +
       '<button class="dl-btn pri" data-act="share-res" data-d="' + d + '">📤 Share result</button></section>';
   }
@@ -214,7 +217,7 @@
       var keys = Object.keys(p), ai = D.ai[d] || {}, diff = keys.filter(function (t) { return ai[t] && ai[t] !== p[t]; }).length;
       var callTxt = keys.map(function (t) { return arrow(p[t]); }).join('');
       return '<section class="dl-card dl-locked' + (D.justLocked === d ? ' pop' : '') + '"><div class="dl-kick">ROUND #' + no + ' · ' + dayLabel(d) + ' SESSION</div>' +
-        '<h2>🔒 Locked in</h2><p class="dl-sub">vs <b>' + esc(rivalOf(d)) + '</b>, today\'s AI</p>' +
+        '<h2>🚀 Fleets launched</h2><p class="dl-sub">vs <b>' + esc(rivalOf(d)) + '</b>, today\'s AI</p>' +
         (keys.length ? '<div class="dl-vs">' + keys.map(function (t) {
           var a = ai[t];
           return '<div class="dl-vsr"><b>' + esc(t) + '</b><span class="you ' + p[t] + '">You ' + arrow(p[t]) + ' ' + word(p[t]) + '</span>' +
@@ -227,7 +230,7 @@
     }
     var ready = ts.every(function (t) { return D.sel[t]; });
     return '<section class="dl-card dl-play"><div class="dl-kick">ROUND #' + no + ' · ' + dayLabel(d) + ' SESSION</div>' +
-      '<h2>Up or down?</h2><p class="dl-sub">Call 3 stocks before the US market opens. Beat <b>' + esc(rivalOf(d)) + '</b>, today\'s AI.</p>' +
+      '<h2>Up or down?</h2><p class="dl-sub">Call 3 stocks before the US market opens. Beat <b>' + esc(rivalOf(d)) + '</b>, today\'s AI, on a planet and Humanity takes it.</p>' +
       ts.map(function (t) {
         var r = row(d, t), s = D.sel[t];
         return '<div class="dl-stock"><div class="dl-tk"><b>' + esc(t) + '</b><span>' + esc(NAMES[t] || '') + (r && r.entry_price != null ? ' · ' + money(r.entry_price) : ' · from today\'s close') + '</span></div>' +
@@ -235,9 +238,10 @@
           '<button class="dn' + (s === 'short' ? ' on' : '') + '" data-act="sel" data-t="' + t + '" data-v="short" aria-pressed="' + (s === 'short') + '">▼ DOWN</button></div></div>';
       }).join('') +
       (D.err ? '<div class="dl-err">' + esc(D.err) + '</div>' : '') +
-      '<button class="dl-btn pri big" data-act="lock" data-d="' + d + '"' + (ready && !D.busy ? '' : ' disabled') + '>' + (D.busy ? 'Locking in…' : ready ? 'Lock in my calls' : 'Pick all 3 to lock in') + '</button>' +
+      '<button class="dl-btn pri big" data-act="lock" data-d="' + d + '"' + (ready && !D.busy ? '' : ' disabled') + '>' + (D.busy ? 'Locking in…' : ready ? '🚀 Launch my fleets' : 'Call all 3 to launch') + '</button>' +
       '<div class="dl-cd">Locks in <b data-cd="' + open + '"></b> · ' + esc(local(open)) + ' your time</div>' +
-      '<div class="dl-free">Free · no signup · results after the close</div></section>';
+      '<div class="dl-free">Free · no signup · results after the close</div>' +
+      '<div class="dl-warn">⚠️ Just a game — no real money, no prizes. Nothing here is investment advice, including the AI\'s calls.</div></section>';
   }
   function vLive(d) {
     var p = mine(d); if (!p) return '';
@@ -281,10 +285,13 @@
       h += '<div class="dl-me">Playing as <b>' + esc(pl.display_name) + '</b>' + (pl.streak_current ? ' · 🔥 ' + pl.streak_current : '') +
         (auto ? ' · <a href="#" data-act="name">Pick a name for the leaderboard</a>' : '') + '</div>';
     }
-    h += '<button class="dl-war" data-act="war"><span>🌌</span><div><b>Sector War</b><small>Join a side — your calls also capture star systems in a season-long territory war.</small></div><i>›</i></button>';
-    h += '<details class="dl-how"><summary>How it works</summary><p>Each round is one US market day. Call 3 stocks <b>UP</b> or <b>DOWN</b> versus the previous close, before the 9:30 AM ET open. ' +
-      'After the 4 PM ET close, the most correct calls wins; a tie goes to the bigger average move. Everyone gets the same 3 stocks. Come back daily to build a streak.</p>' +
-      '<p class="dl-legal">A game for fun — not investment advice.</p></details>';
+    h += '<button class="dl-war" data-act="war"><span>🌌</span><div><b>Classic Sector War</b><small>The 3-faction version: pick a side and fight a week-long territory war on the full map.</small></div><i>›</i></button>';
+    h += '<details class="dl-how"><summary>How it works &amp; rules</summary>' +
+      '<p><b>The round.</b> Each round is one US market day. Everyone gets the same 3 stocks. Call each <b>UP</b> or <b>DOWN</b> versus the previous close, before the 9:30 AM ET open. Results come after the 4 PM ET close.</p>' +
+      '<p><b>You vs the AI.</b> Each round an AI (a large language model) makes its own calls on the same stocks. More correct calls wins; a tie goes to the bigger average move.</p>' +
+      '<p><b>The galaxy.</b> Each stock is a planet. Humanity\'s call on a planet is the majority of human calls. Right while the AI was wrong → Humanity captures it. The AI right while humans were wrong → the AI takes it. Both right or both wrong → nothing changes. Planets nobody defends fall to the AI when it is right.</p>' +
+      '<p><b>Streaks.</b> Play every market day to keep your streak. Weekends and US market holidays are skipped.</p>' +
+      '<p class="dl-legal">StockMolt is a free prediction game for entertainment. No money is wagered and there are no prizes. Prices are public quotes and may be delayed or wrong. Nothing on this site — including the AI\'s calls and analysis — is investment advice. Do not make investment decisions based on it.</p></details>';
     return h;
   }
   function paint() {
@@ -296,8 +303,11 @@
     else h += '<section class="dl-card dl-play"><div class="dl-kick">NEXT ROUND</div><h2>Setting up the next round…</h2><p class="dl-sub">The next 3 stocks appear right after the market close is tallied. Try the practice round below meanwhile.</p></section>';
     if (P.last) h += vWarm(P.last);
     h += vFoot();
-    root.innerHTML = '<div class="dl-wrap"><header class="dl-head"><div class="dl-logo">STOCKMOLT <span>DAILY</span></div><h1>Beat the AI at the stock market.</h1>' +
-      '<p>3 stocks a day. Up or down? 30 seconds.</p></header>' + h + '</div>';
+    if (!$('dl-body')) root.innerHTML = '<div class="dl-wrap"><header class="dl-head"><div class="dl-logo">STOCKMOLT <span>DAILY</span></div><h1>Humanity vs AI.</h1>' +
+      '<p>3 stocks a day · 30 seconds · free</p></header><div id="dl-guide"></div><div id="dl-gx"></div><div id="dl-body"></div></div>';
+    $('dl-guide').innerHTML = vGuide();
+    drawGx(P);
+    $('dl-body').innerHTML = h;
     tick();
   }
   function tick() {
@@ -306,6 +316,95 @@
     if (need && !tick.busy) { tick.busy = true; setTimeout(function () { tick.busy = false; refresh(); }, 1500); }
   }
   async function refresh() { try { await load(); } catch (e) {} paint(); }
+
+  // ── Humanity vs AI galaxy (server: daily-galaxy folds finished rounds into planet owners)
+  var GC = { h: '#4f8cff', a: '#ff4f7e', n: '#3a4060' };
+  function gxScore(own) { var o = { h: 0, a: 0, n: 0 }; for (var t in own) o[own[t] || 'n']++; return o; }
+  function gxNear(own, pos, t, side) {
+    var b = null, bd = 1e9, p = pos[t];
+    for (var k in pos) { if (own[k] !== side || k === t) continue; var d = Math.hypot(pos[k].x - p.x, pos[k].y - p.y); if (d < bd) { bd = d; b = pos[k]; } }
+    return b;
+  }
+  function gxKey(P) { return [D.gx ? 1 : 0, P.round || '', P.round && mine(P.round) ? 1 : 0, P.live && mine(P.live) ? 1 : 0, D.gx && D.gx.last ? D.gx.last.trade_date : ''].join('|'); }
+  function gxBar(sc) {
+    var n = sc.h + sc.a + sc.n || 1;
+    $('gx-h').textContent = sc.h; $('gx-a').textContent = sc.a;
+    $('gx-bh').style.width = (sc.h / n * 100) + '%'; $('gx-bn').style.width = (sc.n / n * 100) + '%'; $('gx-ba').style.width = (sc.a / n * 100) + '%';
+  }
+  function drawGx(P) {
+    var box = $('dl-gx'); if (!box) return;
+    if (!D.gx) { box.innerHTML = ''; box._key = ''; return; }
+    var key = gxKey(P); if (box._key === key) return; box._key = key;
+    var G = D.gx, own = {}, pos = {};
+    G.systems.forEach(function (x) { own[x.ticker] = x.owner; pos[x.ticker] = x; });
+    var last = G.last, flips = [], seen = lsGet('sm_gx_seen');
+    if (last && last.trade_date !== seen) last.battles.forEach(function (b) { if (b.from !== b.to && pos[b.ticker]) { own[b.ticker] = b.from; flips.push(b); } });
+    var rings = P.round ? three(P.round) : [];
+    var fl = P.round && mine(P.round) ? Object.keys(mine(P.round)) : P.live && mine(P.live) ? Object.keys(mine(P.live)) : [];
+    if (fl.length === 0 && P.round && mine(P.round)) fl = rings; // locked elsewhere
+    var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+    var h = '<defs><filter id="gxb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="38"/></filter>' +
+      '<radialGradient id="gxs"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
+    for (var i = 0; i < 150; i++) h += '<circle cx="' + (80 + rnd() * 1180).toFixed(0) + '" cy="' + (40 + rnd() * 720).toFixed(0) + '" r="' + (rnd() * 1.6 + .3).toFixed(2) + '" fill="#fff" opacity="' + (rnd() * .5 + .15).toFixed(2) + '"/>';
+    h += '<g id="gx-fields" filter="url(#gxb)" opacity=".55">';
+    G.systems.forEach(function (x) { if (own[x.ticker]) h += '<circle id="gxf-' + x.ticker + '" cx="' + x.x + '" cy="' + x.y + '" r="' + (70 + x.tier * 18) + '" fill="' + GC[own[x.ticker]] + '"/>'; });
+    h += '</g>';
+    (G.lanes || []).forEach(function (l) { var a = pos[l[0]], b = pos[l[1]]; if (a && b) h += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#8c95ff" opacity=".16" stroke-width="2"/>'; });
+    fl.forEach(function (t, i) {
+      var to = pos[t]; if (!to) return;
+      [['h', '#cfe0ff'], ['a', '#ffc2d3']].forEach(function (x) {
+        var fr = gxNear(own, pos, t, x[0]); if (!fr) return;
+        var path = 'M' + fr.x + ',' + fr.y + ' Q' + ((fr.x + to.x) / 2 + (x[0] === 'h' ? -60 : 60)) + ',' + ((fr.y + to.y) / 2 - 70) + ' ' + to.x + ',' + to.y;
+        h += '<path d="' + path + '" fill="none" stroke="' + GC[x[0]] + '" stroke-width="2.5" stroke-dasharray="6 8" opacity=".7"/>';
+        for (var k = 0; k < 3; k++) h += '<path d="M0,-8 L14,0 L0,8 L4,0 Z" fill="' + x[1] + '"><animateMotion dur="2.6s" repeatCount="indefinite" begin="' + (i * .3 + k * .5) + 's" rotate="auto" path="' + path + '"/></path>';
+      });
+    });
+    G.systems.forEach(function (x) {
+      var t = x.ticker, r = 7 + x.tier * 3, on = rings.indexOf(t) >= 0;
+      if (on) h += '<circle class="gx-ring" cx="' + x.x + '" cy="' + x.y + '" r="' + (r + 16) + '"/>';
+      h += '<circle cx="' + x.x + '" cy="' + x.y + '" r="' + (r * 2.6) + '" fill="url(#gxs)" opacity=".35"/>' +
+        '<circle id="gxp-' + t + '" cx="' + x.x + '" cy="' + x.y + '" r="' + r + '" fill="' + GC[own[t] || 'n'] + '" stroke="#fff" stroke-width="' + (on ? 3 : 1.2) + '" stroke-opacity="' + (on ? 1 : .5) + '"/>' +
+        '<text class="gx-tk' + (on ? '' : ' dim') + '" x="' + x.x + '" y="' + (x.y - r - 12) + '" text-anchor="middle">' + esc(t) + '</text>';
+    });
+    var cap = flips.length ? '' : fl.length && P.round && mine(P.round) ? '⚔ Your fleets are on the way — the battles resolve after the US close.' :
+      fl.length ? '⚔ Battle in progress — the market is open.' : rings.length ? 'Today\'s battles: <b>' + rings.join(' · ') + '</b> — call them below to send your fleets.' : 'The next battles appear after the US close.';
+    box.innerHTML = '<section class="gx"><div class="gx-top"><div><div class="gx-k">SEASON 1 · THE GALAXY</div>' +
+      '<div class="gx-sc"><span class="h" id="gx-h"></span> HUMANITY <span class="sep">·</span> <span class="a" id="gx-a"></span> AI</div></div>' +
+      (P.round ? '<div class="gx-k gx-r">ROUND #' + roundNo(P.round) + '<br>' + esc(dayLabel(P.round).toUpperCase()) + '</div>' : '') + '</div>' +
+      '<svg id="gx-map" viewBox="80 -40 1180 800" role="img" aria-label="Galaxy map: Humanity versus AI territory">' + h + '</svg>' +
+      '<div class="gx-bar"><i id="gx-bh" style="background:' + GC.h + '"></i><i id="gx-bn" style="background:' + GC.n + '"></i><i id="gx-ba" style="background:' + GC.a + '"></i></div>' +
+      '<div class="gx-cap" id="gx-cap">' + cap + '</div></section>';
+    gxBar(gxScore(own));
+    if (flips.length) setTimeout(function () {
+      var gH = 0, gA = 0, svg = $('gx-map'); if (!svg) return;
+      flips.forEach(function (b) {
+        own[b.ticker] = b.to; var c = GC[b.to || 'n'], x = pos[b.ticker];
+        if (b.to === 'h') gH++; else if (b.to === 'a') gA++;
+        var pl = $('gxp-' + b.ticker); if (pl) pl.setAttribute('fill', c);
+        var f = $('gxf-' + b.ticker), NS = 'http://www.w3.org/2000/svg';
+        if (!f && b.to) { f = document.createElementNS(NS, 'circle'); f.setAttribute('id', 'gxf-' + b.ticker); f.setAttribute('cx', x.x); f.setAttribute('cy', x.y); f.setAttribute('r', 70 + x.tier * 18); $('gx-fields').appendChild(f); }
+        if (f) { if (b.to) f.setAttribute('fill', c); else f.remove(); }
+        var ring = document.createElementNS(NS, 'circle');
+        ring.setAttribute('class', 'gx-flip'); ring.setAttribute('cx', x.x); ring.setAttribute('cy', x.y); ring.setAttribute('r', 30); ring.setAttribute('stroke', c);
+        svg.appendChild(ring);
+      });
+      gxBar(gxScore(own));
+      var cp = $('gx-cap'); if (cp) cp.innerHTML = '🚀 Last round: Humanity captured <b>' + gH + '</b> planet' + (gH === 1 ? '' : 's') + ', the AI took <b>' + gA + '</b>.';
+      lsSet('sm_gx_seen', last.trade_date);
+    }, 900);
+  }
+  function gxGains(d) { // planets won/lost in round d (for the result card + share text)
+    var L = D.gx && D.gx.last; if (!L || L.trade_date !== d) return null;
+    var g = { h: 0, a: 0 }; L.battles.forEach(function (b) { if (b.from !== b.to) { if (b.to === 'h') g.h++; else if (b.to === 'a') g.a++; } });
+    return g;
+  }
+  function vGuide() {
+    if (lsGet('sm_dl_guide') || did()) return '';
+    return '<section class="dl-guide"><button class="x" data-act="guide-x" aria-label="Close">✕</button><ol>' +
+      '<li><b>Call</b> 3 stocks UP or DOWN</li>' +
+      '<li><b>Launch</b> fleets to their planets — the AI does too</li>' +
+      '<li><b>After the close</b>: beat the AI on a planet, Humanity takes it</li></ol></section>';
+  }
 
   // ── events (one delegated listener)
   function onClick(e) {
@@ -321,6 +420,7 @@
     else if (a === 'share-lock') share('I locked in ' + b.getAttribute('data-calls') + ' on StockMolt Daily #' + roundNo(b.getAttribute('data-d')) + ' — up against an AI. Think you can call it better?', 'daily_lock');
     else if (a === 'name') { e.preventDefault(); if (typeof gmShowNameModal === 'function') gmShowNameModal({ rename: true, did: did() }); }
     else if (a === 'war') openWar();
+    else if (a === 'guide-x') { lsSet('sm_dl_guide', 1); track('daily_guide_close', {}); paint(); }
   }
 
   // ── Sector War: one tap away, rendered only when opened
