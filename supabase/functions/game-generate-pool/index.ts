@@ -1,7 +1,8 @@
 // supabase/functions/game-generate-pool/index.ts
-// POST (cron) — 오늘 6종목 풀 생성, entry 시세 채움, 라이벌 AI 선정, AI 6콜 생성.
+// POST (cron + after each resolve) — 다음 라운드(아직 개장 전인 거래일) 6종목 풀 생성, entry 시세 채움, 라이벌 AI 선정, AI 6콜 생성.
 // 멱등: 이미 오늘 풀이 있으면 종목 생성은 건너뛰고 누락 보강만.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { inSession, openRound } from "../_shared/market_hours.ts";
 import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
 import { marginsFromTotals, pickFront, WAR, weekStart } from "../_shared/war_rules.ts";
 
@@ -9,7 +10,9 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+// Groq retired llama-3.3-70b (404) → every "AI" call silently fell back to coin flips. Keep this on a live model.
+const AI_MODEL = "openai/gpt-oss-120b";
 
 const US_UNIVERSE = ["NVDA","AAPL","TSLA","MSFT","META","GOOGL","AMZN","AMD","COIN","PLTR","NFLX","AVGO"];
 
@@ -60,7 +63,7 @@ Respond ONLY as compact JSON mapping ticker to "long" or "short". Example: {"NVD
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "llama-3.3-70b-versatile", temperature: 0.4, max_tokens: 200,
+      body: JSON.stringify({ model: AI_MODEL, temperature: 0.4, max_tokens: 800, reasoning_effort: "low", include_reasoning: false,
         messages: [{ role: "user", content: prompt }] }),
     });
     const data = await res.json();
@@ -90,7 +93,7 @@ async function getAgentPicks(persona: string, tickers: { ticker: string; entry: 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "llama-3.3-70b-versatile", temperature: 0.6, max_tokens: 120,
+      body: JSON.stringify({ model: AI_MODEL, temperature: 0.6, max_tokens: 800, reasoning_effort: "low", include_reasoning: false,
         messages: [{ role: "user", content: prompt }] }),
     });
     const data = await res.json();
@@ -120,7 +123,9 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? serviceKey;
     const supabase = createClient(supabaseUrl, serviceKey);
-    const today = todayUtc();
+    // round = next session that has not opened (weekends/holidays skipped). Picks stay open around the clock.
+    const today = openRound();
+    const entryOk = !inSession(); // entry must be a close, never an intraday price
 
     const { data: existing } = await supabase.from("game_ticker_pool").select("ticker, entry_price").eq("trade_date", today);
     let tickers: string[];
@@ -141,7 +146,7 @@ Deno.serve(async (req) => {
       const { data: row } = await supabase.from("game_ticker_pool")
         .select("entry_price").eq("trade_date", today).eq("ticker", t).single();
       let entry = row?.entry_price ?? null;
-      if (entry == null) {
+      if (entry == null && entryOk) {
         entry = await getPrice(supabaseUrl, anonKey, t);
         if (entry != null) {
           await supabase.from("game_ticker_pool")

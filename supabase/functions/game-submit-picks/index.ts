@@ -1,7 +1,8 @@
 // supabase/functions/game-submit-picks/index.ts
-// POST { device_id, picks:[{ticker,direction}] } — exactly 3 tickers from today's pool, once per day.
+// POST { device_id, picks:[{ticker,direction}] } — exactly 3 tickers from the open round's pool, once per round.
+// The open round = the next session that has not opened yet, so picks are accepted around the clock.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { marketHoursUtc } from "../_shared/market_hours.ts";
+import { marketHoursUtc, openRound } from "../_shared/market_hours.ts";
 import { XP } from "../_shared/game_logic.ts";
 import { firstPlayAlertText, ownerAlert } from "../_shared/notify.ts";
 
@@ -9,7 +10,6 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -36,13 +36,13 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const today = todayUtc();
+    const today = openRound(); // round date (named "today" for the existing queries below)
 
     const { data: pool } = await supabase.from("game_ticker_pool")
       .select("ticker").eq("trade_date", today);
     const poolTickers = new Set((pool ?? []).map((r) => r.ticker));
     if (poolTickers.size === 0) {
-      return new Response(JSON.stringify({ success: false, error: "Today's stocks aren't ready yet" }),
+      return new Response(JSON.stringify({ success: false, error: "The next round isn't ready yet — try again in a few minutes" }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     // 픽 잠금: 개장(09:30 ET, DST 자동) 이후엔 제출 불가 — 가격 보고 고르는 것 방지
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     const { count: existing } = await supabase.from("game_pick")
       .select("id", { count: "exact", head: true }).eq("player_id", player.id).eq("trade_date", today);
     if ((existing ?? 0) > 0) {
-      return new Response(JSON.stringify({ success: false, error: "You already submitted today" }),
+      return new Response(JSON.stringify({ success: false, error: "You already locked in this round" }),
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       } catch (_) { /* alerts never break submission */ }
     }
 
-    return new Response(JSON.stringify({ success: true, xp_awarded: XP.SUBMIT }),
+    return new Response(JSON.stringify({ success: true, xp_awarded: XP.SUBMIT, trade_date: today }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("game-submit-picks error:", err);

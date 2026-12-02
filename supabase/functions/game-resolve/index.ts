@@ -129,7 +129,9 @@ Deno.serve(async (req) => {
         const correctCount = userReturns.filter(isCorrect).length;
         const rivalReturns = plist.map((p) => aiReturnByTicker[p.ticker]).filter((x) => x != null) as number[];
         const rivalAvg = rivalReturns.length ? avg(rivalReturns) : null;
-        const beatAi = rivalAvg != null && userAvg > rivalAvg;
+        // Wordle-style: more correct calls wins; a tie goes to the better average return
+        const aiCorrect = rivalReturns.filter(isCorrect).length;
+        const beatAi = rivalAvg != null && (correctCount > aiCorrect || (correctCount === aiCorrect && userAvg > rivalAvg));
 
         let playedPrev = false;
         if (prevTradeDate) {
@@ -277,7 +279,17 @@ Deno.serve(async (req) => {
       }
     } catch (e) { console.error("season finalize block error", e); }
 
-    return new Response(JSON.stringify({ success: true, resolved_dates: resolvedDates, war: warLog }),
+    // open the next round right away (entry = today's close) so picks never close between sessions
+    let nextRound: unknown = null;
+    if (sessionClosed || resolvedDates.length) {
+      try {
+        const r = await fetch(`${supabaseUrl}/functions/v1/game-generate-pool`, { method: "POST",
+          headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" }, body: "{}" });
+        nextRound = await r.json();
+      } catch (e) { console.error("next round generate error", e); }
+    }
+
+    return new Response(JSON.stringify({ success: true, resolved_dates: resolvedDates, war: warLog, next_round: nextRound }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("game-resolve error:", err);

@@ -1,6 +1,7 @@
 // supabase/functions/game-state/index.ts
 // POST { device_id, display_name? } → player + 오늘 픽 여부 + 직전 미확인 결과
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { openRound } from "../_shared/market_hours.ts";
 import { formatRivalResult } from "../_shared/rival_result.ts";
 import { clientIp, ipHash, nameProblem, signupVerdict } from "../_shared/signup_guard.ts";
 import { ownerAlert, signupAlertText } from "../_shared/notify.ts";
@@ -60,16 +61,17 @@ Deno.serve(async (req) => {
     }
 
     const today = todayUtc();
+    const round = openRound(); // picks go to the next session that has not opened
     const { count: pickCount } = await supabase.from("game_pick")
       .select("id", { count: "exact", head: true })
-      .eq("player_id", player.id).eq("trade_date", today);
+      .eq("player_id", player.id).eq("trade_date", round);
 
     const { data: lastResult } = await supabase.from("game_daily_result")
       .select("*").eq("player_id", player.id).order("trade_date", { ascending: false }).limit(1).maybeSingle();
 
     // today's rival (name + persona only — never claim_token)
     const { data: rivalRow } = await supabase.from("game_daily_rival")
-      .select("agent_id").eq("trade_date", today).maybeSingle();
+      .select("agent_id").eq("trade_date", round).maybeSingle();
     let today_rival: { name: string; persona: string | null } | null = null;
     if (rivalRow?.agent_id) {
       const { data: ag } = await supabase.from("agents")
@@ -133,7 +135,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({
       success: true,
       player: safePlayer,
-      submitted_today: (pickCount ?? 0) > 0,
+      submitted_today: (pickCount ?? 0) > 0, // = submitted for the open round
+      open_round: round,
       last_result,
       today_rival,
       current_season,

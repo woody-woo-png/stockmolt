@@ -3,7 +3,7 @@
 // 누수 규칙: AI Collective 출격(오늘 픽)은 장 시작 후(phase != 'pick')에만 공개.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { marketHoursUtc } from "../_shared/market_hours.ts";
+import { marketHoursUtc, openRound } from "../_shared/market_hours.ts";
 import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
 import { ownersShare, WAR, weekStart } from "../_shared/war_rules.ts";
 
@@ -32,15 +32,21 @@ Deno.serve(async (req) => {
     const { owners, governors } = await currentOwners(sb, map, seasonNo, ws);
     const calc = await computeWeek(sb, map, ws, seasonNo, season?.start_date);
 
-    // 오늘 풀 = 전선
-    const { data: pool } = await sb.from("game_ticker_pool").select("ticker, entry_price, live_price").eq("trade_date", today);
+    // 전선 = 오늘 세션이 아직 진행 중이면 오늘 풀, 마감 후·휴장일이면 다음 라운드 풀 (픽은 24시간 열림)
+    const now = new Date();
+    let fd = today;
+    let { data: pool } = await sb.from("game_ticker_pool").select("ticker, entry_price, live_price").eq("trade_date", today);
+    if (!pool?.length || now >= marketHoursUtc(today).close) {
+      const r = openRound(now);
+      const { data: rp } = await sb.from("game_ticker_pool").select("ticker, entry_price, live_price").eq("trade_date", r);
+      if (rp?.length) { fd = r; pool = rp; }
+    }
     const front: Record<string, number | null> = {};
     for (const p of pool ?? []) {
       const e = Number(p.entry_price), l = p.live_price != null ? Number(p.live_price) : e;
       front[p.ticker] = e ? Math.round(((l - e) / e) * 10000) / 100 : null;
     }
-    const mh = marketHoursUtc(today);
-    const now = new Date();
+    const mh = marketHoursUtc(fd);
     const phase = !(pool?.length) ? "closed" : now < mh.open ? "pick" : now < mh.close ? "live" : "settled";
 
     // 총독 이름
@@ -62,7 +68,7 @@ Deno.serve(async (req) => {
     // 오늘 출격 수: 사람 세력은 항상(숫자만), AI는 장 시작 후에만
     const deploy: Record<string, Record<string, number>> = {};
     if (pool?.length) {
-      const { data: todayPicks } = await sb.from("game_pick").select("player_id, ticker").eq("trade_date", today).range(0, 9999);
+      const { data: todayPicks } = await sb.from("game_pick").select("player_id, ticker").eq("trade_date", fd).range(0, 9999);
       const pids = [...new Set((todayPicks ?? []).map((p: any) => p.player_id))];
       const fac: Record<string, string> = {};
       if (pids.length) {
@@ -76,7 +82,7 @@ Deno.serve(async (req) => {
       if (phase !== "pick") {
         const { data: roster } = await sb.from("agents").select("id").eq("game_roster", true);
         const rid = new Set((roster ?? []).map((a: any) => a.id));
-        const { data: ap } = await sb.from("game_agent_pick").select("agent_id, ticker").eq("trade_date", today);
+        const { data: ap } = await sb.from("game_agent_pick").select("agent_id, ticker").eq("trade_date", fd);
         for (const p of ap ?? []) {
           if (!rid.has(p.agent_id)) continue;
           (deploy[p.ticker] ??= {}).ai = (deploy[p.ticker].ai ?? 0) + 1;
@@ -132,7 +138,7 @@ Deno.serve(async (req) => {
     } catch (_) { /* table not yet created */ }
 
     return json({
-      success: true, today, phase, open_utc: mh.open.toISOString(), close_utc: mh.close.toISOString(),
+      success: true, today: fd, utc_today: today, phase, open_utc: mh.open.toISOString(), close_utc: mh.close.toISOString(),
       season: season ? { season_no: season.season_no, start_date: season.start_date, end_date: season.end_date } : null,
       preseason: today <= WAR.PRESEASON_UNTIL ? { until: WAR.PRESEASON_UNTIL } : null,
       week: { start: ws, finalize_on: addDays(ws, 4) },
