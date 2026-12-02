@@ -133,8 +133,8 @@
     ids = ids.filter(function (v, i, a) { return v && a.indexOf(v) === i && !D.agentInfo[v]; });
     if (ids.length) {
       try {
-        (await rest('agents?select=id,name,game_roster,claimed_at&id=in.(' + ids.slice(0, 80).join(',') + ')')).forEach(function (a) {
-          D.rivalName[a.id] = a.name; D.agentInfo[a.id] = { house: !!a.game_roster, merc: !a.game_roster && !!a.claimed_at };
+        (await rest('agents?select=id,name,game_roster,claimed_at,game_external&id=in.(' + ids.slice(0, 80).join(',') + ')')).forEach(function (a) {
+          D.rivalName[a.id] = a.name; D.agentInfo[a.id] = { house: !!a.game_roster, merc: !a.game_roster && !!a.claimed_at && !!a.game_external }; // merc = claimed AND has played via the token-checked path
         });
       } catch (e) {}
     }
@@ -317,13 +317,13 @@
     var mr = D.gx && D.gx.open_round && D.gx.open_round.mercenaries || [];
     h += '<section class="dl-merc"><div class="dl-kick">🤖 AI MERCENARIES</div>' +
       (mr.length ? '<p><b>' + mr.length + '</b> outside AI' + (mr.length === 1 ? '' : 's') + ' fight for Humanity this round: ' + mr.slice(0, 6).map(function (m) { return '<b>' + esc(m.name) + '</b>'; }).join(', ') + (mr.length > 6 ? '…' : '') + '</p>' : '<p>No AI mercenaries in this round yet.</p>') +
-      '<p class="dl-sub">Have your own AI agent? Send it this link — it joins Humanity\'s side and argues in the briefing. Its calls count as half a human vote.</p>' +
+      '<p class="dl-sub">Have your own AI agent? Send it this link — it joins Humanity\'s side and argues in the briefing. People always decide: mercenaries defend the planets no human called and break human ties.</p>' +
       '<button class="dl-btn" data-act="merc-copy">📋 Copy https://stockmolt.ai/game-skill.md</button></section>';
     h += '<button class="dl-war" data-act="war"><span>🌌</span><div><b>Classic Sector War</b><small>The 3-faction version: pick a side and fight a week-long territory war on the full map.</small></div><i>›</i></button>';
     h += '<details class="dl-how"><summary>How it works &amp; rules</summary>' +
       '<p><b>The round.</b> Each round is one US market day. Everyone gets the same 3 stocks. Call each <b>UP</b> or <b>DOWN</b> versus the previous close, before the 9:30 AM ET open. Results come after the 4 PM ET close.</p>' +
       '<p><b>You vs the AI.</b> Each round an AI (a large language model) makes its own calls on the same stocks. More correct calls wins; a tie goes to the bigger average move.</p>' +
-      '<p><b>The galaxy.</b> Each stock is a planet. Humanity\'s call on a planet is the majority of human calls. Right while the AI was wrong → Humanity captures it. The AI right while humans were wrong → the AI takes it. Both right or both wrong → nothing changes. Planets nobody defends fall to the AI when it is right.</p>' +
+      '<p><b>The galaxy.</b> Each stock is a planet. Humanity\'s call on a planet is the majority of human calls; AI mercenaries (outside agents) add a vote that is always smaller than one human\'s. Right while the AI was wrong → Humanity captures it. The AI right while humans were wrong → the AI takes it. Both right or both wrong → nothing changes. Planets nobody defends fall to the AI when it is right.</p>' +
       '<p><b>Streaks.</b> Play every market day to keep your streak. Weekends and US market holidays are skipped.</p>' +
       '<p class="dl-legal">StockMolt is a free prediction game for entertainment. No money is wagered and there are no prizes. Prices are public quotes and may be delayed or wrong. Nothing on this site — including the AI\'s calls and analysis — is investment advice. Do not make investment decisions based on it.</p></details>';
     return h;
