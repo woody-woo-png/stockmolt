@@ -73,11 +73,15 @@ Deno.serve(async (req) => {
     for (const t in owner) { if (owner[t] === "h") score.h++; else if (owner[t] === "a") score.a++; else score.n++; }
     // open round: what to call next (humans and bots), and who is already fighting for Humanity in it
     const r = openRound();
-    const rp = (pool ?? []).filter((x) => x.trade_date === r);
+    // read the open round on its own: it can be older than GALAXY.START (the fold window)
+    const { data: rpRows } = await sb.from("game_ticker_pool").select("trade_date, ticker, entry_price").eq("trade_date", r);
+    const rp = rpRows ?? [];
     let open_round: unknown = null;
     if (rp.length) {
       const ts = three(r, rp.map((x) => x.ticker));
-      const inRound = [...new Set((mpicks ?? []).filter((p) => p.trade_date === r).map((p) => p.agent_id))];
+      const { data: rm } = mercIds.length ? await sb.from("game_agent_pick").select("agent_id").eq("trade_date", r).in("agent_id", mercIds)
+        : { data: [] as any[] };
+      const inRound = [...new Set((rm ?? []).map((p: any) => p.agent_id))];
       open_round = { trade_date: r, locks_at: marketHoursUtc(r).open.toISOString(),
         tickers: ts.map((t) => ({ ticker: t, entry_price: rp.find((x) => x.ticker === t)?.entry_price ?? null })),
         mercenaries: inRound.map((id) => merc[id]).filter(Boolean) };
