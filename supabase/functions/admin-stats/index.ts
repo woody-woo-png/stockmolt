@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       const a = (byPlayer[r.player_id] ??= { days: new Set(), rounds: 0, beats: 0 });
       a.days.add(r.trade_date); a.rounds++; if (r.beat_ai) a.beats++;
     }
-    const isNamed = (p: any) => p.display_name && p.display_name !== "Trader-" + String(p.device_id).slice(0, 6);
+    const isNamed = (p: any) => p.display_name && !["Trader-", "Pilot-"].some((x) => p.display_name === x + String(p.device_id).slice(0, 6));
 
     const totals = {
       players: P.length,
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
     const users = P.map((p) => {
       const a = byPlayer[p.id] || { days: new Set<string>(), rounds: 0, beats: 0 };
       return {
-        name: p.display_name || ("Trader-" + String(p.device_id).slice(0, 6)),
+        name: p.display_name || ("Pilot-" + String(p.device_id).slice(0, 6)),
         created: String(p.created_at).slice(0, 10),
         last_active: p.last_played_date || null,
         active_days: a.days.size,

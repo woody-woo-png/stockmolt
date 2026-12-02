@@ -25,3 +25,9 @@ Deno.test("alert texts", () => {
     "🎮 첫 출격! zeke (Empire)\nNVDA▲ · TSLA▼\n오늘 플레이 2명");
   assertEquals(firstPlayAlertText("x", null, [], 1).includes("세력 없음"), true);
 });
+
+Deno.test("auto-name prefixes are reserved (Trader- legacy, Pilot- current)", () => {
+  assertEquals(nameProblem("pilot-abc123") !== null, true);
+  assertEquals(nameProblem("Trader-abc123") !== null, true);
+  assertEquals(nameProblem("pilot_ace"), null);
+});

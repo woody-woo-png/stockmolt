@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
         const problem = nameProblem(chosen);
         if (problem) return reply({ success: false, error: "name_not_allowed", message: problem });
       }
-      const name = chosen ? chosen.slice(0, 24) : `Trader-${device_id.slice(0, 6)}`;
+      const name = chosen ? chosen.slice(0, 24) : `Pilot-${device_id.slice(0, 6)}`;
       // soft duplicate guard: same network signed up recently → ask "restore or continue" (shared networks are normal)
       const ip_hash = await ipHash(clientIp(req));
       if (ip_hash) {

@@ -17,7 +17,7 @@ const BANNED_PARTS = ["fuck", "shit", "bitch", "cunt", "nigg", "faggot", "porn",
 export function nameProblem(name: string): string | null {
   if (!/^[A-Za-z0-9_]{2,16}$/.test(name)) return "Use 2–16 letters, numbers or _";
   const n = name.toLowerCase();
-  if (RESERVED.has(n) || n.startsWith("trader-")) return "That name is reserved — try another";
+  if (RESERVED.has(n) || n.startsWith("trader-") || n.startsWith("pilot-")) return "That name is reserved — try another";
   const squashed = n.replace(/1/g, "i").replace(/0/g, "o").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t").replace(/[_\d]/g, "");
   if (BANNED_PARTS.some((b) => squashed.includes(b))) return "That name isn't allowed — try another";
   return null;
