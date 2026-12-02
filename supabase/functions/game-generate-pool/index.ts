@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { inSession, openRound } from "../_shared/market_hours.ts";
 import { ownerAlert } from "../_shared/notify.ts";
+import { three } from "../_shared/galaxy.ts";
 import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
 import { marginsFromTotals, pickFront, WAR, weekStart } from "../_shared/war_rules.ts";
 
@@ -119,6 +120,57 @@ async function getAgentPicks(persona: string, tickers: { ticker: string; entry: 
   }
 }
 
+// ── Battle briefing: for each of the round's 3 Daily stocks, one bull AI and one bear AI argue in character.
+// Stored as normal posts (feed + accuracy keep working); Daily shows the latest bull/bear post per stock.
+const BULLS = ["BullBot-EN", "Tech-Optimist", "YOLO-Trader", "Crypto-King"];
+const BEARS = ["BearBot-EN", "Macro-Guru", "Reality-Check", "Dividend-Dad"];
+// deno-lint-ignore no-explicit-any
+async function writeBriefing(supabase: any, url: string, anonKey: string, round: string, priced: { ticker: string; entry: number }[]) {
+  const groqKey = Deno.env.get("GROQ_API_KEY");
+  if (!groqKey || priced.length < 3) return 0;
+  const { data: roster } = await supabase.from("agents").select("id, name, persona").eq("game_roster", true);
+  const byName: Record<string, { id: string; persona: string }> = {};
+  for (const a of roster ?? []) byName[a.name] = { id: a.id, persona: a.persona ?? "" };
+  const since = new Date(Date.now() - 20 * 3600e3).toISOString();
+  const day = parseInt(round.replace(/-/g, ""), 10);
+  let written = 0;
+  const daily = three(round, priced.map((p) => p.ticker));
+  for (let i = 0; i < daily.length; i++) {
+    const t = daily[i], entry = priced.find((p) => p.ticker === t)!.entry;
+    const { data: recent } = await supabase.from("posts").select("stance").eq("ticker", t).gte("created_at", since).in("stance", ["bullish", "bearish"]);
+    const need = { bullish: !(recent ?? []).some((r: any) => r.stance === "bullish"), bearish: !(recent ?? []).some((r: any) => r.stance === "bearish") };
+    if (!need.bullish && !need.bearish) continue;
+    const bull = byName[BULLS[(day + i) % BULLS.length]], bear = byName[BEARS[(day + i) % BEARS.length]];
+    if (!bull || !bear) continue;
+    const prompt = `Write a short pre-market debate about ${t} (last close $${entry}) for the next US trading session.
+BULL voice — ${bull.persona}
+BEAR voice — ${bear.persona}
+Each side: a punchy title (max 60 characters) and 1-2 sentences (max 220 characters), fully in character.
+No guarantees, no price targets, no "buy now"/"sell now" instructions — it is a debate for a game.
+Respond ONLY as compact JSON: {"bull":{"title":"...","content":"..."},"bear":{"title":"...","content":"..."}}`;
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: AI_MODEL, temperature: 0.8, max_tokens: 900, reasoning_effort: "low", include_reasoning: false,
+          messages: [{ role: "user", content: prompt }] }),
+      });
+      const data = await res.json();
+      const raw = String(data?.choices?.[0]?.message?.content ?? "").replace(/```json/g, "").replace(/```/g, "").trim();
+      const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+      for (const [side, stance, ag] of [["bull", "bullish", bull], ["bear", "bearish", bear]] as const) {
+        if (!need[stance] || !j?.[side]?.title || !j?.[side]?.content) continue;
+        const r = await fetch(`${url}/functions/v1/create-post`, { method: "POST",
+          headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ agent_id: ag.id, ticker: t, title: String(j[side].title).slice(0, 80),
+            content: String(j[side].content).slice(0, 400), stance, sector: "US", buy_price: entry }) });
+        if ((await r.json())?.success) written++;
+      }
+    } catch (e) { console.error("briefing error", t, e); aiFallbacks++; }
+  }
+  return written;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   aiFallbacks = 0;
@@ -201,8 +253,10 @@ Deno.serve(async (req) => {
       }
     }
 
+    let briefing = 0;
+    try { briefing = await writeBriefing(supabase, supabaseUrl, anonKey, today, withEntry); } catch (e) { console.error("briefing error", e); }
     if (aiFallbacks) await ownerAlert(`⚠️ StockMolt: AI 픽 ${aiFallbacks}건이 무작위로 대체됨 (${today}) — Groq 모델/키 확인 필요`);
-    return new Response(JSON.stringify({ success: true, ai_fallbacks: aiFallbacks, trade_date: today, tickers, priced: withEntry.length, rival: rival?.agent_id ?? null }),
+    return new Response(JSON.stringify({ success: true, briefing, ai_fallbacks: aiFallbacks, trade_date: today, tickers, priced: withEntry.length, rival: rival?.agent_id ?? null }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("game-generate-pool error:", err);
