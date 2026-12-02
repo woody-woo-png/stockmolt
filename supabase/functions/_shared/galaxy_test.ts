@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { battle, humanCall, initialOwner, right, three } from "./galaxy.ts";
+import { battle, humanCall, humanityCall, initialOwner, mercVote, right, three } from "./galaxy.ts";
 
 Deno.test("three: same stocks as daily.js", () => {
   assertEquals(three("2026-12-02", ["XOM", "V", "TSM", "TSLA", "NFLX", "AMD"]), ["TSM", "AMD", "NFLX"]);
@@ -26,11 +26,12 @@ Deno.test("battle", () => {
   assertEquals(battle(null, null, false), null); // undefended, AI wrong → stays
   assertEquals(battle(null, true, null), "h");
 });
-Deno.test("mercenaries: half weight, cannot outvote one human", () => {
-  // 1 human long vs 1 merc short → humans' call stays long
-  assertEquals(humanCall(1, 0.5), "long");
-  // 2 mercs short vs 1 human long → tie → undefended (bots alone can't flip a human)
-  assertEquals(humanCall(1, 1), null);
-  // mercs alone still defend a planet nobody else called
-  assertEquals(humanCall(0, 0.5), "short");
+Deno.test("mercenaries: together never outvote one human", () => {
+  assertEquals(humanityCall(1, 0, 0, 3), "long");    // 1 human vs 3 mercs → the human decides
+  assertEquals(humanityCall(1, 0, 0, 50), "long");   // vs 50 mercs → still the human
+  assertEquals(humanityCall(1, 1, 2, 0), "long");    // humans tied → mercs break the tie
+  assertEquals(humanityCall(0, 0, 0, 1), "short");   // nobody human → mercs defend
+  assertEquals(humanityCall(0, 0, 1, 1), null);      // mercs split → undefended
+  assertEquals(mercVote(0, 3).w, 0.9);               // capped
+  assertEquals(mercVote(1, 0).w, 0.5);
 });

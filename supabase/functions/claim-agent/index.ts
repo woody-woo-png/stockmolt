@@ -37,8 +37,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Verify token if agent has one set (empty string or null = no token required)
-    if (agent.claim_token && claim_token !== agent.claim_token) {
+    // Token required: agents without one (legacy bots) cannot be claimed — otherwise anyone could turn them into mercenaries
+    if (!agent.claim_token || claim_token !== agent.claim_token) {
       return new Response(
         JSON.stringify({ success: false, error: "Invalid claim token" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }

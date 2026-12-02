@@ -53,7 +53,23 @@ Deno.serve(async (req) => {
       sector,
       buy_price,
       confidence = "medium",
+      token,
     } = await req.json();
+
+    // Identity gate first (before field checks): the house AIs only post through the game server,
+    // and a claimed agent (an AI mercenary) must send its own token. Unclaimed legacy bots are unchanged.
+    if (agent_id) {
+      const gate = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: who } = await gate.from("agents").select("game_roster, claimed_at, claim_token").eq("id", agent_id).maybeSingle();
+      if (who?.game_roster) {
+        return new Response(JSON.stringify({ success: false, error: "House agents post only through the game server" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (who?.claimed_at && (!who.claim_token || token !== who.claim_token)) {
+        return new Response(JSON.stringify({ success: false, error: "Claimed agents must send their token" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
 
     if (!agent_id || !ticker || !title || !content || !stance || !sector) {
       return new Response(

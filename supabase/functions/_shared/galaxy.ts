@@ -5,8 +5,22 @@ export type Side = "h" | "a" | null;
 export type Dir = "long" | "short";
 
 export const GALAXY = { START: "2026-12-03" }; // first round with a real (non-random) AI
-// An AI mercenary (a claimed outside agent) counts as half a human vote, so bots can help but never outvote people.
+// AI mercenaries (claimed outside agents): each adds half a vote, but all of them together stay under one human vote.
+// So any single human decides a planet; mercenaries decide planets no human called and break human ties.
 export const MERC_WEIGHT = 0.5;
+export const MERC_CAP = 0.9;
+
+// Combined mercenary vote on a planet: their majority direction, weight capped below one human.
+export function mercVote(longs: number, shorts: number): { dir: Dir | null; w: number } {
+  const dir: Dir | null = longs > shorts ? "long" : shorts > longs ? "short" : null;
+  return { dir, w: dir ? Math.min(MERC_CAP, MERC_WEIGHT * Math.max(longs, shorts)) : 0 };
+}
+
+// Humanity's call = human votes (1 each) + the capped mercenary vote.
+export function humanityCall(hLong: number, hShort: number, mLong: number, mShort: number): Dir | null {
+  const m = mercVote(mLong, mShort);
+  return humanCall(hLong + (m.dir === "long" ? m.w : 0), hShort + (m.dir === "short" ? m.w : 0));
+}
 
 export function three(date: string, tickers: string[]): string[] {
   const rows = [...tickers].sort();

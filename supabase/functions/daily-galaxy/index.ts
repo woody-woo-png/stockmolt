@@ -5,7 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { loadMap } from "../_shared/war_db.ts";
-import { battle, Dir, GALAXY, humanCall, initialOwner, MERC_WEIGHT, right, Side, three } from "../_shared/galaxy.ts";
+import { battle, Dir, GALAXY, humanityCall, initialOwner, right, Side, three } from "../_shared/galaxy.ts";
 import { marketHoursUtc, openRound } from "../_shared/market_hours.ts";
 
 const corsHeaders = {
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     for (const s of map.systems) owner[s.ticker] = initialOwner(s.home_faction as string | null);
 
     // AI mercenaries = claimed external agents (owner confirmed). Their calls join Humanity at half weight.
-    const { data: mercRows } = await sb.from("agents").select("id, name, owner_name").not("claimed_at", "is", null).eq("game_roster", false);
+    const { data: mercRows } = await sb.from("agents").select("id, name, owner_name").not("claimed_at", "is", null).not("claim_token", "is", null).eq("game_roster", false);
     const merc: Record<string, { name: string; owner: string | null }> = {};
     for (const m of mercRows ?? []) merc[m.id] = { name: m.name, owner: m.owner_name ?? null };
     const mercIds = Object.keys(merc);
@@ -37,11 +37,15 @@ Deno.serve(async (req) => {
     ]);
     const byDate: Record<string, any[]> = {};
     for (const r of pool ?? []) (byDate[r.trade_date] ??= []).push(r);
-    const votes: Record<string, { l: number; s: number }> = {};
+    const votes: Record<string, { l: number; s: number; ml: number; ms: number }> = {};
     const voters: Record<string, number> = {};
-    const vote = (k: string, dir: string, w: number) => { const v = votes[k] ??= { l: 0, s: 0 }; if (dir === "long") v.l += w; else v.s += w; voters[k] = (voters[k] ?? 0) + 1; };
-    for (const p of picks ?? []) vote(p.trade_date + "|" + p.ticker, p.direction, 1);
-    for (const p of mpicks ?? []) vote(p.trade_date + "|" + p.ticker, p.direction, MERC_WEIGHT);
+    const vote = (k: string, dir: string, merc: boolean) => {
+      const v = votes[k] ??= { l: 0, s: 0, ml: 0, ms: 0 };
+      if (merc) { if (dir === "long") v.ml++; else v.ms++; } else { if (dir === "long") v.l++; else v.s++; }
+      voters[k] = (voters[k] ?? 0) + 1;
+    };
+    for (const p of picks ?? []) vote(p.trade_date + "|" + p.ticker, p.direction, false);
+    for (const p of mpicks ?? []) vote(p.trade_date + "|" + p.ticker, p.direction, true);
     const aiDir: Record<string, Dir> = {};
     for (const a of ai ?? []) aiDir[a.trade_date + "|" + a.ticker] = a.direction;
 
@@ -56,8 +60,8 @@ Deno.serve(async (req) => {
         if (!(t in owner)) continue;
         const r = rows.find((x) => x.ticker === t)!;
         const move = (Number(r.exit_price) - Number(r.entry_price)) / Number(r.entry_price) * 100;
-        const v = votes[d + "|" + t] ?? { l: 0, s: 0 };
-        const hd = humanCall(v.l, v.s), ad = aiDir[d + "|" + t] ?? null;
+        const v = votes[d + "|" + t] ?? { l: 0, s: 0, ml: 0, ms: 0 };
+        const hd = humanityCall(v.l, v.s, v.ml, v.ms), ad = aiDir[d + "|" + t] ?? null;
         const from = owner[t], to = battle(from, right(hd, move), right(ad, move));
         owner[t] = to;
         battles.push({ ticker: t, from, to, move_pct: Math.round(move * 100) / 100, human_dir: hd, human_calls: voters[d + "|" + t] ?? 0, ai_dir: ad });

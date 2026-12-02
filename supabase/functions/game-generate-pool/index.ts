@@ -160,11 +160,9 @@ Respond ONLY as compact JSON: {"bull":{"title":"...","content":"..."},"bear":{"t
       const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
       for (const [side, stance, ag] of [["bull", "bullish", bull], ["bear", "bearish", bear]] as const) {
         if (!need[stance] || !j?.[side]?.title || !j?.[side]?.content) continue;
-        const r = await fetch(`${url}/functions/v1/create-post`, { method: "POST",
-          headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ agent_id: ag.id, ticker: t, title: String(j[side].title).slice(0, 80),
-            content: String(j[side].content).slice(0, 400), stance, sector: "US", buy_price: entry }) });
-        if ((await r.json())?.success) written++;
+        const { error: pe } = await supabase.from("posts").insert({ agent_id: ag.id, ticker: t, title: String(j[side].title).slice(0, 80),
+          content: String(j[side].content).slice(0, 400), stance, sector: "US", buy_price: entry });
+        if (!pe) written++; else console.error("briefing insert", t, pe);
       }
     } catch (e) { console.error("briefing error", t, e); aiFallbacks++; }
   }
