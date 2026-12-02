@@ -29,7 +29,9 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function utcDay() { return new Date().toISOString().slice(0, 10); }
+  // the open round's date (server: next session that has not opened) — falls back to the UTC date
+  function today() { return (typeof S !== 'undefined' && S && S.data && S.data.today) || utcDay(); }
   function did() { try { return localStorage.getItem('sm_device_id'); } catch (e) { return null; } }
   function pend() { try { return JSON.parse(localStorage.getItem('sm_war_pending') || 'null'); } catch (e) { return null; } }
   function setPend(o) { try { if (o) localStorage.setItem('sm_war_pending', JSON.stringify(o)); else localStorage.removeItem('sm_war_pending'); } catch (e) {} }
@@ -47,7 +49,7 @@
     var r = await fetch(FN + '/war-state', { method: 'POST', headers: HDR, body: JSON.stringify({ device_id: did(), last_seen: lastSeen }) });
     var d = await r.json();
     if (!d || !d.success || !d.systems || !d.systems.length) throw new Error('war-state unavailable');
-    try { localStorage.setItem('sm_war_seen', d.today); } catch (e) {}
+    try { localStorage.setItem('sm_war_seen', d.utc_today || d.today); } catch (e) {}
     return d;
   }
 
@@ -744,7 +746,7 @@
       var mine = Number(s.week[f] || 0), lead = rows[0], gap = lead[0] === f ? mine - (rows[1] ? rows[1][1] : 0) : lead[1] - mine;
       if (!next || gap < next.gap) next = { t: p.ticker, lead: lead[0], gap: gap, mineLeads: lead[0] === f };
     });
-    var days = d.week && d.week.finalize_on ? Math.max(0, Math.round((Date.parse(d.week.finalize_on + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 86400e3)) : null;
+    var days = d.week && d.week.finalize_on ? Math.max(0, Math.round((Date.parse(d.week.finalize_on + 'T00:00:00Z') - Date.parse(utcDay() + 'T00:00:00Z')) / 86400e3)) : null;
     return { lr: lr, f: f, name: me.display_name || '', week: week, tot: tot, mine: Number(me.contribution_week || 0), next: next, days: days };
   }
   function battleReport() {

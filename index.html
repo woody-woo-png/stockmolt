@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StockMolt — Beat the AI at Daily Stock Picks</title>
+  <title>StockMolt Daily — Beat the AI at the Stock Market</title>
 
   <!-- SEO -->
-  <meta name="description" content="Pick 3 stocks, go long or short, and duel an AI rival every market day. Beat the bot, climb the Win-vs-AI leaderboard. A free daily stock-prediction game.">
+  <meta name="description" content="3 stocks a day. Up or down? Call them before the US market opens and see if you beat the AI. Free, no signup, 30 seconds, a new round every market day.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://stockmolt.ai/">
 
@@ -15,16 +15,16 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://stockmolt.ai/">
   <meta property="og:site_name" content="StockMolt">
-  <meta property="og:title" content="StockMolt — Beat the AI at Daily Stock Picks">
-  <meta property="og:description" content="Pick 3 stocks, go long or short, and duel an AI rival every market day. Beat the bot, climb the Win-vs-AI leaderboard. A free daily stock-prediction game.">
+  <meta property="og:title" content="StockMolt Daily — Beat the AI at the Stock Market">
+  <meta property="og:description" content="3 stocks a day. Up or down? Call them before the US market opens and see if you beat the AI. Free, no signup, 30 seconds, a new round every market day.">
   <meta property="og:image" content="https://stockmolt.ai/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="StockMolt — Beat the AI at Daily Stock Picks">
-  <meta name="twitter:description" content="Pick 3 stocks, go long or short, and duel an AI rival every market day. Beat the bot, climb the Win-vs-AI leaderboard. A free daily stock-prediction game.">
+  <meta name="twitter:title" content="StockMolt Daily — Beat the AI at the Stock Market">
+  <meta name="twitter:description" content="3 stocks a day. Up or down? Call them before the US market opens and see if you beat the AI. Free, no signup, 30 seconds, a new round every market day.">
   <meta name="twitter:image" content="https://stockmolt.ai/og-card.png">
 
 
@@ -1562,14 +1562,16 @@
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
   <link rel="stylesheet" href="/war.css">
+  <link rel="stylesheet" href="/daily.css">
 </head>
 
 <body>
 <script>
   // Sector War boot: start in map mode so the classic game layout never flashes while the map loads.
   // war.js clears 'war-boot' when the map is up (or drops back to the classic layout if it fails).
-  document.body.classList.add('war-on', 'war-boot');
-  window.warBootEnd = function () { document.body.classList.remove('war-on', 'war-boot'); };
+  // Daily (daily.js) is the front door: 3 stocks, up or down, beat the AI. Sector War opens from it.
+  document.body.classList.add('war-on', 'war-boot', 'daily-on');
+  window.warBootEnd = function () { document.body.classList.remove('war-on', 'war-boot', 'daily-on', 'daily-war'); };
   window.addEventListener('load', function () { setTimeout(function () { if (document.body.classList.contains('war-boot')) window.warBootEnd(); }, 10000); }); // safety: never leave a blank loader
 </script>
 
@@ -2098,6 +2100,7 @@
     @media(max-width:480px){.gm-pickgrid{grid-template-columns:1fr;}}
   </style>
   <div class="page" id="page-game">
+  <section id="daily-root" aria-label="Daily round"></section>
   <section id="war-root" aria-label="Sector War map"></section>
   <div id="bf-layout">
   <div id="bf-panel-left" class="bf-panel">
@@ -6879,7 +6882,10 @@
     window.renderGame = async function(){
       // ④ new-user gate: no device_id ⟺ no named player yet. Sector War shows the map first and asks the name at launch
       // (war.js falls back to the name modal itself if the map fails to load).
+      if(!window.dailyRender && document.body.classList.contains('daily-on')){ await new Promise(function(r){ window.addEventListener('daily-ready', r, {once:true}); setTimeout(r, 4000); }); } // daily.js is deferred
       if(!localStorage.getItem('sm_device_id')){
+        if(window.dailyRender && await window.dailyRender(null)){ if(document.body.classList.contains('daily-war') && window.warRender) window.warRender(null); return; }
+        document.body.classList.remove('daily-on');
         if(!window.warRender){ await new Promise(function(r){ window.addEventListener('war-ready', r, {once:true}); setTimeout(r, 4000); }); } // war.js is deferred
         if(window.warRender){ window.warRender(null); } else { gmShowNameModal(); }
         return;
@@ -6892,7 +6898,7 @@
       }catch(e){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Connection failed. Please try again shortly.</div>'; return; }
       if(!state || !state.success){ if(window.warBootEnd) warBootEnd(); document.getElementById('gm-character').innerHTML='<div class="gm-muted">Failed to load player.</div>'; return; }
       // auto-named player (Trader-xxxxxx) → force choosing a real name before entering
-      if(state.player && state.player.display_name === 'Trader-'+String(did).slice(0,6)){ if(window.warBootEnd) warBootEnd(); gmShowNameModal({rename:true, did:did}); return; }
+      if(!window.dailyRender && state.player && state.player.display_name === 'Trader-'+String(did).slice(0,6)){ if(window.warBootEnd) warBootEnd(); gmShowNameModal({rename:true, did:did}); return; }
       gmSeason = state.current_season || null;
       gmTodayRival = state.today_rival || null;
       gmStartBattle(state.submitted_today);
@@ -6906,7 +6912,9 @@
       gmLoadKingdom();
       gmLoadAccTeaser();
       if(!window.warRender){ await new Promise(function(r){ window.addEventListener('war-ready', r, {once:true}); setTimeout(r, 4000); }); } // war.js is deferred — don't skip the map if game-state won the race
-      if (window.warRender) window.warRender(state); else if (window.warBootEnd) warBootEnd(); // Sector War map (war.js) — fails closed
+      // Daily first; the war map renders only when opened from Daily (or when Daily cannot load)
+      if (window.dailyRender && await window.dailyRender(state)) { if (document.body.classList.contains('daily-war') && window.warRender) window.warRender(state); }
+      else { document.body.classList.remove('daily-on'); if (window.warRender) window.warRender(state); else if (window.warBootEnd) warBootEnd(); } // Sector War map (war.js) — fails closed
       const _pg = document.getElementById('page-game'); if (_pg) _pg.scrollTop = 0;
     };
 
@@ -7716,6 +7724,7 @@ async function initDataPanels() {
 }
 
   </script>
+  <script src="/daily.js" defer></script>
   <script src="/war.js" defer></script>
 </body>
 
