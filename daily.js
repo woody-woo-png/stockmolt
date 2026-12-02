@@ -11,6 +11,7 @@
   var KEY = 'sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0';
   var HDR = { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY };
   var SEASON_START = '2026-12-01';
+  var AI_STATS_FROM = '2026-12-03'; // earlier AI calls were coin flips (retired model) — not counted
   // NYSE full-day closures — keep in sync with supabase/functions/_shared/market_hours.ts
   var HOL = ['2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
     '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'];
@@ -110,7 +111,7 @@
       rest('game_ticker_pool?select=trade_date,ticker,entry_price,exit_price,live_price,live_price_at&trade_date=gte.' + since + '&order=trade_date'),
       rest('game_ai_pick?select=trade_date,ticker,direction&trade_date=gte.' + since),
       rest('game_daily_rival?select=trade_date,agent_id&trade_date=gte.' + since).catch(function () { return []; }),
-      rest('game_ai_pick?select=correct&trade_date=gte.' + SEASON_START + '&correct=not.is.null').catch(function () { return null; })
+      rest('game_ai_pick?select=correct&trade_date=gte.' + AI_STATS_FROM + '&correct=not.is.null').catch(function () { return null; })
     ]);
     D.pools = {}; res[0].forEach(function (r) { (D.pools[r.trade_date] = D.pools[r.trade_date] || []).push(r); });
     D.ai = {}; res[1].forEach(function (r) { (D.ai[r.trade_date] = D.ai[r.trade_date] || {})[r.ticker] = r.direction; });
