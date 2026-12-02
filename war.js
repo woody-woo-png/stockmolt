@@ -71,6 +71,7 @@
     }
     S.busy = false;
     try { await flushPending(); } catch (e) { console.warn('[war] pending:', e && e.message); }
+    try { battleReport(); } catch (e) { console.warn('[war] report:', e && e.message); }
   };
 
   function submittedToday() { return !!(S.game && S.game.submitted_today) || S.launched === today() || (MOCK && /[?&]warsubmitted=1/.test(location.search)); }
@@ -722,6 +723,131 @@
         drawDock(false); drawMission(false);
       } catch (e) {}
     }, MOCK ? 1600 : 60000);
+  }
+
+  // ---------- battle report: once per graded day, the first visit after resolution ----------
+  function brPct(v) { return v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(Number(v)).toFixed(2) + '%'; }
+  function brDay(d) { var x = new Date(d + 'T12:00:00Z'); return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][x.getUTCDay()] + ' · ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][x.getUTCMonth()] + ' ' + x.getUTCDate(); }
+  function brData() {
+    var lr = S.game && S.game.last_result;
+    if (!lr || !lr.trade_date || !lr.picks || !lr.picks.length) return null;
+    if ((Date.now() - Date.parse(lr.trade_date + 'T00:00:00Z')) > 4 * 86400e3) return null; // stale
+    var d = S.data || {}, me = d.me || {}, f = me.faction || null, week = {}, by = {};
+    (d.systems || []).forEach(function (s) { by[s.ticker] = s; for (var k in (s.week || {})) week[k] = (week[k] || 0) + Number(s.week[k] || 0); });
+    var tot = 0; for (var k in week) tot += week[k];
+    // the most contested of my systems → one line about Friday
+    var next = null;
+    lr.picks.forEach(function (p) {
+      var s = by[p.ticker]; if (!s || !s.week || !f) return;
+      var rows = Object.keys(s.week).map(function (k) { return [k, Number(s.week[k] || 0)]; }).sort(function (a, b) { return b[1] - a[1]; });
+      if (!rows.length || !rows[0][1]) return;
+      var mine = Number(s.week[f] || 0), lead = rows[0], gap = lead[0] === f ? mine - (rows[1] ? rows[1][1] : 0) : lead[1] - mine;
+      if (!next || gap < next.gap) next = { t: p.ticker, lead: lead[0], gap: gap, mineLeads: lead[0] === f };
+    });
+    var days = d.week && d.week.finalize_on ? Math.max(0, Math.round((Date.parse(d.week.finalize_on + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 86400e3)) : null;
+    return { lr: lr, f: f, name: me.display_name || '', week: week, tot: tot, mine: Number(me.contribution_week || 0), next: next, days: days };
+  }
+  function battleReport() {
+    if (MOCK && !/[?&]warreport=1/.test(location.search)) return;
+    var R = brData(); if (!R) return;
+    var key = 'sm_br_seen', lr = R.lr;
+    try { if (localStorage.getItem(key) === lr.trade_date) return; localStorage.setItem(key, lr.trade_date); } catch (e) { return; }
+    var win = !!lr.beat_ai, f = R.f, fc = COL[f] || '#9b8cff', fname = NAME[f] || '';
+    var rival = lr.rival_name || 'the AI fleet';
+    var fl = lr.picks.map(function (p, i) {
+      var hit = p.correct === true;
+      return '<div class="fleet ' + (hit ? 'hit' : 'miss') + '" style="animation-delay:' + (1.2 + i * .45) + 's"><span class="tk">' + esc(p.ticker) + '</span>' +
+        '<span class="dir ' + p.direction + '">' + (p.direction === 'long' ? '▲ LONG' : '▼ SHORT') + '</span>' +
+        '<span class="mv ' + (Number(p.return_pct) >= 0 ? 'up' : 'dn') + '">' + brPct(p.return_pct) + '</span>' +
+        '<span class="res">' + (hit ? '✓ +' + (p.power || 0) + ' PWR' : '✗ MISS') + '</span></div>';
+    }).join('');
+    var t0 = 1.2 + lr.picks.length * .45, pw = Number(lr.power_total || 0);
+    var side;
+    if (f) {
+      var bar = '', leg = '';
+      if (R.tot > 0) {
+        ['empire', 'ai', 'cartel'].forEach(function (k) {
+          var share = Math.round((R.week[k] || 0) / R.tot * 100), mineW = k === f ? Math.min(share, Math.round(R.mine / R.tot * 100)) : 0;
+          bar += '<i style="width:0;background:' + COL[k] + '" data-w="' + (share - mineW) + '"></i>' + (mineW ? '<i class="me" style="width:0" data-w="' + mineW + '"></i>' : '');
+          leg += '<span style="--c:' + COL[k] + '">' + (k === 'ai' ? 'AI' : k === 'empire' ? 'Empire' : 'Cartel') + ' ' + share + '%</span>';
+        });
+        leg += '<span class="mine-leg">▨ your part</span>';
+      }
+      var nx = R.next ? (R.next.mineLeads ? (R.days != null ? 'Friday capture in ' + R.days + ' day' + (R.days === 1 ? '' : 's') + ' — ' : '') + fname.split(' ').pop() + ' leads ' + R.next.t + ' by ' + R.next.gap + ' power'
+        : (NAME[R.next.lead] || R.next.lead) + ' leads ' + R.next.t + ' by ' + R.next.gap + ' — win it back before Friday') : 'Every hit adds power — Friday\'s capture decides the map';
+      side = '<h4>YOUR SIDE · THIS WEEK</h4><div class="fac" style="animation-delay:' + t0 + 's"><div class="line">' + (win || !pw ? 'You added' : 'Your fleets still added') + ' <b>+' + pw + ' power</b> to <b style="color:' + fc + '">' + esc(fname) + '</b></div>' +
+        (bar ? '<div class="bar">' + bar + '</div><div class="leg">' + leg + '</div>' : '') + '<div class="next">⚔ ' + esc(nx) + '</div></div>';
+    } else {
+      side = '<div class="fac" style="animation-delay:' + t0 + 's"><div class="line">Join a side and every hit becomes <b>war power</b> on the map.</div></div>';
+    }
+    var pickNow = S.data && S.data.phase === 'pick' && !submittedToday();
+    var o = document.createElement('div'); o.className = 'br-ov';
+    o.innerHTML = '<div class="br" role="dialog" aria-label="Battle report"><span class="skip">Skip ✕</span>' +
+      '<div class="kick">BATTLE REPORT · ' + brDay(lr.trade_date) + '</div>' +
+      '<div class="verdict ' + (win ? 'win' : 'lose') + '">' + (win ? 'VICTORY' : 'AI WINS TODAY') + '</div>' +
+      '<div class="vs">You <b class="' + (Number(lr.avg_return_pct) >= 0 ? 'up' : 'dn') + '">' + brPct(lr.avg_return_pct) + '</b> &nbsp;vs&nbsp; ' + esc(rival) + ' <b class="' + (Number(lr.ai_avg_return_pct) >= 0 ? 'up' : 'dn') + '">' + brPct(lr.ai_avg_return_pct) + '</b></div>' +
+      '<h4>YOUR FLEETS</h4>' + fl + side +
+      '<div class="loot" style="animation-delay:' + (t0 + .4) + 's"><div><b>+' + Number(lr.xp_earned || 0) + '</b>XP</div><div><b>🔥 ' + Number((S.game.player || {}).streak_current || 0) + '</b>day streak</div><div><b id="br-rank">—</b>season rank</div></div>' +
+      '<div class="acts" style="animation-delay:' + (t0 + .7) + 's"><button id="br-share">' + (win ? '📤 Share result' : '⚔️ Rally a friend') + '</button><button class="pri" id="br-go">' + (pickNow ? 'Pick tonight\'s fronts →' : 'Back to the map') + '</button></div></div>';
+    document.body.appendChild(o);
+    setTimeout(function () { o.querySelectorAll('.bar i').forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; }); }, (t0 + .3) * 1000);
+    var close = function () { o.remove(); };
+    o.querySelector('.skip').onclick = close; o.querySelector('#br-go').onclick = close;
+    o.addEventListener('click', function (e) { if (e.target === o) close(); });
+    o.querySelector('#br-share').onclick = function () { brCard(R, win); };
+    track('battle_report_view', { win: win ? 1 : 0 });
+    if (!MOCK && did()) fetch(FN + '/game-leaderboard?type=xp&limit=1&device_id=' + encodeURIComponent(did()), { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+      .then(function (r) { return r.json(); }).then(function (j) { var el = $('br-rank'); if (el && j && j.me && j.me.rank) el.textContent = '#' + j.me.rank; }).catch(function () {});
+  }
+  // 1200x630 image drawn in the browser (no server cost); link carries ?ref= so recruits are credited
+  function brCard(R, win) {
+    var lr = R.lr, f = R.f, fname = NAME[f] || 'StockMolt';
+    var url = 'https://stockmolt.ai/?ref=' + encodeURIComponent(R.name) + '&utm_source=share&utm_medium=battle_card&utm_campaign=sector_war';
+    var target = (R.next && !R.next.mineLeads) ? R.next.t : ((lr.picks.filter(function (p) { return p.correct !== true; })[0] || lr.picks[0]).ticker);
+    var c = document.createElement('canvas'); c.width = 1200; c.height = 630; var x = c.getContext('2d');
+    var g = x.createRadialGradient(600, 260, 40, 600, 315, 760); g.addColorStop(0, '#1c1640'); g.addColorStop(1, '#03040b'); x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+    for (var i = 0; i < 140; i++) { x.fillStyle = 'rgba(255,255,255,' + (Math.random() * .5 + .1) + ')'; x.fillRect(Math.random() * 1200, Math.random() * 630, 1.5, 1.5); }
+    x.fillStyle = COL[f] || '#9b8cff'; x.fillRect(0, 0, 12, 630);
+    x.font = '600 22px Inter, sans-serif'; x.fillStyle = '#8c95b8'; x.fillText('STOCKMOLT  ·  SECTOR WAR  ·  ' + brDay(lr.trade_date), 64, 78);
+    x.font = '700 ' + (win ? 92 : 64) + 'px Orbitron, Inter, sans-serif'; x.fillStyle = win ? '#ffd166' : '#ff8597'; x.shadowColor = x.fillStyle; x.shadowBlur = 30;
+    x.fillText(win ? 'I BEAT THE AI' : 'HELP ME WIN ' + target + ' BACK', 60, win ? 190 : 175); x.shadowBlur = 0;
+    x.font = '600 34px Inter, sans-serif'; x.fillStyle = '#fff'; x.fillText(R.name + (f ? '  ·  ' + fname : ''), 64, 250);
+    x.font = '700 40px "JetBrains Mono", monospace';
+    x.fillStyle = Number(lr.avg_return_pct) >= 0 ? '#3ddc97' : '#ff5d73'; x.fillText('Me ' + brPct(lr.avg_return_pct), 64, 320);
+    x.fillStyle = Number(lr.ai_avg_return_pct) >= 0 ? '#3ddc97' : '#ff5d73'; x.fillText('AI ' + brPct(lr.ai_avg_return_pct), 440, 320);
+    lr.picks.slice(0, 3).forEach(function (p, i) {
+      var y = 380 + i * 62; x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(64, y, 640, 50);
+      x.font = '700 28px "JetBrains Mono", monospace'; x.fillStyle = '#fff'; x.fillText(p.ticker, 84, y + 35);
+      x.fillStyle = p.direction === 'long' ? '#3ddc97' : '#ff5d73'; x.fillText(p.direction === 'long' ? '▲' : '▼', 250, y + 35);
+      x.fillStyle = p.correct === true ? '#3ddc97' : '#ff5d73'; x.fillText(p.correct === true ? '✓ HIT' : '✗ MISS', 520, y + 35);
+    });
+    x.font = '700 30px Inter, sans-serif'; x.fillStyle = '#fff'; x.fillText(win ? 'Can you beat it?' : 'Join ' + (f ? fname.split(' ').pop() : 'the war'), 790, 470);
+    x.font = '800 44px Inter, sans-serif'; x.fillStyle = '#9b8cff'; x.fillText('stockmolt.ai', 790, 530);
+    var text = win ? 'I beat the AI on StockMolt today (' + brPct(lr.avg_return_pct) + ' vs ' + brPct(lr.ai_avg_return_pct) + '). Can you? 👉'
+      : 'The AI fleet took this round. Help ' + (f ? fname : 'me') + ' take ' + target + ' back 👉';
+    var m = document.createElement('div'); m.className = 'br-card';
+    m.innerHTML = '<div class="hint">This image is what gets shared</div>'; m.appendChild(c);
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<button class="pri" id="brc-share">Share</button><button id="brc-save">Save image</button><button id="brc-x">Close</button>';
+    m.appendChild(row); document.body.appendChild(m);
+    var save = function () { var a = document.createElement('a'); a.download = 'stockmolt-battle-' + lr.trade_date + '.png'; a.href = c.toDataURL('image/png'); a.click(); };
+    row.querySelector('#brc-x').onclick = function () { m.remove(); };
+    row.querySelector('#brc-save').onclick = function () { save(); track('share', { method: 'save', content: 'battle_card' }); };
+    row.querySelector('#brc-share').onclick = function () {
+      c.toBlob(function (blob) {
+        var file = blob && window.File ? new File([blob], 'stockmolt-battle.png', { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          track('share', { method: 'native_image', content: 'battle_card', win: win ? 1 : 0 });
+          navigator.share({ files: [file], text: text + ' ' + url }).catch(function () {});
+        } else if (navigator.share) {
+          track('share', { method: 'native', content: 'battle_card', win: win ? 1 : 0 });
+          navigator.share({ text: text, url: url }).catch(function () {});
+        } else {
+          track('share', { method: 'twitter', content: 'battle_card', win: win ? 1 : 0 });
+          save(); window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text + ' #StockMolt') + '&url=' + encodeURIComponent(url), '_blank');
+        }
+      }, 'image/png');
+    };
   }
 
   try { window.dispatchEvent(new Event('war-ready')); } catch (e) {}

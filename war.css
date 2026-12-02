@@ -198,3 +198,55 @@ body.war-boot #page-game #war-root::before{content:'Loading the war map…';disp
   border-radius:16px;border:1px solid rgba(140,160,255,.12);background:radial-gradient(ellipse at 50% 45%,rgba(124,92,255,.14),transparent 60%),#05060d;
   color:#7d86a8;font:500 12px Inter,system-ui,sans-serif;letter-spacing:3px;text-transform:uppercase;animation:wboot 1.6s ease-in-out infinite}
 @keyframes wboot{50%{color:#c4b5fd}}
+
+/* v5 — Battle Report: shown once, the first visit after a trading day is graded */
+.br-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(20,16,48,.82),rgba(2,3,10,.94));backdrop-filter:blur(6px);animation:brIn .35s ease}
+@keyframes brIn{from{opacity:0}}
+.br{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:26px 26px 22px;border-radius:20px;position:relative;
+  background:linear-gradient(180deg,rgba(18,22,44,.97),rgba(8,10,22,.98));border:1px solid rgba(140,160,255,.2);box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.02) inset;
+  font-family:Inter,system-ui,sans-serif;color:#dfe5ff}
+.br .skip{position:absolute;top:14px;right:16px;font-size:12px;color:#7d86a8;cursor:pointer;letter-spacing:.5px}
+.br .kick{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:3px;color:#7d86a8;text-align:center}
+.br .verdict{margin:6px 0 2px;text-align:center;font-family:Orbitron,sans-serif;font-weight:700;font-size:46px;letter-spacing:8px;opacity:0;animation:brSlam .7s .2s cubic-bezier(.2,1.4,.4,1) forwards}
+.br .verdict.win{color:#ffd166;text-shadow:0 0 28px rgba(255,209,102,.55)}
+.br .verdict.lose{color:#ff8597;font-size:34px;letter-spacing:5px;text-shadow:0 0 24px rgba(255,133,151,.35)}
+@keyframes brSlam{0%{opacity:0;transform:scale(1.8);letter-spacing:24px}100%{opacity:1;transform:none}}
+.br .vs{text-align:center;font-size:13.5px;color:#aab3d8;opacity:0;animation:brUp .4s .8s forwards}
+.br .vs b{color:#fff}.br .up{color:#3ddc97}.br .dn{color:#ff5d73}
+@keyframes brUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.br h4{margin:20px 0 8px;font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:2.5px;color:#7d86a8}
+.br .fleet{display:flex;align-items:center;gap:10px;padding:11px 13px;margin-bottom:7px;border-radius:12px;border:1px solid rgba(140,160,255,.12);background:rgba(255,255,255,.03);opacity:0;animation:brFleet .45s forwards}
+@keyframes brFleet{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.br .fleet .tk{font:700 15px 'JetBrains Mono',monospace;letter-spacing:1px;min-width:58px}
+.br .fleet .dir{font:600 10px 'JetBrains Mono',monospace;letter-spacing:1.5px;padding:3px 7px;border-radius:6px}
+.br .fleet .dir.long{color:#3ddc97;background:rgba(61,220,151,.1)}.br .fleet .dir.short{color:#ff5d73;background:rgba(255,93,115,.1)}
+.br .fleet .mv{font:600 13px 'JetBrains Mono',monospace;margin-left:auto}
+.br .fleet .res{width:84px;text-align:right;font:700 11.5px 'JetBrains Mono',monospace;letter-spacing:.5px}
+.br .fleet.hit{border-color:rgba(61,220,151,.45);box-shadow:0 0 18px rgba(61,220,151,.12)}.br .fleet.hit .res{color:#3ddc97}
+.br .fleet.miss{border-color:rgba(255,93,115,.3)}.br .fleet.miss .res{color:#ff5d73}
+.br .fac{padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(140,160,255,.12);opacity:0;animation:brUp .45s forwards}
+.br .fac .line{font-size:13.5px}.br .fac .line b{color:#fff}
+.br .bar{display:flex;height:9px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:#1a2036}
+.br .bar i{display:block;height:100%;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.br .bar i.me{background:repeating-linear-gradient(45deg,#fff 0 4px,rgba(255,255,255,.55) 4px 8px)!important;animation:brBlink 1s 3}
+@keyframes brBlink{50%{opacity:.4}}
+.br .leg{display:flex;gap:12px;font-size:11.5px;color:#aab3d8;flex-wrap:wrap}.br .leg span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c)}
+.br .next{margin-top:8px;font-size:12px;color:#ffd166}
+.br .loot{display:flex;gap:8px;margin-top:14px;opacity:0;animation:brUp .45s forwards}
+.br .loot div{flex:1;text-align:center;padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(140,160,255,.12);font-size:11px;color:#7d86a8}
+.br .loot b{display:block;font:700 18px 'JetBrains Mono',monospace;color:#fff;margin-bottom:2px}
+.br .acts{display:flex;gap:10px;margin-top:18px;opacity:0;animation:brUp .45s forwards}
+.br .acts button{flex:1;padding:13px 10px;border-radius:12px;font:700 13px Inter,sans-serif;letter-spacing:.5px;cursor:pointer;border:1px solid rgba(140,160,255,.25);background:rgba(255,255,255,.05);color:#dfe5ff}
+.br .acts button.pri{background:linear-gradient(90deg,#5b7cff,#8a5cff);border:0;color:#fff;box-shadow:0 8px 26px rgba(110,90,255,.35)}
+/* share card preview */
+.br-card{position:fixed;inset:0;z-index:9100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(2,3,10,.92)}
+.br-card canvas{width:min(720px,100%);height:auto;border-radius:14px;box-shadow:0 20px 70px rgba(0,0,0,.7)}
+.br-card .row{display:flex;gap:10px}
+.br-card button{padding:11px 18px;border-radius:10px;font:700 13px Inter,sans-serif;cursor:pointer;border:1px solid rgba(140,160,255,.25);background:rgba(255,255,255,.06);color:#fff}
+.br-card .hint{color:#aab3d8;font:13px Inter,sans-serif}
+.br-card button.pri{background:linear-gradient(90deg,#5b7cff,#8a5cff);border:0}
+@media (max-width:720px){.br{padding:22px 16px 16px}.br .verdict{font-size:34px;letter-spacing:5px}.br .verdict.lose{font-size:24px;letter-spacing:3px}.br .fleet .res{width:70px}}
+.br-fast,.br-fast *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+.br .leg span.mine-leg:before{display:none}@media (max-width:720px){.br .kick{padding-right:46px;text-align:left}}
+.br .fleet .res{white-space:nowrap}@media (max-width:720px){.br .fleet{gap:7px;padding:10px}.br .fleet .res{width:auto;min-width:58px;font-size:10.5px}.br .fleet .mv{font-size:12px}}
