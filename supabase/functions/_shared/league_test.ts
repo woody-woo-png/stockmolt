@@ -13,9 +13,9 @@ const yahoo = {
   }] },
 };
 
-Deno.test("constants: 20 unique tickers, 6 models, 2 baselines", () => {
+Deno.test("constants: 20 unique tickers, 5 models, 2 baselines", () => {
   assertEquals(new Set(LEAGUE_TICKERS).size, 20);
-  assertEquals(LEAGUE_MODELS.length, 6);
+  assertEquals(LEAGUE_MODELS.length, 5);
   assertEquals(BASELINES.length, 2);
 });
 

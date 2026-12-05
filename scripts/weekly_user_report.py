@@ -31,6 +31,26 @@ def sb_get(base, key, path):
         off += 1000
 
 
+LEAGUE_PER_DAY = 7  # 5 models + 2 baselines (supabase/functions/_shared/league.ts)
+LEAGUE_START = "2026-12-07"  # first league trading day; earlier days are not "missed"
+
+
+def league_summary(base, key, w0, today, ok):
+    """AI Stock League health: did every trading day get a full round? Trading days = game rounds (game_ticker_pool)."""
+    try:
+        runs = sb_get(base, key, f"league_run?select=trade_date,status&trade_date=gte.{w0}&trade_date=lte.{today}")
+        pool = sb_get(base, key, f"game_ticker_pool?select=trade_date&trade_date=gte.{w0}&trade_date=lte.{today}")
+    except Exception:
+        return "⚠️ AI 리그: 조회 실패 (테이블 미생성?)"
+    days = sorted({r["trade_date"] for r in pool if r["trade_date"] >= LEAGUE_START})
+    ran = {r["trade_date"] for r in runs}
+    good = sum(1 for r in runs if r["status"] == "ok")
+    missed = [d for d in days if d not in ran]
+    want = len(days) * LEAGUE_PER_DAY
+    line = f"{ok(not missed and good >= want)} AI 리그: 실행 {len(ran)}/{len(days)}거래일 · 정상 응답 {good}/{want}"
+    return line + (f" ← 누락일 {', '.join(missed)}" if missed else "")
+
+
 def build():
     env = dotenv_values(SM_ENV)
     base, key = env["SUPABASE_URL"], env["SUPABASE_SERVICE_KEY"]
@@ -54,6 +74,7 @@ def build():
     posts_24h = sum(1 for p in posts if p["created_at"][:10] >= w2)
 
     ok = lambda good: "✅" if good else "⚠️"
+    league_line = league_summary(base, key, w0, now.date().isoformat(), ok)
     lines = [
         f"📊 StockMolt 주간 유저 리포트 ({w0} ~ {now.date().isoformat()})",
         "",
@@ -67,6 +88,7 @@ def build():
         f"👥 전체 계정: {len(players)}개",
         "",
         f"{ok(posts_24h > 0)} AI 토론 글: 최근 24시간 {posts_24h}개 · 7일 {len(posts)}개" + ("" if posts_24h else " ← 봇 멈춤 확인 필요"),
+        league_line,
     ]
     return "\n".join(lines)
 

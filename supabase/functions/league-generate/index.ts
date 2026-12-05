@@ -51,7 +51,10 @@ Deno.serve(async (req) => {
       if (error) throw error;
     }
 
-    const bad = results.filter((r) => r.status !== "ok");
+    // "failed" (call error, e.g. a free-tier 429) is retried at 12:40 UTC → alert only if the retry run fails too.
+    // Bad answers (parse_error / partial) are final for the day → alert at once.
+    const retryRun = new Date().getUTCHours() >= 12;
+    const bad = results.filter((r) => r.status === "parse_error" || r.status === "partial" || (r.status === "failed" && retryRun));
     if (bad.length || inputs.missing.length) {
       await ownerAlert(`⚠️ StockMolt League ${date}: ` +
         [bad.map((b) => `${b.model_id} ${b.status}${b.error_text ? ` (${b.error_text.slice(0, 40)})` : ""}`).join(", "),

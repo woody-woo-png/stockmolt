@@ -21,7 +21,7 @@ export const LEAGUE_MODELS: LeagueModel[] = [
   { id: "qwen/qwen3.8-27b", provider: "groq" },
   { id: "nvidia/nemotron-3-ultra-550b-a55b:free", provider: "openrouter" },
   { id: "baidu/ernie-5.5-flash-preview:free", provider: "openrouter" },
-  { id: "google/gemma-4-31b-it:free", provider: "openrouter" },
+  // google/gemma-4-31b-it:free left out: HTTP 429 on every trial (4/4, 2026-12-05).
 ];
 
 export const BASELINES = ["baseline/coin-flip", "baseline/always-up"] as const;
