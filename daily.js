@@ -334,13 +334,16 @@
     var P = phase(), h = '';
     if (P.last && mine(P.last) && P.last >= addDay(utcDay(), -5)) h += vResult(P.last);
     if (P.live && mine(P.live)) h += vLive(P.live);
-    if (P.round) h += vRound(P.round);
-    else h += '<section class="dl-card dl-play"><div class="dl-kick">NEXT ROUND</div><h2>Setting up the next round…</h2><p class="dl-sub">The next 3 stocks appear right after the market close is tallied. Try the practice round below meanwhile.</p></section>';
+    // phones: an unplayed round goes above the galaxy so UP/DOWN shows on the first screen
+    var mob = window.matchMedia && window.matchMedia('(max-width: 600px)').matches, top = '';
+    if (P.round) { if (mob && !mine(P.round)) top = vRound(P.round); else h += vRound(P.round); }
+    else h +='<section class="dl-card dl-play"><div class="dl-kick">NEXT ROUND</div><h2>Setting up the next round…</h2><p class="dl-sub">The next 3 stocks appear right after the market close is tallied. Try the practice round below meanwhile.</p></section>';
     if (P.last) h += vWarm(P.last);
     h += vFoot();
     if (!$('dl-body')) root.innerHTML = '<div class="dl-wrap"><header class="dl-head"><div class="dl-logo">STOCKMOLT <span>DAILY</span></div><h1>Humanity vs AI.</h1>' +
-      '<p>3 stocks a day · 30 seconds · free</p></header><div id="dl-guide"></div><div id="dl-gx"></div><div id="dl-body"></div></div>';
+      '<p>3 stocks a day · 30 seconds · free</p></header><div id="dl-guide"></div><div id="dl-top"></div><div id="dl-gx"></div><div id="dl-body"></div></div>';
     $('dl-guide').innerHTML = vGuide();
+    $('dl-top').innerHTML = top;
     drawGx(P);
     $('dl-body').innerHTML = vCmd() + h;
     levelUpCheck();
