@@ -15,7 +15,8 @@ export async function callModel(m: LeagueModel, prompt: string): Promise<string>
   const key = Deno.env.get(keyName);
   if (!key) throw new Error(`missing ${keyName}`);
   const body: Record<string, unknown> = {
-    model: m.id, temperature: 0, max_tokens: 1500, messages: [{ role: "user", content: prompt }],
+    // OpenRouter free models here think before answering; 1500 tokens ran out mid-thought (finish=length, empty reply).
+    model: m.id, temperature: 0, max_tokens: m.provider === "groq" ? 1500 : 8000, messages: [{ role: "user", content: prompt }],
   };
   if (m.id.startsWith("openai/gpt-oss")) { body.reasoning_effort = "low"; body.include_reasoning = false; }
   if (m.id.startsWith("qwen/")) body.reasoning_effort = "none";
@@ -24,12 +25,15 @@ export async function callModel(m: LeagueModel, prompt: string): Promise<string>
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "StockMolt AI League" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(50000), // worst case 50+10+50 s stays under the ~150 s edge limit
     });
-    if (res.status === 429 && attempt === 0) { await res.body?.cancel(); await sleep(20000); continue; }
+    if (res.status === 429 && attempt === 0) { await res.body?.cancel(); await sleep(10000); continue; }
     if (!res.ok) { await res.body?.cancel(); throw new Error(`HTTP ${res.status}`); }
     const data = await res.json();
-    return String(data?.choices?.[0]?.message?.content ?? "");
+    const choice = data?.choices?.[0];
+    const content = String(choice?.message?.content ?? "");
+    if (!content.trim() && choice?.finish_reason === "length") throw new Error("truncated (max_tokens)");
+    return content;
   }
   throw new Error("HTTP 429");
 }
