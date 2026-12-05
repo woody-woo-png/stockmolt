@@ -3850,8 +3850,10 @@
       if (!forceRefresh && accuracySummaryPromise) return accuracySummaryPromise;
 
       accuracySummaryPromise = (async () => {
-        // Source: the AI fleet's daily game calls (game_ai_pick), graded server-side at each close — last 30 days.
-        const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        // Source: the AI fleet's daily game calls (game_ai_pick), graded server-side at each close — last 30 days,
+        // never before 2026-12-03 (earlier calls were coin flips from a retired model; same cutoff as daily.js AI_STATS_FROM).
+        const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const since = since30 > '2026-12-03' ? since30 : '2026-12-03';
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/game_ai_pick?select=ticker,direction,correct,return_pct&correct=not.is.null&trade_date=gte.${since}&limit=5000`,
           { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` } }
