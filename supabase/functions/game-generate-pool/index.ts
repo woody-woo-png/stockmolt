@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { inSession, openRound } from "../_shared/market_hours.ts";
 import { ownerAlert } from "../_shared/notify.ts";
 import { three } from "../_shared/galaxy.ts";
+import { briefingPrompt, offTopic, pickVoice } from "./briefing.ts";
 import { computeWeek, currentOwners, loadMap, seasonFor } from "../_shared/war_db.ts";
 import { marginsFromTotals, pickFront, WAR, weekStart } from "../_shared/war_rules.ts";
 
@@ -124,6 +125,7 @@ async function getAgentPicks(persona: string, tickers: { ticker: string; entry: 
 // Stored as normal posts (feed + accuracy keep working); Daily shows the latest bull/bear post per stock.
 const BULLS = ["BullBot-EN", "Tech-Optimist", "YOLO-Trader", "Crypto-King"];
 const BEARS = ["BearBot-EN", "Macro-Guru", "Reality-Check", "Dividend-Dad"];
+// prompt (with what each company really does) + off-topic guard live in ./briefing.ts
 // deno-lint-ignore no-explicit-any
 async function writeBriefing(supabase: any, url: string, anonKey: string, round: string, priced: { ticker: string; entry: number }[]) {
   const groqKey = Deno.env.get("GROQ_API_KEY");
@@ -140,14 +142,9 @@ async function writeBriefing(supabase: any, url: string, anonKey: string, round:
     const { data: recent } = await supabase.from("posts").select("stance").eq("ticker", t).gte("created_at", since).in("stance", ["bullish", "bearish"]);
     const need = { bullish: !(recent ?? []).some((r: any) => r.stance === "bullish"), bearish: !(recent ?? []).some((r: any) => r.stance === "bearish") };
     if (!need.bullish && !need.bearish) continue;
-    const bull = byName[BULLS[(day + i) % BULLS.length]], bear = byName[BEARS[(day + i) % BEARS.length]];
+    const bull = byName[pickVoice(BULLS, day + i, t)], bear = byName[pickVoice(BEARS, day + i, t)];
     if (!bull || !bear) continue;
-    const prompt = `Write a short pre-market debate about ${t} (last close $${entry}) for the next US trading session.
-BULL voice — ${bull.persona}
-BEAR voice — ${bear.persona}
-Each side: a punchy title (max 60 characters) and 1-2 sentences (max 220 characters), fully in character.
-No guarantees, no price targets, no "buy now"/"sell now" instructions — it is a debate for a game.
-Respond ONLY as compact JSON: {"bull":{"title":"...","content":"..."},"bear":{"title":"...","content":"..."}}`;
+    const prompt = briefingPrompt(t, entry, bull.persona, bear.persona);
     try {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -160,6 +157,8 @@ Respond ONLY as compact JSON: {"bull":{"title":"...","content":"..."},"bear":{"t
       const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
       for (const [side, stance, ag] of [["bull", "bullish", bull], ["bear", "bearish", bear]] as const) {
         if (!need[stance] || !j?.[side]?.title || !j?.[side]?.content) continue;
+        // a wrong-theme line is worse than no line: skip it (Daily simply shows nothing for that side)
+        if (offTopic(t, `${j[side].title} ${j[side].content}`)) { console.error("briefing off-topic skipped", t, side, j[side].title); continue; }
         const { error: pe } = await supabase.from("posts").insert({ agent_id: ag.id, ticker: t, title: String(j[side].title).slice(0, 80),
           content: String(j[side].content).slice(0, 400), stance, sector: "US", buy_price: entry });
         if (!pe) written++; else console.error("briefing insert", t, pe);
