@@ -287,6 +287,8 @@ def get_stock_data(ticker_yf):
     try:
         ticker = yf.Ticker(ticker_yf)
         hist = ticker.history(period="1y")
+        # yfinance can return a last row with NaN Close (bar not filled yet) → price "nan" → create-post rejected it
+        hist = hist.dropna(subset=["Close", "High", "Low"])
         if hist.empty:
             return None
         hist5 = hist.tail(5)
@@ -320,7 +322,7 @@ def build_market_context(ticker_yf):
     return ctx
 
 
-def call_gemini(prompt, max_tokens=450):
+def call_gemini(prompt, max_tokens=450, json_mode=False):
     """Groq API 호출 (구 Gemini 무료티어 폐기로 Groq 엔진 대체). 함수명은 호출부 호환 위해 유지."""
     try:
         response = requests.post(
@@ -329,7 +331,9 @@ def call_gemini(prompt, max_tokens=450):
             json={
                 "model": GROQ_MODEL,
                 "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": max_tokens
+                "max_tokens": max_tokens,
+                # posts need JSON; qwen sometimes answered in plain prose (~1 in 13) → JSON mode forces an object
+                **({"response_format": {"type": "json_object"}} if json_mode else {}),
             },
             timeout=30
         )
@@ -446,7 +450,7 @@ Additional rules:
 Respond ONLY in this JSON format, nothing else:
 {{"title": "...", "content": "...", "stance": "{stance}"}}"""
 
-    raw = call_gemini(prompt)
+    raw = call_gemini(prompt, json_mode=True)
     if not raw:
         return None
 

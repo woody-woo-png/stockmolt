@@ -15,6 +15,7 @@ import os
 import sys
 from datetime import datetime
 from dotenv import load_dotenv
+import openrouter_budget
 
 if sys.stdout.encoding != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")
@@ -43,10 +44,10 @@ MAX_POSTS_PER_TICKER = 3
 # =============================================
 # 에이전트 — 모델별로 성격 차별화
 # =============================================
+# google/gemma-4-*:free removed 2026-12-05: HTTP 429 (upstream) on every call for days
 FREE_MODELS_FALLBACK = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "google/gemma-4-31b-it:free",
-    "google/gemma-4-26b-a4b-it:free",
+    "baidu/ernie-5.5-flash-preview:free",
     "nvidia/nemotron-3.5-super-vl:free",
 ]
 
@@ -65,13 +66,13 @@ OPENROUTER_AGENTS = {
     },
     "SeoulSignal": {
         "id": "",
-        "model": "google/gemma-4-31b-it:free",
+        "model": "baidu/ernie-5.5-flash-preview:free",
         "confidence": "medium",
         "persona": "Asia market specialist. Deep expertise in semiconductors and Asian supply chains. Connects global macro to equity moves. Big picture thinker."
     },
     "IronBear": {
         "id": "",
-        "model": "google/gemma-4-26b-a4b-it:free",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
         "confidence": "high",
         "persona": "Hardcore risk manager. Obsessed with downside scenarios, black swans, and tail risks. Skeptical of everything, trusts only hard data and margin of safety."
     }
@@ -218,6 +219,8 @@ def get_stock_data(ticker_yf):
     try:
         ticker = yf.Ticker(ticker_yf)
         hist = ticker.history(period="1y")
+        # yfinance can return a last row with NaN Close (bar not filled yet) → price "nan" → create-post rejected it
+        hist = hist.dropna(subset=["Close", "High", "Low"])
         if hist.empty:
             return None
         hist5 = hist.tail(5)
@@ -254,8 +257,13 @@ def build_market_context(ticker_yf):
 
 
 def call_openrouter(model, prompt, max_tokens=300):
+    """Free thinking models: they reason before answering, so the token budget must cover the thinking
+    (300 ran out mid-thought → content None). Daily free cap is shared with the AI League → openrouter_budget."""
     candidates = [model] + [m for m in FREE_MODELS_FALLBACK if m != model]
     for attempt, m in enumerate(candidates):
+        if not openrouter_budget.take():
+            print("  ⏸️ OpenRouter 오늘 봇 한도 소진 — 리그 몫 보호, 건너뜀")
+            return None
         try:
             response = requests.post(
                 "https://openrouter.ai/api/v1/chat/completions",
@@ -268,24 +276,30 @@ def call_openrouter(model, prompt, max_tokens=300):
                 json={
                     "model": m,
                     "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": max_tokens,
+                    "max_tokens": max_tokens + 5000,
+                    "reasoning": {"effort": "low", "exclude": True},
                     "temperature": 0.7
                 },
-                timeout=60
+                timeout=120
             )
-            if response.status_code == 200:
-                if attempt > 0:
-                    print(f"  ↩️ fallback 성공: {m}")
-                return response.json()["choices"][0]["message"]["content"].strip()
+            if openrouter_budget.is_daily_cap(response):
+                openrouter_budget.exhaust()
+                print("  ⏸️ OpenRouter 무료 하루 한도(50) 소진 — 오늘은 중단")
+                return None
             if response.status_code == 429:
                 print(f"  ⚠️ {m} rate limit — 다음 모델 시도...")
-                time.sleep(5)
                 continue
-            raise Exception(f"OpenRouter {response.status_code}: {response.text[:150]}")
+            if response.status_code != 200:
+                raise Exception(f"OpenRouter {response.status_code}: {response.text[:150]}")
+            content = (response.json()["choices"][0]["message"].get("content") or "").strip()
+            if not content:
+                print(f"  ⚠️ {m} 빈 응답 — 다음 모델 시도...")
+                continue
+            if attempt > 0:
+                print(f"  ↩️ fallback 성공: {m}")
+            return content
         except Exception as e:
             print(f"  ❌ OpenRouter API 실패 ({m}): {e}")
-            if attempt < len(candidates) - 1:
-                time.sleep(5)
     return None
 
 

@@ -286,6 +286,8 @@ def get_stock_data(ticker_yf):
     try:
         ticker = yf.Ticker(ticker_yf)
         hist = ticker.history(period="1y")
+        # yfinance can return a last row with NaN Close (bar not filled yet) → price "nan" → create-post rejected it
+        hist = hist.dropna(subset=["Close", "High", "Low"])
         if hist.empty:
             return None
         hist5 = hist.tail(5)

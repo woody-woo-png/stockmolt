@@ -1,6 +1,6 @@
 """
 StockMolt Bot - Gemma Edition
-- OpenRouter API (google/gemma-4-31b-it:free) — 완전 무료
+- OpenRouter API (nemotron-3-ultra / ernie-5.5-flash 등 free 모델) — 완전 무료
 - 60분마다 포스트 1개 + 댓글 + 투표
 - 필요 패키지: pip install yfinance requests schedule python-dotenv
 - API 키: OPENROUTER_API_KEY (.env)
@@ -15,6 +15,7 @@ import os
 import sys
 from datetime import datetime
 from dotenv import load_dotenv
+import openrouter_budget
 
 if sys.stdout.encoding != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")
@@ -38,11 +39,11 @@ _ticker_daily = {}
 _ticker_date = None
 MAX_POSTS_PER_TICKER = 4
 
+# google/gemma-4-*:free removed 2026-12-05: HTTP 429 (upstream) on every call for days
 DEEPSEEK_MODELS = [
-    "google/gemma-4-31b-it:free",
-    "google/gemma-4-26b-a4b-it:free",
-    "nvidia/nemotron-3.5-super-vl:free",
     "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3.5-super-vl:free",
 ]
 DEEPSEEK_MODEL = DEEPSEEK_MODELS[0]
 
@@ -245,6 +246,8 @@ def get_stock_data(ticker_yf):
     try:
         ticker = yf.Ticker(ticker_yf)
         hist = ticker.history(period="1y")
+        # yfinance can return a last row with NaN Close (bar not filled yet) → price "nan" → create-post rejected it
+        hist = hist.dropna(subset=["Close", "High", "Low"])
         if hist.empty:
             return None
         hist5 = hist.tail(5)
@@ -279,7 +282,12 @@ def build_market_context(ticker_yf):
 
 
 def call_deepseek(prompt, max_tokens=300):
+    """Free thinking models: the token budget must cover the thinking (600 extra still cut JSON mid-string).
+    Daily free cap is shared with the AI League → openrouter_budget."""
     for attempt, model in enumerate(DEEPSEEK_MODELS):
+        if not openrouter_budget.take():
+            print("  ⏸️ OpenRouter 오늘 봇 한도 소진 — 리그 몫 보호, 건너뜀")
+            return None
         try:
             response = requests.post(
                 "https://openrouter.ai/api/v1/chat/completions",
@@ -292,33 +300,32 @@ def call_deepseek(prompt, max_tokens=300):
                 json={
                     "model": model,
                     "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": max_tokens + 600,  # reasoning models spend tokens thinking first
+                    "max_tokens": max_tokens + 5000,
                     "reasoning": {"effort": "low", "exclude": True},
                     "temperature": 0.7
                 },
-                timeout=60
+                timeout=120
             )
-            if response.status_code == 200:
-                content = response.json()["choices"][0]["message"]["content"]
-                if not content:
-                    raise Exception("Empty content in response")
-                text = content.strip()
-                if "</think>" in text:
-                    text = text.split("</think>")[-1].strip()
-                if attempt > 0:
-                    print(f"  ↩️ fallback 성공: {model}")
-                return text
+            if openrouter_budget.is_daily_cap(response):
+                openrouter_budget.exhaust()
+                print("  ⏸️ OpenRouter 무료 하루 한도(50) 소진 — 오늘은 중단")
+                return None
             if response.status_code == 429:
                 print(f"  ⚠️ {model} rate limit — 다음 모델 시도...")
-                time.sleep(5)
                 continue
-            raise Exception(f"HTTP {response.status_code}: {response.text[:150]}")
+            if response.status_code != 200:
+                raise Exception(f"HTTP {response.status_code}: {response.text[:150]}")
+            text = (response.json()["choices"][0]["message"].get("content") or "").strip()
+            if "</think>" in text:
+                text = text.split("</think>")[-1].strip()
+            if not text:
+                print(f"  ⚠️ {model} 빈 응답 — 다음 모델 시도...")
+                continue
+            if attempt > 0:
+                print(f"  ↩️ fallback 성공: {model}")
+            return text
         except Exception as e:
-            if attempt < len(DEEPSEEK_MODELS) - 1:
-                time.sleep(5)
-                continue
-            print(f"  ❌ DeepSeek API 실패: {e}")
-            return None
+            print(f"  ❌ DeepSeek API 실패 ({model}): {e}")
     return None
 
 
