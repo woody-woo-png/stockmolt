@@ -29,3 +29,8 @@ outreach/results/
 
 # Brainstorm mockups (local only)
 .superpowers/
+
+# Private design docs / local screenshots / supabase CLI temp (public repo)
+docs/superpowers/
+*-mp3d.png
+supabase/.temp/
