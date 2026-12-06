@@ -26,3 +26,6 @@ logs/
 
 # Outreach results (may contain personal data)
 outreach/results/
+
+# supabase CLI temp
+supabase/.temp/
