@@ -44,10 +44,10 @@ MAX_POSTS_PER_TICKER = 3
 # =============================================
 # 에이전트 — 모델별로 성격 차별화
 # =============================================
-# google/gemma-4-*:free removed 2026-12-05: HTTP 429 (upstream) on every call for days
+# google/gemma-4-31b-it:free removed 2026-12-05 (HTTP 429 for days); ernie free tier ended 2026-12-08 (404) → gemma-4-26b
 FREE_MODELS_FALLBACK = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "baidu/ernie-5.5-flash-preview:free",
+    "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-3.5-super-vl:free",
 ]
 
@@ -66,7 +66,7 @@ OPENROUTER_AGENTS = {
     },
     "SeoulSignal": {
         "id": "",
-        "model": "baidu/ernie-5.5-flash-preview:free",
+        "model": "google/gemma-4-26b-a4b-it:free",
         "confidence": "medium",
         "persona": "Asia market specialist. Deep expertise in semiconductors and Asian supply chains. Connects global macro to equity moves. Big picture thinker."
     },

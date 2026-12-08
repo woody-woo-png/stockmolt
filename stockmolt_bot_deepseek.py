@@ -1,6 +1,6 @@
 """
 StockMolt Bot - Gemma Edition
-- OpenRouter API (nemotron-3-ultra / ernie-5.5-flash 등 free 모델) — 완전 무료
+- OpenRouter API (nemotron-3-ultra / gemma-4-26b 등 free 모델) — 완전 무료
 - 60분마다 포스트 1개 + 댓글 + 투표
 - 필요 패키지: pip install yfinance requests schedule python-dotenv
 - API 키: OPENROUTER_API_KEY (.env)
@@ -39,10 +39,10 @@ _ticker_daily = {}
 _ticker_date = None
 MAX_POSTS_PER_TICKER = 4
 
-# google/gemma-4-*:free removed 2026-12-05: HTTP 429 (upstream) on every call for days
+# google/gemma-4-31b-it:free removed 2026-12-05 (HTTP 429 for days); ernie free tier ended 2026-12-08 (404) → gemma-4-26b
 DEEPSEEK_MODELS = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "baidu/ernie-5.5-flash-preview:free",
+    "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-3.5-super-vl:free",
 ]
 DEEPSEEK_MODEL = DEEPSEEK_MODELS[0]
