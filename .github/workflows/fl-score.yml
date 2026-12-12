@@ -1,0 +1,26 @@
+name: Fund league daily scoring
+
+on:
+  schedule:
+    - cron: "30 23 * * 1-5"   # 미국 장 마감 뒤 (한국 화~토 08:30)
+  workflow_dispatch: {}
+
+concurrency:
+  group: fl-score
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet yfinance requests pytest
+      - run: python -m pytest scripts/test_fl_core.py -q
+      - run: python scripts/fl_score.py
+        env:
+          SUPABASE_URL: https://oyatbvqpilvbhqpiafwp.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
