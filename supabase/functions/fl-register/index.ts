@@ -27,9 +27,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const { data: dup } = await db.from("fl_funds").select("id").ilike("name", name.value!).maybeSingle();
-  if (dup) return json({ ok: false, error: "이미 있는 이름이에요. 다른 이름을 골라 주세요" }, 409);
-
+  // 이름 중복(대소문자 무시)은 DB 고유 색인 fl_funds_name_lower 가 막는다 → 아래 23505 처리
   const key = newKey();
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = newFundId();

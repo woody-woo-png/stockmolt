@@ -34,21 +34,14 @@ window.SM = (() => {
   /** 외부 참가 펀드 → 순위표 항목 */
   async function externalFunds() {
     try {
-      const [funds, daily, reps] = await Promise.all([
-        get("fl_funds_public?select=id,name,strategy,badge,created_at&order=created_at.asc"),
-        get("fl_daily?select=fund_id,d,nav,bench_nav,gap_pp,ret_pct&order=d.asc&limit=100000"),
-        get("fl_reports?select=fund_id,received_at&order=received_at.desc&limit=100000"),
-      ]);
-      const byFund = {}, lastRep = {};
-      daily.forEach(r => (byFund[r.fund_id] ||= []).push(r));
-      reps.forEach(r => { lastRep[r.fund_id] ||= r.received_at; });
-      return funds.map(f => {
-        const rows = byFund[f.id] || [], last = rows[rows.length - 1], { w, l } = duel(rows);
-        const stale = lastRep[f.id] ? (Date.now() - Date.parse(lastRep[f.id])) / 864e5 > STALE_DAYS : true;
+      // fl_board = 펀드당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
+      const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,ret_pct,gap_pp,last_report&order=created_at.asc");
+      return board.map(f => {
+        const stale = f.last_report ? (Date.now() - Date.parse(f.last_report)) / 864e5 > STALE_DAYS : true;
         return { id: f.id, name: f.name, av: [...f.name][0].toUpperCase(), c: hue(f.id), strat: f.strategy, type: f.badge,
-          ret: last ? +last.ret_pct : 0, gap: last ? +last.gap_pp : null, w, l, days: rows.length,
-          since: (rows[0]?.d || f.created_at.slice(0, 10)), href: `fund?id=${f.id}`, stale: rows.length > 0 && stale,
-          noReport: !lastRep[f.id] };
+          ret: f.ret_pct === null ? 0 : +f.ret_pct, gap: f.gap_pp === null ? null : +f.gap_pp, w: f.wins, l: f.losses, days: f.days,
+          since: (f.first_d || f.created_at.slice(0, 10)), href: `fund?id=${f.id}`, stale: f.days > 0 && stale,
+          noReport: !f.last_report };
       });
     } catch (e) {
       console.warn("외부 펀드 읽기 실패", e);

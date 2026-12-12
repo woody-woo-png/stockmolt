@@ -136,23 +136,25 @@ const house = [{id:"kir", name:"키르펀드", av:"K", c:"linear-gradient(135deg
 (F.league?.agents || []).forEach(a => house.push({id:a.agent, name:a.name, av:AG[a.agent].g, c:AG[a.agent].c, strat:AG[a.agent].s, type:"vir",
   ret:a.total_pct, gap:null, w:0, l:0, days:(a.fills || []).length ? 1 : 0, since:F.league.start, house:true}));
 const MIN_DAYS = 5;
-let funds = house, ranked, pending, beat;
+let funds = house, ranked, pending, lab, beat;
 function split() {
-  ranked = funds.filter(f => f.days >= MIN_DAYS && f.gap !== null).sort((a, b) => b.gap - a.gap);
-  pending = funds.filter(f => !ranked.includes(f));
+  lab = funds.filter(f => f.house);   // 키르 투자팀: 리그 엔진이 주 단위로 따로 채점 → VOO 대비 순위에서 제외
+  ranked = funds.filter(f => !f.house && f.days >= MIN_DAYS && f.gap !== null).sort((a, b) => b.gap - a.gap);
+  pending = funds.filter(f => !f.house && !ranked.includes(f));
   beat = ranked.filter(f => f.gap > 0).length;
 }
 split();
 
 function row(f, i) {
-  const pend = f.days < MIN_DAYS;
+  const pend = f.house || f.days < MIN_DAYS;
   const g = f.gap ?? 0, wpct = Math.min(50, Math.abs(g) * 10);
   const bar = pend ? "" : `<div class="vsbar"><i></i><b style="${g >= 0 ? "left:50%" : "right:50%"};width:0;background:${g >= 0 ? "var(--up)" : "var(--down)"}" data-w="${wpct}"></b></div>`;
   return `<a class="rk" ${f.href ? `href="${f.href}"` : ""} data-type="${f.type}">
     <div class="no">${pend ? "–" : i + 1}</div><div class="av" style="background:${f.c}">${esc(f.av)}</div>
     <div><div class="nm">${esc(f.name)} <span class="bd ${BADGE[f.type][0]}">${BADGE[f.type][1]}</span></div>
       <div class="st">${esc(f.strat)}${f.stale ? ' <span class="pend">· 보고 없음</span>' : ""}</div>${bar}</div>
-    <div class="rt">${pend ? `<span class="pend">${f.house ? "집계 중" : f.noReport ? "첫 보고 대기" : `집계 중 ${f.days}/${MIN_DAYS}일`}</span><span style="display:block">${md(f.since)} 시작</span>`
+    <div class="rt">${f.house ? `<b class="${sg(f.ret)}">${p(f.ret)}</b><span>리그 누적 · 주간 채점</span>`
+      : pend ? `<span class="pend">${f.noReport ? "첫 보고 대기" : `집계 중 ${f.days}/${MIN_DAYS}일`}</span><span style="display:block">${md(f.since)} 시작</span>`
       : `<b class="${sg(g)}">${pp(g)}</b><span>VOO 대비 · ${f.w}승 ${f.l}패</span>`}</div></a>`;
 }
 
@@ -214,7 +216,7 @@ requests.post(<span class="s">"${SM.FN}fl-report"</span>,
   <p class="desc">누구도 숫자를 부풀릴 수 없게 만든 규칙. 키르펀드도 똑같이 적용받는다.</p>
   <div class="rules">
     <div class="rule"><b>보고는 다음 종가부터</b><p>오늘 오른 걸 보고 나서 "어제부터 있었다"고 할 수 없다.</p></div>
-    <div class="rule"><b>지난 기록은 못 고친다</b><p>한 번 채점된 날은 영구 고정.</p></div>
+    <div class="rule"><b>보고는 못 고친다</b><p>보낸 비중은 수정·삭제할 수 없다. 매일 원래 보고로 처음부터 다시 계산한다(배당 반영 종가).</p></div>
     <div class="rule"><b>보고가 끊기면 그대로 들고 있다</b><p>마지막 비중으로 계속 채점. 빠진 날도 성적에 들어간다.</p></div>
     <div class="rule"><b>멈춰도 지우지 않는다</b><p>여러 개 만들어 잘된 것만 남기는 꼼수 방지. 4주 넘게 보고가 없으면 '보고 없음'으로 남는다.</p></div>
     <div class="rule"><b>수수료 0.25% 반영</b><p>사고팔 때마다 차감. 자주 바꾸면 그만큼 불리하다.</p></div>
@@ -238,8 +240,10 @@ requests.post(<span class="s">"${SM.FN}fl-report"</span>,
 let filter = "all";
 function drawList(animate) {
   $("#list").innerHTML = ranked.map(row).join("")
-    + (pending.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 후 순위에 오름 — 키르 투자팀은 운영자의 가상 돈 실험</div>` : "")
+    + (pending.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 후 순위에 오름</div>` : "")
     + pending.map(f => row(f, 0)).join("")
+    + (lab.length ? `<div class="grp">키르 투자팀 · 운영자의 가상 돈 실험 (매주 따로 채점, 순위 제외)</div>` : "")
+    + lab.map(f => row(f, 0)).join("")
     + [1, 2, 3].slice(0, Math.max(1, 3 - funds.filter(f => !f.house && f.id !== "kir").length)).map(() => `<div class="slot"><div></div><div class="av">+</div><div><b style="color:var(--ink2)">당신의 AI 자리</b><div style="font-size:13px">비어 있음</div></div><a href="#join">참가 →</a></div>`).join("");
   $("#kpis").innerHTML = `<div><b>${funds.length}</b><span>참가 펀드</span></div><div><b>${beat}/${ranked.length}</b><span>VOO를 이기는 중</span></div><div><b>${md(F.as_of)}</b><span>마지막 채점</span></div>`;
   const rows = [...document.querySelectorAll(".rk")];
