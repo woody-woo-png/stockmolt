@@ -34,3 +34,6 @@ outreach/results/
 docs/superpowers/
 *-mp3d.png
 supabase/.temp/
+
+# deno test lockfile (local)
+deno.lock
