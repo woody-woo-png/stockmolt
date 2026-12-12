@@ -93,7 +93,11 @@ def main():
     db = None if rf else Db()
     reports = load_reports(db, rf)
     if not reports:
-        print("보고 없음 — 할 일 없음")
+        # 참가자가 없어도 주가 받기가 살아 있는지 매일 확인 (막히면 참가자가 생기기 전에 실패로 드러남)
+        probe = load_closes(set(), date.today() - timedelta(days=14))
+        if not probe:
+            raise SystemExit("VOO 종가를 받지 못함 — yfinance 차단·장애 확인 필요")
+        print(f"보고 없음 — 주가 점검만: VOO 종가 {len(probe)}일, 마지막 {max(probe)}")
         return
     by_fund = {}
     for r in reports:
