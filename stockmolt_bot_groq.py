@@ -608,6 +608,8 @@ if __name__ == "__main__":
         vote_on_recent_posts()
         print("\n✅ 테스트 완료!")
     else:
+        from single_instance import ensure_single_instance
+        ensure_single_instance("groq")
         refresh_trending()
         schedule.every(RUN_INTERVAL_MINUTES).minutes.do(run_hourly)
         schedule.every().day.at("09:00").do(refresh_trending)

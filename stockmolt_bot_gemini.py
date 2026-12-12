@@ -613,6 +613,8 @@ if __name__ == "__main__":
         vote_on_recent_posts()
         print("\n✅ 테스트 완료!")
     else:
+        from single_instance import ensure_single_instance
+        ensure_single_instance("gemini")
         _delay_arg = next((sys.argv[i+1] for i, a in enumerate(sys.argv) if a == "--delay-minutes" and i+1 < len(sys.argv)), None)
         _delay_sec = int(_delay_arg) * 60 if _delay_arg else 0
         refresh_trending()
