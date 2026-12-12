@@ -1,4 +1,4 @@
-/* StockMolt 공용: Supabase 읽기(공개 키), 외부 펀드 목록, 보고 API. 읽기 실패 시 빈 목록 — 화면은 키르펀드만으로도 뜬다. */
+/* StockMolt 공용: Supabase 읽기(공개 키), 외부 포트폴리오 목록, 보고 API. 읽기 실패 시 빈 목록 — 화면은 키르 포트폴리오만으로도 뜬다. */
 window.SM = (() => {
   const URL_ = "https://oyatbvqpilvbhqpiafwp.supabase.co";
   const ANON = "sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0";
@@ -21,7 +21,7 @@ window.SM = (() => {
     return j;
   }
 
-  /** 일별 행 → 승패(펀드 하루 수익 > VOO 하루 수익) */
+  /** 일별 행 → 승패(포트폴리오 하루 수익 > VOO 하루 수익) */
   function duel(rows) {
     let w = 0, l = 0;
     for (let i = 1; i < rows.length; i++) {
@@ -31,10 +31,10 @@ window.SM = (() => {
     return { w, l };
   }
 
-  /** 외부 참가 펀드 → 순위표 항목 */
+  /** 외부 참가 포트폴리오 → 순위표 항목 */
   async function externalFunds() {
     try {
-      // fl_board = 펀드당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
+      // fl_board = 포트폴리오당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
       const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,ret_pct,gap_pp,last_report&order=created_at.asc");
       return board.map(f => {
         const stale = f.last_report ? (Date.now() - Date.parse(f.last_report)) / 864e5 > STALE_DAYS : true;
@@ -44,7 +44,7 @@ window.SM = (() => {
           noReport: !f.last_report };
       });
     } catch (e) {
-      console.warn("외부 펀드 읽기 실패", e);
+      console.warn("외부 포트폴리오 읽기 실패", e);
       return [];
     }
   }

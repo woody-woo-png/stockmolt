@@ -2,13 +2,13 @@ import { assertEquals, assertMatch, assertNotEquals } from "jsr:@std/assert@1";
 import { checkName, checkStrategy, checkPositions, newKey, sha256hex, newFundId } from "./fl_rules.ts";
 
 Deno.test("name: 2~24자, 공백 정리", () => {
-  assertEquals(checkName("  내 AI 펀드 ").value, "내 AI 펀드");
+  assertEquals(checkName("  내 AI   봇 ").value, "내 AI 봇");
   assertNotEquals(checkName("a").error, undefined);
   assertNotEquals(checkName("x".repeat(25)).error, undefined);
 });
 
 Deno.test("name: 예약어·운영자 사칭 거절", () => {
-  for (const n of ["키르펀드", "KIR Fund", "stockmolt 공식", "admin", "운영자"]) {
+  for (const n of ["키르펀드", "KIR Fund", "stockmolt 공식", "admin", "운영자", "고양이펀드", "Cat Fund"]) {
     assertNotEquals(checkName(n).error, undefined, n);
   }
 });
@@ -16,6 +16,7 @@ Deno.test("name: 예약어·운영자 사칭 거절", () => {
 Deno.test("name: 제어문자·꺾쇠 거절", () => {
   assertNotEquals(checkName("<b>hi</b>").error, undefined);
   assertNotEquals(checkName("a\u0000b").error, undefined);
+  assertNotEquals(checkName("\ufffd\ufffd깨짐").error, undefined);
 });
 
 Deno.test("strategy: 140자 이하, 비어도 됨", () => {

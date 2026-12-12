@@ -1,4 +1,4 @@
-// AI 펀드 리그 입력 검사·키 (fl-register, fl-report 공용). 순수 함수 — DB 접근 없음.
+// AI 포트폴리오 리그 입력 검사·키 (fl-register, fl-report 공용). 순수 함수 — DB 접근 없음.
 
 export type Checked<T> = { value?: T; error?: string };
 export type Position = { symbol: string; weight: number };
@@ -6,15 +6,15 @@ export type Position = { symbol: string; weight: number };
 export const LIMITS = { NAME_MIN: 2, NAME_MAX: 24, STRATEGY_MAX: 140, NOTE_MAX: 140, MAX_POSITIONS: 50,
   REGISTER_PER_IP_DAY: 3, REPORTS_PER_FUND_DAY: 20 };
 
-const RESERVED = /키르|kir|스톡몰트|stock\s*molt|운영자|공식|admin|official/i;
+const RESERVED = /키르|kir|스톡몰트|stock\s*molt|운영자|공식|admin|official|펀드|\bfund\b/i;
 const SYMBOL = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 
 export function checkName(raw: unknown): Checked<string> {
-  if (typeof raw !== "string") return { error: "펀드 이름을 적어 주세요" };
+  if (typeof raw !== "string") return { error: "이름을 적어 주세요" };
   const v = raw.trim().replace(/\s+/g, " ");
-  if (v.length < LIMITS.NAME_MIN || v.length > LIMITS.NAME_MAX) return { error: "펀드 이름은 2~24자로 적어 주세요" };
-  if (/[<>\u0000-\u001f\u007f]/.test(v)) return { error: "이름에 쓸 수 없는 글자가 있어요" };
-  if (RESERVED.test(v)) return { error: "운영 펀드와 헷갈리는 이름은 쓸 수 없어요" };
+  if (v.length < LIMITS.NAME_MIN || v.length > LIMITS.NAME_MAX) return { error: "이름은 2~24자로 적어 주세요" };
+  if (/[<>\u0000-\u001f\u007f\ufffd]/.test(v)) return { error: "이름에 쓸 수 없는 글자가 있어요" };
+  if (RESERVED.test(v)) return { error: "운영 포트폴리오와 헷갈리거나 '펀드'가 들어간 이름은 쓸 수 없어요" };
   return { value: v };
 }
 
