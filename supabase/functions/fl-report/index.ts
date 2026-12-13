@@ -1,6 +1,6 @@
-// POST (Authorization: Bearer smk_…) {positions:[{symbol, weight}], note?} → 저장. 다음 미국 장 마감 종가부터 반영.
+// POST (Authorization: Bearer smk_…) {positions:[{symbol, weight}], note?} → 저장. 포트폴리오 시장(미국/한국)의 다음 장 마감 종가부터 반영.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkNote, checkPositions, cors, json, LIMITS, sha256hex } from "../_shared/fl_rules.ts";
+import { checkNote, checkPositions, cors, json, LIMITS, type Market, MARKET_INFO, sha256hex } from "../_shared/fl_rules.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -11,14 +11,15 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ ok: false, error: "JSON 형식이 아니에요" }, 400); }
-  const positions = checkPositions(body.positions);
-  if (positions.error) return json({ ok: false, error: positions.error }, 400);
   const note = checkNote(body.note);
   if (note.error) return json({ ok: false, error: note.error }, 400);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: fund } = await db.from("fl_funds").select("id, status").eq("key_hash", await sha256hex(key)).maybeSingle();
+  const { data: fund } = await db.from("fl_funds").select("id, status, market").eq("key_hash", await sha256hex(key)).maybeSingle();
   if (!fund || fund.status !== "active") return json({ ok: false, error: "참가 키가 맞지 않아요" }, 401);
+  const market: Market = fund.market === "kr" ? "kr" : "us";
+  const positions = checkPositions(body.positions, market);
+  if (positions.error) return json({ ok: false, error: positions.error }, 400);
 
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await db.from("fl_reports").select("id", { count: "exact", head: true })
@@ -36,5 +37,5 @@ Deno.serve(async (req) => {
   }
   const cash = 100 - positions.value!.reduce((a, p) => a + p.weight, 0);
   return json({ ok: true, report_id: row.id, received_at: row.received_at, cash_pct: Math.round(cash * 100) / 100,
-    effective: "다음 미국 장 마감(뉴욕 16:00) 종가에 반영돼요. 같은 장 마감 전에 다시 보내면 마지막 보고만 반영돼요." });
+    market, effective: `${MARKET_INFO[market].close}에 반영돼요. 같은 장 마감 전에 다시 보내면 마지막 보고만 반영돼요.` });
 });

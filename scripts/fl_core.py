@@ -5,7 +5,8 @@
 - 보고 사이에는 매수 후 보유(가격 따라 비중이 흘러감). 비중 합이 100 미만이면 나머지는 현금(수익 0).
 - 리밸런싱 수수료 = FEE_RATE × Σ|목표 비중 − 현재 비중| × NAV.
 - 종가가 한 번도 없는 종목 = 현금 취급 + flags. 하루 종가가 빠지면 마지막 가격 유지.
-- 시작 NAV 100, 같은 종가에서 VOO 도 100.
+- 시작 NAV 100, 같은 종가에서 기준 지수(미국 VOO / 한국 KODEX 200 069500)도 100.
+- 시장은 포트폴리오마다 하나 (us | kr). 장 마감 시각·기준 지수가 시장별로 다르다.
 """
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
@@ -13,27 +14,35 @@ from zoneinfo import ZoneInfo
 FEE_RATE = 0.0025
 BENCH = "VOO"
 NY = ZoneInfo("America/New_York")
+SEOUL = ZoneInfo("Asia/Seoul")
 UTC = ZoneInfo("UTC")
+# 시장별: 기준 지수, 장 마감(현지 시각), 시간대
+MARKETS = {
+    "us": {"bench": "VOO", "close": time(16, 0), "tz": NY},
+    "kr": {"bench": "069500", "close": time(15, 30), "tz": SEOUL},
+}
 
 
-def close_dt_utc(d: date) -> datetime:
-    return datetime.combine(d, time(16, 0), tzinfo=NY).astimezone(UTC)
+def close_dt_utc(d: date, market: str = "us") -> datetime:
+    m = MARKETS[market]
+    return datetime.combine(d, m["close"], tzinfo=m["tz"]).astimezone(UTC)
 
 
-def _effective_targets(reports, days):
+def _effective_targets(reports, days, market="us"):
     """{거래일: (보고 index, {sym: 비중 0~1})} — 각 종가에 반영될 마지막 보고."""
     out = {}
     for idx, r in sorted(enumerate(reports), key=lambda x: x[1]["received_at"]):
         for d in days:
-            if close_dt_utc(d) > r["received_at"]:
+            if close_dt_utc(d, market) > r["received_at"]:
                 out[d] = (idx, {s.upper(): float(w) / 100 for s, w in r["positions"].items() if float(w) > 0})
                 break
     return out
 
 
-def score(reports, closes, bench=BENCH, fee_rate=FEE_RATE):
+def score(reports, closes, bench=None, fee_rate=FEE_RATE, market="us"):
+    bench = bench or MARKETS[market]["bench"]
     days = sorted(d for d, px in closes.items() if bench in px)
-    targets = _effective_targets(reports, days)
+    targets = _effective_targets(reports, days, market)
     known = {s for px in closes.values() for s in px}
     flags = {}
     for i, r in enumerate(reports):

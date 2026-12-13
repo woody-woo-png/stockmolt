@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fl_core import BENCH, NY, score  # noqa: E402
+from fl_core import MARKETS, score  # noqa: E402
 
 
 class Db:
@@ -51,35 +51,55 @@ def load_reports(db, reports_file):
     if reports_file:
         rows = json.load(open(reports_file, encoding="utf-8"))
     else:
-        funds = {f["id"] for f in db.get_all("fl_funds?select=id&status=eq.active")}
-        rows = [r for r in db.get_all("fl_reports?select=id,fund_id,received_at,positions,flags&order=received_at.asc,id.asc")
+        funds = {f["id"]: f.get("market") or "us" for f in db.get_all("fl_funds?select=id,market&status=eq.active")}
+        rows = [{**r, "market": funds[r["fund_id"]]}
+                for r in db.get_all("fl_reports?select=id,fund_id,received_at,positions,flags&order=received_at.asc,id.asc")
                 if r["fund_id"] in funds]
     for r in rows:
+        r.setdefault("market", "us")
         r["received_at"] = datetime.fromisoformat(r["received_at"].replace("Z", "+00:00"))
     return rows
 
 
-def yahoo(sym):
-    return sym.replace(".", "-")
+def yahoo_candidates(sym, market):
+    """우리 종목 코드 → 야후 코드 후보. 한국은 코스피(.KS) 먼저, 없으면 코스닥(.KQ)."""
+    if market == "kr":
+        return [f"{sym}.KS", f"{sym}.KQ"]
+    return [sym.replace(".", "-")]
 
 
-def load_closes(symbols, since):
-    """{date: {sym: 수정종가}} — 오늘 장이 아직 안 끝났으면 오늘은 뺀다."""
+# 장 마감 후 종가가 확정됐다고 볼 현지 시각 (분)
+SETTLED = {"us": 16 * 60 + 20, "kr": 16 * 60}
+
+
+def load_closes(symbols, since, market="us"):
+    """{date: {sym: 수정종가}} — 그 시장의 오늘 장이 아직 안 끝났으면 오늘은 뺀다."""
     import yfinance as yf
-    syms = sorted(set(symbols) | {BENCH})
-    df = yf.download([yahoo(s) for s in syms], start=since.isoformat(), auto_adjust=True, progress=False,
+    m = MARKETS[market]
+    syms = sorted(set(symbols) | {m["bench"]})
+    cand = {s: yahoo_candidates(s, market) for s in syms}
+    tickers = sorted({c for cs in cand.values() for c in cs})
+    df = yf.download(tickers, start=since.isoformat(), auto_adjust=True, progress=False,
                      group_by="column", threads=True)["Close"]
-    now_ny = datetime.now(timezone.utc).astimezone(NY)
-    cutoff = now_ny.date() if now_ny.hour * 60 + now_ny.minute >= 16 * 60 + 20 else now_ny.date() - timedelta(days=1)
+    if not hasattr(df, "columns"):  # 종목 1개면 Series
+        df = df.to_frame(tickers[0])
+    now = datetime.now(timezone.utc).astimezone(m["tz"])
+    cutoff = now.date() if now.hour * 60 + now.minute >= SETTLED[market] else now.date() - timedelta(days=1)
+    # 후보 중 종가가 가장 많이 있는 코드 사용 (동률이면 앞의 것 = 코스피). 값이 하나도 없으면 모르는 종목
+    pick = {}
+    for s, cs in cand.items():
+        n = {c: int(df[c].notna().sum()) for c in cs if c in df.columns}
+        best = max(cs, key=lambda c: n.get(c, 0))
+        if n.get(best, 0):
+            pick[s] = best
     out = {}
     for ts, row in df.iterrows():
         d = ts.date()
         if d > cutoff:
             continue
         px = {}
-        for s in syms:
-            col = yahoo(s)
-            v = row.get(col) if hasattr(row, "get") else None
+        for s, col in pick.items():
+            v = row.get(col)
             if v is not None and v == v:  # NaN 제외
                 px[s] = float(v)
         if px:
@@ -94,27 +114,37 @@ def main():
     reports = load_reports(db, rf)
     if not reports:
         # 참가자가 없어도 주가 받기가 살아 있는지 매일 확인 (막히면 참가자가 생기기 전에 실패로 드러남)
-        probe = load_closes(set(), date.today() - timedelta(days=14))
-        if not probe:
-            raise SystemExit("VOO 종가를 받지 못함 — yfinance 차단·장애 확인 필요")
-        print(f"보고 없음 — 주가 점검만: VOO 종가 {len(probe)}일, 마지막 {max(probe)}")
+        for mk, need in (("us", True), ("kr", False)):
+            bench = MARKETS[mk]["bench"]
+            probe = load_closes(set(), date.today() - timedelta(days=14), mk)
+            if probe:
+                print(f"보고 없음 — 주가 점검만: {bench} 종가 {len(probe)}일, 마지막 {max(probe)}")
+            elif need:
+                raise SystemExit(f"{bench} 종가를 받지 못함 — yfinance 차단·장애 확인 필요")
+            else:
+                print(f"경고: {bench} 종가를 받지 못함 (한국 참가자 생기기 전 확인 필요)")
         return
-    by_fund = {}
+    by_fund, closes = {}, {}
     for r in reports:
         by_fund.setdefault(r["fund_id"], []).append(r)
-    symbols = {p["symbol"] for r in reports for p in r["positions"]}
-    since = min(r["received_at"] for r in reports).date() - timedelta(days=7)
-    closes = load_closes(symbols, since)
-    print(f"종가 {len(closes)}일 × 종목 {len(symbols) + 1}개, 펀드 {len(by_fund)}개")
+    for mk in sorted({r["market"] for r in reports}):
+        reps_m = [r for r in reports if r["market"] == mk]
+        symbols = {p["symbol"] for r in reps_m for p in r["positions"]}
+        since = min(r["received_at"] for r in reps_m).date() - timedelta(days=7)
+        closes[mk] = load_closes(symbols, since, mk)
+        print(f"[{mk}] 종가 {len(closes[mk])}일 × 종목 {len(symbols) + 1}개")
+    print(f"포트폴리오 {len(by_fund)}개")
 
     for fid, reps in by_fund.items():
+        mk = reps[0]["market"]
         res = score([{"received_at": r["received_at"], "positions": {p["symbol"]: p["weight"] for p in r["positions"]}}
-                     for r in reps], closes)
+                     for r in reps], closes[mk], market=mk)
         rows = [{"fund_id": fid, "d": x["d"].isoformat(), **{k: round(x[k], 6) for k in
                  ("nav", "bench_nav", "ret_pct", "bench_pct", "gap_pp", "day_pct", "fee_pct")}} for x in res["rows"]]
         last = rows[-1] if rows else None
-        print(f"  {fid}: 시작 {res['start']} · {len(rows)}일 · "
-              + (f"펀드 {last['ret_pct']:+.2f}% VOO {last['bench_pct']:+.2f}% 격차 {last['gap_pp']:+.2f}%p" if last else "아직 반영 전")
+        print(f"  {fid} [{mk}]: 시작 {res['start']} · {len(rows)}일 · "
+              + (f"포트폴리오 {last['ret_pct']:+.2f}% {MARKETS[mk]['bench']} {last['bench_pct']:+.2f}% 격차 {last['gap_pp']:+.2f}%p"
+                 if last else "아직 반영 전")
               + (f" · 모르는 종목 {res['flags']}" if res["flags"] else ""))
         if dry:
             continue

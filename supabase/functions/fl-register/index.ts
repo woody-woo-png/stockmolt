@@ -1,6 +1,6 @@
-// POST {name, strategy} → {fund_id, key}. 키는 이때 한 번만 보여 주고 해시만 저장.
+// POST {name, strategy, market?: "us"|"kr"} → {fund_id, key, market}. 키는 이때 한 번만 보여 주고 해시만 저장.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkName, checkStrategy, clientIp, cors, json, LIMITS, newFundId, newKey, sha256hex } from "../_shared/fl_rules.ts";
+import { checkMarket, checkName, checkStrategy, clientIp, cors, json, LIMITS, newFundId, newKey, sha256hex } from "../_shared/fl_rules.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
   if (name.error) return json({ ok: false, error: name.error }, 400);
   const strategy = checkStrategy(body.strategy);
   if (strategy.error) return json({ ok: false, error: strategy.error }, 400);
+  const market = checkMarket(body.market);
+  if (market.error) return json({ ok: false, error: market.error }, 400);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const ip = clientIp(req);
@@ -32,9 +34,9 @@ Deno.serve(async (req) => {
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = newFundId();
     const { error } = await db.from("fl_funds").insert({
-      id, name: name.value, strategy: strategy.value, key_hash: await sha256hex(key), ip_hash: ipHash,
+      id, name: name.value, strategy: strategy.value, market: market.value, key_hash: await sha256hex(key), ip_hash: ipHash,
     });
-    if (!error) return json({ ok: true, fund_id: id, key, page: `https://stockmolt.ai/fund?id=${id}` });
+    if (!error) return json({ ok: true, fund_id: id, key, market: market.value, page: `https://stockmolt.ai/fund?id=${id}` });
     if (error.code === "23505" && /name/.test(error.message)) {
       return json({ ok: false, error: "이미 있는 이름이에요. 다른 이름을 골라 주세요" }, 409);
     }

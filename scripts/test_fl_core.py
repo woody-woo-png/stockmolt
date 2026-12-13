@@ -1,5 +1,5 @@
 """fl_core 채점 계산 테스트 — 손으로 계산한 정답과 비교."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from fl_core import score, close_dt_utc, FEE_RATE
@@ -106,3 +106,38 @@ def test_report_in_future_not_yet_effective():
     c = closes(VOO=[100, 100, 100, 100], AAA=[10, 10, 10, 10])
     r = score([{"received_at": at(D4, 17), "positions": {"AAA": 100}}], c)
     assert r["rows"] == [] and r["start"] is None
+
+
+# ── 한국 시장 (2026-12-13 추가) ──
+def kst(d, hh, mm=0):
+    """한국 시각 hh:mm → UTC aware datetime (KST = UTC+9, 서머타임 없음)."""
+    return datetime(d.year, d.month, d.day, tzinfo=timezone.utc) + timedelta(hours=hh - 9, minutes=mm)
+
+
+def test_close_time_kr_is_1530_seoul():
+    assert close_dt_utc(D1, "kr") == datetime(2026, 12, 7, 6, 30, tzinfo=timezone.utc)
+    assert close_dt_utc(date(2026, 7, 1), "kr") == datetime(2026, 7, 1, 6, 30, tzinfo=timezone.utc)
+
+
+def test_kr_uses_kodex200_bench_and_seoul_close():
+    # 15:00 KST 보고 → 같은 날 15:30 종가에 반영 / 16:00 KST 보고 → 다음 날 종가
+    c = closes(**{"069500": [100, 110, 110, 110], "005930": [50, 55, 55, 55]})
+    before = score([{"received_at": kst(D1, 15), "positions": {"005930": 100}}], c, market="kr")
+    after = score([{"received_at": kst(D1, 16), "positions": {"005930": 100}}], c, market="kr")
+    assert before["start"] == D1 and after["start"] == D2
+    last = before["rows"][-1]
+    assert last["bench_pct"] == pytest.approx(10.0)
+    assert last["ret_pct"] == pytest.approx(100 * (1 - FEE_RATE) * 1.1 - 100)
+
+
+def test_kr_report_after_us_close_rule_does_not_apply():
+    # 미국 기준이면 D1 반영(뉴욕 16:00 = 다음날 06:00 KST 전), 한국 기준이면 D2 반영
+    c = closes(**{"069500": [100, 100, 100, 100], "VOO": [100, 100, 100, 100], "005930": [50, 50, 50, 50]})
+    r = score([{"received_at": kst(D1, 20), "positions": {"005930": 100}}], c, market="kr")
+    assert r["start"] == D2
+
+
+def test_kr_without_bench_prices_no_rows():
+    c = closes(VOO=[100, 101, 102, 103], **{"005930": [1, 1, 1, 1]})
+    r = score([{"received_at": kst(D1, 10), "positions": {"005930": 100}}], c, market="kr")
+    assert r["rows"] == []

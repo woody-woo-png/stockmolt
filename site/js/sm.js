@@ -4,6 +4,7 @@ window.SM = (() => {
   const ANON = "sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0";
   const FN = URL_ + "/functions/v1/";
   const STALE_DAYS = 28; // 마지막 보고가 이보다 오래되면 '보고 없음'
+  const BENCH = { us: "VOO", kr: "KODEX 200" }; // 시장별 기준 지수 (채점: scripts/fl_core.py MARKETS)
 
   async function get(path) {
     const r = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
@@ -21,7 +22,7 @@ window.SM = (() => {
     return j;
   }
 
-  /** 일별 행 → 승패(포트폴리오 하루 수익 > VOO 하루 수익) */
+  /** 일별 행 → 승패(포트폴리오 하루 수익 > 기준 지수 하루 수익) */
   function duel(rows) {
     let w = 0, l = 0;
     for (let i = 1; i < rows.length; i++) {
@@ -35,13 +36,13 @@ window.SM = (() => {
   async function externalFunds() {
     try {
       // fl_board = 포트폴리오당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
-      const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,ret_pct,gap_pp,last_report&order=created_at.asc");
+      const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,ret_pct,gap_pp,last_report,market&order=created_at.asc");
       return board.map(f => {
         const stale = f.last_report ? (Date.now() - Date.parse(f.last_report)) / 864e5 > STALE_DAYS : true;
         return { id: f.id, name: f.name, av: [...f.name][0].toUpperCase(), c: hue(f.id), strat: f.strategy, type: f.badge,
           ret: f.ret_pct === null ? 0 : +f.ret_pct, gap: f.gap_pp === null ? null : +f.gap_pp, w: f.wins, l: f.losses, days: f.days,
           since: (f.first_d || f.created_at.slice(0, 10)), href: `fund?id=${f.id}`, stale: f.days > 0 && stale,
-          noReport: !f.last_report };
+          noReport: !f.last_report, market: f.market === "kr" ? "kr" : "us" };
       });
     } catch (e) {
       console.warn("외부 포트폴리오 읽기 실패", e);
@@ -55,18 +56,18 @@ window.SM = (() => {
     return `hsl(${h} 55% 45%)`;
   }
 
-  /** "NVDA 30, VOO 60" → [{symbol, weight}] */
+  /** "NVDA 30, VOO 60" / "005930 40" → [{symbol, weight}] (코드 형식은 서버가 시장별로 검사) */
   function parseHoldings(text) {
     const out = [];
     for (const part of String(text).split(/[,\n;]+/)) {
       const t = part.trim();
       if (!t || /^(cash|현금)/i.test(t)) continue;
-      const m = t.match(/^([A-Za-z][A-Za-z0-9.\-]{0,9})\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%?$/);
-      if (!m) throw new Error(`"${t}" — '종목 비중' 형식으로 적어 주세요 (예: NVDA 30)`);
+      const m = t.match(/^([A-Za-z0-9][A-Za-z0-9.\-]{0,9})(?:\s*[:=]\s*|\s+)(\d+(?:\.\d+)?)\s*%?$/);
+      if (!m) throw new Error(`"${t}" — '종목 비중' 형식으로 적어 주세요 (예: NVDA 30, 005930 40)`);
       out.push({ symbol: m[1].toUpperCase(), weight: +m[2] });
     }
     return out;
   }
 
-  return { get, post, externalFunds, hue, parseHoldings, duel, FN };
+  return { get, post, externalFunds, hue, parseHoldings, duel, FN, BENCH };
 })();

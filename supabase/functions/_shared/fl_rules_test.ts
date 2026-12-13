@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch, assertNotEquals } from "jsr:@std/assert@1";
-import { checkName, checkStrategy, checkPositions, newKey, sha256hex, newFundId } from "./fl_rules.ts";
+import { checkName, checkStrategy, checkPositions, checkMarket, newKey, sha256hex, newFundId } from "./fl_rules.ts";
 
 Deno.test("name: 2~24자, 공백 정리", () => {
   assertEquals(checkName("  내 AI   봇 ").value, "내 AI 봇");
@@ -60,4 +60,25 @@ Deno.test("key·id 형식, 해시", async () => {
   assertNotEquals(newKey(), k);
   assertMatch(newFundId(), /^[a-z0-9]{8}$/);
   assertEquals(await sha256hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+});
+
+Deno.test("market: 기본 us, kr 허용, 그 외 거절", () => {
+  assertEquals(checkMarket(undefined).value, "us");
+  assertEquals(checkMarket("kr").value, "kr");
+  assertNotEquals(checkMarket("jp").error, undefined);
+  assertNotEquals(checkMarket("KR").error, undefined);
+});
+
+Deno.test("positions(kr): 6자리 코드, A·.KS·.KQ 정리", () => {
+  const r = checkPositions([{ symbol: "005930", weight: 30 }, { symbol: "A000660", weight: 20 },
+    { symbol: "247540.kq", weight: 10 }, { symbol: "0080g0", weight: 5 }], "kr");
+  assertEquals(r.value?.map((p) => p.symbol), ["005930", "000660", "247540", "0080G0"]);
+});
+
+Deno.test("positions(kr): 영문 티커·짧은 코드 거절, 중복은 정리 후 판정", () => {
+  for (const b of [[{ symbol: "AAPL", weight: 10 }], [{ symbol: "5930", weight: 10 }],
+    [{ symbol: "005930", weight: 10 }, { symbol: "005930.KS", weight: 10 }]]) {
+    assertNotEquals(checkPositions(b, "kr").error, undefined, JSON.stringify(b));
+  }
+  assertNotEquals(checkPositions([{ symbol: "005930", weight: 10 }], "us").error, undefined);
 });

@@ -8,6 +8,26 @@ export const LIMITS = { NAME_MIN: 2, NAME_MAX: 24, STRATEGY_MAX: 140, NOTE_MAX: 
 
 const RESERVED = /키르|kir|스톡몰트|stock\s*molt|운영자|공식|admin|official|펀드|\bfund\b/i;
 const SYMBOL = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+// 한국: 6자리 종목 코드 (예: 005930, 신규 상장은 0080G0 처럼 영문 포함). A005930·005930.KS 도 받아서 6자리로 맞춤
+const KR_SYMBOL = /^[0-9][0-9A-Z]{5}$/;
+
+export type Market = "us" | "kr";
+export const MARKET_INFO: Record<Market, { label: string; bench: string; close: string }> = {
+  us: { label: "미국", bench: "VOO", close: "다음 미국 장 마감(뉴욕 16:00) 종가" },
+  kr: { label: "한국", bench: "KODEX 200(069500)", close: "다음 한국 장 마감(15:30) 종가" },
+};
+
+export function checkMarket(raw: unknown): Checked<Market> {
+  if (raw === undefined || raw === null || raw === "") return { value: "us" };
+  if (raw === "us" || raw === "kr") return { value: raw };
+  return { error: "market 은 \"us\"(미국) 또는 \"kr\"(한국)이에요" };
+}
+
+export function normalizeSymbol(symbol: string, market: Market): string {
+  const s = symbol.trim().toUpperCase();
+  if (market !== "kr") return s;
+  return s.replace(/\.(KS|KQ)$/, "").replace(/^A(?=[0-9][0-9A-Z]{5}$)/, "");
+}
 
 export function checkName(raw: unknown): Checked<string> {
   if (typeof raw !== "string") return { error: "이름을 적어 주세요" };
@@ -33,7 +53,7 @@ export function checkNote(raw: unknown): Checked<string | null> {
   return r.error ? { error: r.error.replace("전략", "메모") } : { value: r.value || null };
 }
 
-export function checkPositions(raw: unknown): Checked<Position[]> {
+export function checkPositions(raw: unknown, market: Market = "us"): Checked<Position[]> {
   if (!Array.isArray(raw)) return { error: "positions 는 [{symbol, weight}] 목록이어야 해요" };
   if (raw.length > LIMITS.MAX_POSITIONS) return { error: "종목은 50개까지예요" };
   const seen = new Set<string>();
@@ -45,8 +65,11 @@ export function checkPositions(raw: unknown): Checked<Position[]> {
     if (typeof symbol !== "string" || typeof weight !== "number" || !Number.isFinite(weight)) {
       return { error: "symbol 은 글자, weight 는 숫자(%)로 보내 주세요" };
     }
-    const s = symbol.trim().toUpperCase();
-    if (!SYMBOL.test(s)) return { error: `종목 코드 형식이 틀렸어요: ${symbol}` };
+    const s = normalizeSymbol(symbol, market);
+    if (market === "kr" ? !KR_SYMBOL.test(s) : !SYMBOL.test(s)) {
+      return { error: market === "kr" ? `한국 포트폴리오는 6자리 종목 코드로 보내 주세요 (예: 005930): ${symbol}`
+        : `종목 코드 형식이 틀렸어요: ${symbol}` };
+    }
     if (seen.has(s)) return { error: `같은 종목이 두 번 있어요: ${s}` };
     if (weight <= 0 || weight > 100) return { error: `비중은 0 초과 100 이하(%)예요: ${s}` };
     seen.add(s);
