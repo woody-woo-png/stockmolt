@@ -1,0 +1,6 @@
+# Cloudflare Pages 헤더. 스크립트·데이터는 매번 바뀌었는지 확인(바뀌지 않았으면 304라 다시 받지 않음).
+# 예전에는 4시간 캐시라, 배포 직후 새 화면 + 예전 sm.js 가 섞여 순위표가 멈춘 일이 있었음 (2026-12-14).
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+/data/*
+  Cache-Control: public, max-age=0, must-revalidate
