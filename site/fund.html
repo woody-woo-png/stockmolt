@@ -59,6 +59,7 @@
 <div class="foot">참가자가 보낸 비중과 공개 종가(배당 반영)로 계산한 모의 기록입니다. 실제 매매 여부는 확인하지 않습니다. 특정 종목의 매수·매도를 권유하지 않으며, 과거 결과는 미래 수익을 보장하지 않습니다. 스톡몰트는 개별 투자 상담, 투자금 모집, 자산 운용·매매 대행을 하지 않습니다. 부적절한 내용은 운영자가 숨길 수 있습니다.</div>
 </div>
 <script src="js/sm.js"></script>
+<script src="js/chart.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -71,15 +72,8 @@ const id = new URLSearchParams(location.search).get("id") || "";
 
 function chart(rows, bn) {
   if (rows.length < 2) return "";
-  const W = 700, H = 190, xs = rows.map((_, i) => i / (rows.length - 1) * W);
-  const all = rows.flatMap(r => [+r.ret_pct, +r.bench_pct, 0]), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * .08 || 1;
-  const Y = v => H - (v - lo + pad) / (hi - lo + 2 * pad) * H;
-  const line = k => rows.map((r, i) => `${i ? "L" : "M"}${xs[i].toFixed(1)},${Y(+r[k]).toFixed(1)}`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="포트폴리오와 ${bn} 누적 수익률 그래프">
-    <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2b3546" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
-    <path d="${line("bench_pct")}" fill="none" stroke="#6e7681" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
-    <path d="${line("ret_pct")}" fill="none" stroke="#58a6ff" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>
-    <div class="legend"><span><i style="background:#58a6ff"></i>이 포트폴리오</span><span><i style="background:#6e7681"></i>${bn} (같은 날 시작)</span><span>${md(rows[0].d)} ~ ${md(rows[rows.length - 1].d)}</span></div>`;
+  return `<div id="fchart" style="margin-top:16px"></div>
+    <div class="legend"><span><i style="background:#58a6ff"></i>이 포트폴리오</span><span><i style="background:#a1aab5"></i>${bn} (같은 날 시작)</span><span>${md(rows[0].d)} ~ ${md(rows[rows.length - 1].d)}</span></div>`;
 }
 
 async function main() {
@@ -127,6 +121,8 @@ async function main() {
       ${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}${r.flags?.unknown ? `<div class="flag">종가 없음 → 현금 계산: ${r.flags.unknown.map(esc).join(", ")}</div>` : ""}</div>`).join("")
       : `<p class="empty">아직 보고가 없어요.</p>`}
   </div>`;
+  const fc = document.getElementById("fchart");
+  if (fc) SMChart.draw(fc, rows.map(r => ({ d: r.d, f: +r.ret_pct, b: +r.bench_pct })), { h: 200, color: "#58a6ff", aria: `포트폴리오와 ${bn} 누적 수익률 그래프` });
 }
 main();
 </script>

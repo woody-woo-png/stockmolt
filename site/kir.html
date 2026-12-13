@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
   :root{
-    --bg:#05070b; --card:#171e2b; --ink:#f0f6fc; --ink2:#c9d1d9; --sub:#8b949e; --line:#2b3546; --soft:#212b3b; --edge:#2a3446;
+    --bg:#05070b; --card:#171e2b; --ink:#f0f6fc; --ink2:#c9d1d9; --sub:#9aa4af; --line:#2b3546; --soft:#212b3b; --edge:#2a3446;
     --up:#ff5c6a; --down:#4f9dff; --bench:#6e7681; --ai:#a78bfa; --dark:#010409;
     --brand1:#58a6ff; --brand2:#3fb950; --grad:linear-gradient(90deg,#7c3aed,#22d3ee);
   }
@@ -55,13 +55,12 @@
   .hero .vs{font-size:14.5px;font-weight:600;color:var(--ink2)}
   .hero .vs span{color:var(--sub);font-weight:500}
 
-  .chartbox{margin:16px -20px 0;position:relative;touch-action:pan-y}
-  .chartbox svg{display:block;width:100%;height:220px}
-  .tip{position:absolute;top:2px;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;pointer-events:none;opacity:0}
+  .chartbox{margin:16px 0 0;position:relative}
+  .calc{font-size:13.5px;color:#b1bac4;margin:10px 0 0;line-height:1.55}
   .tabs{display:flex;gap:4px;margin-top:8px}
   .tabs button{flex:1;border:0;background:none;font:700 14px "Pretendard Variable",sans-serif;color:var(--sub);padding:8px 0;border-radius:8px;cursor:pointer}
   .tabs button.on{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sub);margin-top:10px}.legend>span{white-space:nowrap}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-top:10px}.legend>span{white-space:nowrap}
   .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
   .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s .2s cubic-bezier(.4,0,.2,1) forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
@@ -76,7 +75,7 @@
 
   h2{font-size:19px;font-weight:800;margin:0 0 4px;display:flex;align-items:center;gap:8px}
   h2 .tag{font-size:11.5px;font-weight:800;color:var(--ai);background:rgba(167,139,250,.15);padding:3px 7px;border-radius:6px}
-  .desc{font-size:13.5px;color:var(--sub);margin:0 0 16px}
+  .desc{font-size:14.5px;color:#b1bac4;margin:0 0 16px;line-height:1.6}
 
   /* AI 컨센서스 */
   .cons{display:flex;gap:16px;align-items:center;background:var(--soft);border-radius:16px;padding:16px}
@@ -87,7 +86,7 @@
   .ring .c span{font-size:11px;color:var(--sub);font-weight:700}
   .cons .t{font-size:17px;font-weight:800;line-height:1.4}
   .cons .t em{font-style:normal;color:var(--ai)}
-  .cons .s{font-size:13px;color:var(--sub);margin-top:4px}
+  .cons .s{font-size:13.5px;color:var(--sub);margin-top:4px}
   .seg{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px;background:var(--line)}
   .seg b{transition:flex-grow 1s}
   .agents{margin-top:14px}
@@ -117,13 +116,13 @@
   .row{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:12px 0}
   .logo2{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:12px;color:#fff;letter-spacing:-.02em}
   .row .nm{font-weight:700;font-size:15.5px}
-  .row .sb{font-size:13px;color:var(--sub)}
+  .row .sb{font-size:13.5px;color:var(--sub)}
   .row .wbar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
   .row .wbar b{display:block;height:100%;background:var(--ink2);width:0;transition:width 1s}
   .row .rt{text-align:right}
   .row .rt b{display:block;font-size:15.5px}
   .row .rt span{font-size:12.5px;color:var(--sub)}
-  .why{font-size:13px;color:var(--sub);background:var(--soft);border-radius:10px;padding:9px 11px;margin:-2px 0 6px 54px}
+  .why{font-size:13.5px;color:#b1bac4;background:var(--soft);border-radius:10px;padding:9px 11px;margin:-2px 0 6px 54px}
 
   /* 히트맵 */
   .heat{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
@@ -145,7 +144,7 @@
   .dday{display:flex;align-items:center;gap:16px}
   .dday b{font-size:34px;font-weight:900}
   .cta{display:block;margin:14px 20px 0;text-align:center;background:var(--grad);color:#fff;text-decoration:none;font-weight:800;padding:16px;border-radius:14px}
-  .foot{font-size:12.5px;color:var(--sub);padding:20px}
+  .foot{font-size:13px;color:var(--sub);padding:20px}
   .foot ul{padding-left:18px;margin:6px 0 10px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ag,.tile{opacity:1!important;transform:none!important}.draw{stroke-dashoffset:0!important}}
 </style>
@@ -153,6 +152,7 @@
 <body>
 <div class="page" id="app"></div>
 <script src="data/kir.js"></script>
+<script src="js/chart.js"></script>
 <script>
 const F = window.FUND, $ = s => document.querySelector(s), RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sg = x => x > 0 ? "up" : x < 0 ? "down" : "flat";
@@ -179,37 +179,21 @@ const best = Object.entries(picks).sort((a, b) => b[1].ai.length - a[1].ai.lengt
 const hot = best && best[1].ai.length >= 2 ? best[0] : null;
 const tape = F.tape.map(t => `<span>${esc(t.sym)} <b class="${t.d1 > 0 ? "u" : t.d1 < 0 ? "d" : ""}">${p(t.d1)}</b></span>`).join("");
 
-/* ── 그래프(로빈후드식: 기간 탭 + 손가락으로 훑기) ── */
+/* ── 그래프: 기간 탭 + 손가락으로 훑기 (공용 js/chart.js, 날짜·수익률 눈금) ── */
 function drawChart(n) {
-  const s = n ? S.slice(-n) : S, W = 720, H = 220, T = 26, B = 14;
-  const ys = s.flatMap(x => [x.f, x.b]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .12 || 1;
-  const X = i => i * W / (s.length - 1), Y = v => T + (hi + pad - v) * (H - T - B) / (hi - lo + 2 * pad);
-  const path = k => s.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join("");
-  const chg = s[s.length - 1].f - s[0].f, col = chg >= 0 ? "var(--up)" : "var(--down)";
-  const zero = 0 >= lo - pad && 0 <= hi + pad ? `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#30363d" stroke-dasharray="3 4"/>` : "";
-  $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}
-    <path d="${path("b")}" fill="none" stroke="var(--bench)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
-    <path class="${RM ? "" : "draw"}" pathLength="1" d="${path("f")}" fill="none" stroke="${col}" stroke-width="2.6" vector-effect="non-scaling-stroke"/>
-    <line id="cx" y1="0" y2="${H}" stroke="#6e7681" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/>
-    <circle id="cd" r="5" fill="${col}" stroke="#171e2b" stroke-width="2" opacity="0"/></svg><div class="tip" id="tip"></div>`;
-  $("#range").innerHTML = `${n ? "이 기간" : "시작 이후"} 포트폴리오 <b class="${sg(chg)}">${pp(chg)}</b> · VOO <b class="${sg(s[s.length - 1].b - s[0].b)}">${pp(s[s.length - 1].b - s[0].b)}</b>`;
-  const box = $("#chart"), svg = box.querySelector("svg");
-  const show = ev => {
-    const r = svg.getBoundingClientRect(), i = Math.round(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (s.length - 1)), x = s[i];
-    const cx = X(i), cy = Y(x.f);
-    $("#cx").setAttribute("x1", cx); $("#cx").setAttribute("x2", cx); $("#cx").setAttribute("opacity", 1);
-    $("#cd").setAttribute("cx", cx); $("#cd").setAttribute("cy", cy); $("#cd").setAttribute("opacity", 1);
-    const tip = $("#tip"); tip.style.opacity = 1; tip.style.left = Math.min(r.width - 40, Math.max(40, cx / W * r.width)) + "px"; tip.textContent = md(x.d);
-    setHero(x.f, x.b, md(x.d));
-  };
-  const hide = () => { ["#cx", "#cd"].forEach(k => $(k).setAttribute("opacity", 0)); $("#tip").style.opacity = 0; setHero(F.fund_pct, F.bench_pct); };
-  box.onpointermove = show; box.onpointerdown = show; box.onpointerleave = hide; box.onpointerup = hide;
+  const s = n ? S.slice(-n) : S;
+  // 전체 = 시작(0%)부터 → 위 큰 숫자와 같은 값. 기간 탭 = 그 기간 첫날 대비 누적 수익률 변화(%p)
+  const e = s[s.length - 1], chg = n ? e.f - s[0].f : e.f, bchg = n ? e.b - s[0].b : e.b;
+  SMChart.draw($("#chart"), s, { h: 220, aria: "키르 포트폴리오와 VOO 누적 수익률 그래프",
+    onHover: x => x ? setHero(x.f, x.b, md(x.d)) : setHero(F.fund_pct, F.bench_pct) });
+  $("#range").innerHTML = n ? `이 기간 변화 포트폴리오 <b class="${sg(chg)}">${pp(chg)}</b> · VOO <b class="${sg(bchg)}">${pp(bchg)}</b>`
+    : `시작 이후 포트폴리오 <b class="${sg(chg)}">${p(chg)}</b> · VOO <b class="${sg(bchg)}">${p(bchg)}</b>`;
 }
 function setHero(f, b, when) {
   const g = f - b;
   $("#num").className = "num " + sg(f); $("#num").textContent = p(f);
   $("#lbl").textContent = when ? `${when} 기준 누적 수익률` : "누적 수익률 · 투입금 대비";
-  $("#vs").innerHTML = `같은 날 같은 돈으로 산 VOO <b class="${sg(b)}">${p(b)}</b> <span>· ${g >= 0 ? `${g.toFixed(2)}%p 앞섬` : `${(-g).toFixed(2)}%p 뒤짐`}</span>`;
+  $("#vs").innerHTML = `같은 날 같은 돈으로 산 VOO <b class="${sg(b)}">${p(b)}</b> <span>· ${+g.toFixed(2) === 0 ? "동률" : `${Math.abs(g).toFixed(2)}%p ${g > 0 ? "앞섬" : "뒤짐"}`}</span>`;
 }
 
 /* ── 화면 ── */
@@ -224,12 +208,13 @@ $("#app").innerHTML = `
   <div class="prog"><span>${F.day}일째</span><div class="bar"><b id="pbar"></b></div><span>${365 - F.day}일 남음</span></div>
   <div class="hero">
     <div class="lbl" id="lbl"></div>
-    <div class="num" id="num">0.00%</div>
+    <div class="num" id="num"></div>
     <div class="vs" id="vs"></div>
   </div>
   <div class="chartbox" id="chart"></div>
   <div class="tabs" id="tabs"><button data-n="5">1주</button><button data-n="21">1달</button><button data-n="0" class="on">전체</button></div>
-  <div class="legend"><span><i style="background:var(--down)"></i>키르 포트폴리오</span><span><i style="background:var(--bench)"></i>VOO</span><span id="range"></span></div>
+  <div class="legend"><span><i style="background:var(--down)"></i>키르 포트폴리오</span><span><i style="background:#a1aab5"></i>VOO (같은 날 같은 돈)</span><span id="range"></span></div>
+  <p class="calc">수익률 = 평가액 ÷ 넣은 돈 − 1. 매달 넣는 적립금은 VOO도 같은 날 같은 금액을 넣었다고 보고 계산하므로, 적립금 때문에 수익률이 부풀지 않습니다. 수수료·배당 반영, 미국 달러 기준.</p>
 </div>
 
 <div class="card">
@@ -296,12 +281,6 @@ ${L?.news?.holdings_today?.length ? `<div class="card"><h2>오늘의 뉴스 <spa
 
 /* ── 움직임 ── */
 setHero(F.fund_pct, F.bench_pct);
-(function count() {
-  if (RM) return;
-  const el = $("#num"), to = F.fund_pct, t0 = performance.now();
-  const tick = t => { const k = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - k, 3); el.textContent = p(to * e); if (k < 1) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-})();
 drawChart(0);
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("on")); b.classList.add("on"); drawChart(+b.dataset.n); });

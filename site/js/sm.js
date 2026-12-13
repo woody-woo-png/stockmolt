@@ -1,4 +1,4 @@
-/* StockMolt 공용: Supabase 읽기(공개 키), 외부 포트폴리오 목록, 보고 API. 읽기 실패 시 빈 목록 — 화면은 키르 포트폴리오만으로도 뜬다. */
+/* StockMolt 공용: Supabase 읽기(공개 키), 외부 포트폴리오 목록, 보고 API. 목록 읽기 실패 시 null — 화면은 키르 포트폴리오만으로도 뜬다. */
 window.SM = (() => {
   const URL_ = "https://oyatbvqpilvbhqpiafwp.supabase.co";
   const ANON = "sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0";
@@ -36,17 +36,17 @@ window.SM = (() => {
   async function externalFunds() {
     try {
       // fl_board = 포트폴리오당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
-      const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,ret_pct,gap_pp,last_report,market&order=created_at.asc");
+      const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,last_d,ret_pct,gap_pp,last_report,market&order=created_at.asc");
       return board.map(f => {
         const stale = f.last_report ? (Date.now() - Date.parse(f.last_report)) / 864e5 > STALE_DAYS : true;
         return { id: f.id, name: f.name, av: [...f.name][0].toUpperCase(), c: hue(f.id), strat: f.strategy, type: f.badge,
           ret: f.ret_pct === null ? 0 : +f.ret_pct, gap: f.gap_pp === null ? null : +f.gap_pp, w: f.wins, l: f.losses, days: f.days,
           since: (f.first_d || f.created_at.slice(0, 10)), href: `fund?id=${f.id}`, stale: f.days > 0 && stale,
-          noReport: !f.last_report, market: f.market === "kr" ? "kr" : "us" };
+          noReport: !f.last_report, last: f.last_d, market: f.market === "kr" ? "kr" : "us" };
       });
     } catch (e) {
       console.warn("외부 포트폴리오 읽기 실패", e);
-      return [];
+      return null;   // 실패(빈 목록과 구분) — 화면은 키르 포트폴리오만으로 뜨고 '모집 중'을 단정하지 않는다
     }
   }
 
