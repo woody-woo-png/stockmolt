@@ -11,6 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 스크립트·데이터 주소의 ?v= 를 이번 커밋으로 바꿔 브라우저 캐시를 무효화한다.
+      # (Cloudflare 기본 브라우저 캐시 4시간이 site/_headers 보다 우선 → 새 화면 + 예전 sm.js 섞임 방지, 2026-12-14)
+      - name: Bust browser cache for js/data
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i -E "s#((js|data)/[a-z_.]+\.js)\?v=[A-Za-z0-9]+#\1?v=${V}#g" site/*.html
+          grep -c "?v=${V}" site/index.html site/kir.html site/fund.html
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
