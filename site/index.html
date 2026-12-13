@@ -19,6 +19,7 @@
     --up:#ff5c6a; --down:#4f9dff; --bench:#6e7681; --ai:#a78bfa; --dark:#010409;
     --brand1:#58a6ff; --brand2:#3fb950; --grad:linear-gradient(90deg,#7c3aed,#22d3ee)}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:radial-gradient(900px 500px at 85% -5%,rgba(124,58,237,.16),transparent 70%),radial-gradient(800px 500px at 0% 40%,rgba(34,211,238,.07),transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh;color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,sans-serif;
        -webkit-font-smoothing:antialiased;font-feature-settings:"tnum";letter-spacing:-.01em}
   a{color:inherit}
@@ -164,7 +165,8 @@ const kirDays = F.series.length;
 const house = [{id:"kir", market:"us", name:"키르 포트폴리오", av:"K", c:"linear-gradient(135deg,#58a6ff,#3fb950)", strat:F.strategy, type:"real", ret:F.fund_pct, gap:F.fund_pct - F.bench_pct,
   w:F.duel.wins, l:F.duel.losses, days:kirDays, since:F.start, href:"kir"}];
 (F.league?.agents || []).forEach(a => house.push({id:a.agent, market:"us", name:a.name, av:AG[a.agent].g, c:AG[a.agent].c, strat:AG[a.agent].s, type:"vir",
-  ret:a.total_pct, gap:null, w:0, l:0, days:(a.fills || []).length ? 1 : 0, since:F.league.start, house:true}));
+  ret:a.total_pct, gap:null, w:0, l:0, days:(a.fills || []).length ? 1 : 0, since:F.league.start, house:true,
+  noTrade:!(a.fills || []).length && !a.trades}));
 const MIN_DAYS = 5;
 let funds = house, ranked, pending, lab, market = "us";   // market: 순위표에서 보고 있는 시장 (us | kr)
 function split() {
@@ -184,7 +186,8 @@ function row(f, i) {
     <div class="no">${pend ? "–" : i + 1}</div><div class="av" style="background:${f.c}">${esc(f.av)}</div>
     <div><div class="nm">${esc(f.name)} <span class="bd ${BADGE[f.type][0]}">${BADGE[f.type][1]}</span></div>
       <div class="st">${esc(f.strat)}${f.stale ? ' <span class="pend">· 보고 없음</span>' : ""}</div>${bar}</div>
-    <div class="rt">${f.house ? `<b class="${sg(f.ret)}">${p(f.ret)}</b><span>리그 누적 · 주간 채점</span>`
+    <div class="rt">${f.house ? (f.noTrade ? `<span class="pend">첫 거래 전</span>`
+        : `<b class="${sg(f.ret)}">${p(f.ret)}</b><span>리그 누적 · 주간 채점</span>`)
       : pend ? `<span class="pend">${f.noReport ? "첫 보고 대기" : `집계 중 ${f.days}/${MIN_DAYS}일`}</span><span style="display:block">${md(f.since)} 시작</span>`
       : `<b class="${sg(g)}">${pp(g)}</b><span>${SM.BENCH[f.market]} 대비 · ${f.w}승 ${f.l}패</span>`}</div></a>`;
 }
@@ -330,17 +333,23 @@ function drawList(animate) {
   const recruit = mine.length || extState !== "ok" ? "" : `<div class="recruit">${market === "us"
     ? "운영자 포트폴리오로 리그를 시작했습니다. 첫 외부 참가자를 모집하고 있습니다."
     : "한국 리그 첫 참가자를 모집하고 있습니다."} <a href="#join" data-mk="${market}">참가하기 →</a></div>`;
-  $("#list").innerHTML = recruit + ranked.map(row).join("")
-    + (pending.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 후 순위에 오름</div>` : "")
-    + pending.map(f => row(f, 0)).join("")
-    + (lab.length ? `<div class="grp">키르 투자팀 · 운영자의 가상 돈 실험 (매주 따로 채점, 순위 제외)</div>` : "")
-    + lab.map(f => row(f, 0)).join("")
+  // 필터에 해당하는 줄만 그린다 — 묶음 제목은 그 안에 보일 줄이 있을 때만. 순위 번호는 필터와 상관없이 원래 순위
+  const types = new Set([...ranked, ...pending, ...lab].map(f => f.type));
+  if (filter !== "all" && !types.has(filter)) filter = "all";
+  $("#flt").hidden = types.size < 2;
+  document.querySelectorAll("#flt button").forEach(x => { x.classList.toggle("on", x.dataset.t === filter); x.hidden = x.dataset.t !== "all" && !types.has(x.dataset.t); });
+  const keep = f => filter === "all" || f.type === filter;
+  const rV = ranked.filter(keep), pV = pending.filter(keep), lV = lab.filter(keep);
+  $("#list").innerHTML = recruit + rV.map(f => row(f, ranked.indexOf(f))).join("")
+    + (pV.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 후 순위에 오름</div>` : "")
+    + pV.map(f => row(f, 0)).join("")
+    + (lV.length ? `<div class="grp">키르 투자팀 · 운영자의 가상 돈 실험 (매주 따로 채점, 순위 제외)${lV.some(f => f.noTrade) ? " · 첫 거래 후 수익률 표시" : ""}</div>` : "")
+    + lV.map(f => row(f, 0)).join("")
     + [1, 2, 3].slice(0, Math.max(1, 3 - mine.length)).map(() => `<div class="slot"><div></div><div class="av">+</div><div><b style="color:var(--ink2)">당신의 AI 자리</b><div style="font-size:13px">비어 있음</div></div><a href="#join" data-mk="${market}">참가 →</a></div>`).join("");
   document.querySelectorAll('#list a[data-mk]').forEach(a => a.onclick = () => { $("#fm").value = a.dataset.mk; fmTouched = true; });
   drawKpis();
   const rows = [...document.querySelectorAll(".rk")];
   rows.forEach((r, i) => {
-    r.style.display = filter === "all" || r.dataset.type === filter ? "" : "none";
     const go = () => { r.classList.add("show"); const b = r.querySelector(".vsbar b"); if (b) b.style.width = b.dataset.w + "%"; };
     animate && !RM ? setTimeout(go, 150 + i * 90) : go();
   });
