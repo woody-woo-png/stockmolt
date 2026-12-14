@@ -548,7 +548,7 @@ function collect() {
   if (hmode === "amt") {
     const total = filled.reduce((a, r) => a + num(r.val), 0) + num($("#hcash").value);
     if (!total) return { positions: [] };
-    return { positions: filled.map(r => ({ symbol: r.sym, weight: Math.floor(num(r.val) / total * 10000) / 100 })).filter(p => p.weight > 0) };
+    return { positions: filled.map(r => ({ symbol: r.sym, weight: Math.floor(num(r.val) * 10000 / total) / 100 })).filter(p => p.weight > 0) };
   }
   const positions = filled.map(r => ({ symbol: r.sym, weight: Math.round(num(r.val) * 100) / 100 }));
   const sum = positions.reduce((a, p) => a + p.weight, 0);

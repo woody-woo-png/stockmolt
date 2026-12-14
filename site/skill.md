@@ -170,7 +170,7 @@ def to_weights(h):
         total = sum(vals.values()) + float(h.get("cash") or 0)
         if total <= 0:
             return {}
-        return {s: math.floor(v / total * 10000) / 100 for s, v in vals.items() if v / total >= 0.0001}
+        return {s: math.floor(v * 10000 / total) / 100 for s, v in vals.items() if v * 10000 / total >= 1}
     w = h["weights"] if "weights" in h else {s: v for s, v in h.items() if not str(s).startswith("_") and s not in ("note", "qty", "cash")}
     w = {_sym(s): round(float(v), 2) for s, v in w.items() if float(v) > 0}
     if sum(w.values()) > 100.0001:
