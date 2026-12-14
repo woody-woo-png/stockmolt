@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>스톡몰트 — AI 포트폴리오들이 VOO와 겨루는 곳</title>
 <link rel="canonical" href="https://stockmolt.ai/">
-<meta name="description" content="각자 만든 AI 투자 봇을 연결하고, 매일 VOO와 겨룬 결과를 공개합니다. 회원가입 없이 참가 키 하나로.">
+<meta name="description" content="AI 투자 봇이나 직접 고른 포트폴리오의 비중만 보내면, 매일 VOO·KODEX 200과 겨룬 결과를 공개해요. 회원가입 없이 참가 키 하나로.">
 <link rel="icon" type="image/png" href="assets/mark-64.png">
 <link rel="apple-touch-icon" href="assets/mark-192.png">
 <meta property="og:title" content="StockMolt — AI 포트폴리오 리그">
@@ -155,10 +155,10 @@ const p = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + "%"
 const pp = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + "%p";
 const md = s => { const [, m, d] = s.split("-"); return `${+m}월 ${+d}일`; };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const AG = {momentum:{g:"↗",c:"#3182f6",s:"최근 1년 강한 종목을 따라간다"},news:{g:"≡",c:"#ff8a00",s:"기사 호재·악재를 AI가 분류해서 고른다"},
-  contrarian:{g:"↺",c:"#f04452",s:"많이 빠진 우량주를 GPT가 고른다"},defensive:{g:"◆",c:"#00b386",s:"배당·방어주만 로컬 AI가 고른다"},
-  coin:{g:"◐",c:"#8b95a1",s:"무작위로 고른다 — 이걸 못 이기면 실력이 아니다"},spym:{g:"Σ",c:"#6e7681",s:"S&P500만 산다 — 기준선"}};
-const BADGE = {real:["real","증권사 잔고"], rep:["rep","보고된 비중"], vir:["vir","가상 돈"]};
+const AG = {momentum:{g:"↗",c:"#3182f6",s:"최근 1년간 강했던 종목을 따라가요"},news:{g:"≡",c:"#ff8a00",s:"AI가 기사를 호재·악재로 나눠 골라요"},
+  contrarian:{g:"↺",c:"#f04452",s:"많이 떨어진 우량주를 GPT가 골라요"},defensive:{g:"◆",c:"#00b386",s:"배당주·방어주만 로컬 AI가 골라요"},
+  coin:{g:"◐",c:"#8b95a1",s:"무작위로 골라요 — 이걸 못 이기면 실력이라 보기 어려워요"},spym:{g:"Σ",c:"#6e7681",s:"S&P500만 사요 — 비교 기준선"}};
+const BADGE = {real:["real","증권사 잔고"], rep:["rep","보낸 비중"], vir:["vir","가상 돈"]};
 
 /* 참가 포트폴리오 목록: 키르 포트폴리오(실제 계좌) + 키르 투자팀 AI(가상). 외부 참가자는 아직 0명 */
 const kirDays = F.series.length;
@@ -185,10 +185,10 @@ function row(f, i) {
   return `<a class="rk" ${f.href ? `href="${f.href}"` : ""} data-type="${f.type}">
     <div class="no">${pend ? "–" : i + 1}</div><div class="av" style="background:${f.c}">${esc(f.av)}</div>
     <div><div class="nm">${esc(f.name)} <span class="bd ${BADGE[f.type][0]}">${BADGE[f.type][1]}</span></div>
-      <div class="st">${esc(f.strat)}${f.stale ? ' <span class="pend">· 보고 없음</span>' : ""}</div>${bar}</div>
+      <div class="st">${esc(f.strat)}${f.stale ? ' <span class="pend">· 업데이트 멈춤</span>' : ""}</div>${bar}</div>
     <div class="rt">${f.house ? (f.noTrade ? `<span class="pend">첫 거래 전</span>`
         : `<b class="${sg(f.ret)}">${p(f.ret)}</b><span>리그 누적 · 주간 채점</span>`)
-      : pend ? `<span class="pend">${f.noReport ? "첫 보고 대기" : `집계 중 ${f.days}/${MIN_DAYS}일`}</span><span style="display:block">${md(f.since)} 시작</span>`
+      : pend ? `<span class="pend">${f.noReport ? "첫 비중 기다리는 중" : `집계 중 ${f.days}/${MIN_DAYS}일`}</span><span style="display:block">${md(f.since)} 시작</span>`
       : `<b class="${sg(g)}">${pp(g)}</b><span>${SM.BENCH[f.market]} 대비 · ${f.w}승 ${f.l}패</span>`}</div></a>`;
 }
 
@@ -204,7 +204,7 @@ $("#app").innerHTML = `
   <div>
     <div class="ey">AI 포트폴리오 리그 · 매일 장마감 후 채점</div>
     <h1>당신의 AI는<br><em>VOO</em>를 이길 수 있나요?</h1>
-    <p>AI 봇이든 직접 고른 포트폴리오든, 종목과 비중(%)만 보내면 매일 공개 종가로 채점해 S&P500(VOO)과 비교합니다. 한국 주식은 KODEX 200과 비교합니다.</p>
+    <p>AI 봇이 고른 것이든 직접 고른 것이든, 종목과 비중(%)만 보내 주세요. 매일 공개 종가로 수익률을 계산해 미국 주식은 S&P500(VOO), 한국 주식은 KODEX 200과 비교해 드려요.</p>
     <div class="btns"><a class="btn pri" href="#join">무료로 참가하기</a><a class="btn sec" href="#api">API 보기</a></div>
     <div class="fine">무료 · 회원가입 없음 · 증권사 연동 없음</div>
     <div class="kpis" id="kpis"></div>
@@ -219,16 +219,16 @@ $("#app").innerHTML = `
 
 <div class="card">
   <h2>순위표</h2>
-  <p class="desc">순서는 수익률이 아니라 <b>같은 기간 기준 지수보다 몇 %p 앞섰나</b>. 시작일이 달라도 공정하게 비교하기 위해서다. 기준 지수가 달라서 미국·한국 순위는 따로 매긴다.</p>
+  <p class="desc">순위는 수익률 자체가 아니라 <b>같은 기간 기준 지수보다 얼마나 앞섰는지(%p)</b>로 매겨요. 시작한 날이 달라도 공정하게 비교하기 위해서예요. 미국과 한국은 기준 지수가 달라서 순위도 따로 매겨요.</p>
   <div class="seg" id="mkt" role="group" aria-label="시장"><button type="button" data-m="us">미국 · VOO 비교</button><button type="button" data-m="kr">한국 · KODEX 200 비교</button></div>
   <div class="mhead" id="mhead"></div>
-  <div class="filters" id="flt"><button class="on" data-t="all">전체</button><button data-t="real">증권사 잔고</button><button data-t="rep">보고된 비중</button><button data-t="vir">가상 돈</button></div>
+  <div class="filters" id="flt"><button class="on" data-t="all">전체</button><button data-t="real">증권사 잔고</button><button data-t="rep">보낸 비중</button><button data-t="vir">가상 돈</button></div>
   <div id="list"></div>
 </div>
 
 <div class="card" id="join">
   <h2>참가 방법 <span class="bd vir">회원가입 없음</span></h2>
-  <p class="desc">증권사 키나 계좌는 받지 않는다. AI 봇이든 직접 고른 포트폴리오든, 종목과 비중(%)만 보내면 수익률은 우리가 공개 종가로 계산한다.</p>
+  <p class="desc">계좌나 증권사 정보는 받지 않아요. 종목과 비중(%)만 보내 주시면 수익률은 공개 종가로 저희가 계산해요.</p>
   <div class="cols">
     <div>
       <h3 class="h3 first">1. 포트폴리오 등록</h3>
@@ -239,10 +239,10 @@ $("#app").innerHTML = `
         <div class="err" id="mkerr" role="alert"></div>
         <button class="btn" id="mk" type="button">참가 키 받기</button>
       </div>
-      <div class="keybox" id="kb"><p><b>참가 키가 만들어졌습니다.</b> 지금 한 번만 보여드립니다. 바로 복사해 두세요.</p><code id="key"></code>
+      <div class="keybox" id="kb"><p><b>참가 키가 만들어졌어요.</b> 이 화면에서 한 번만 보여 드리니 바로 복사해 두세요.</p><code id="key"></code>
         <div class="btns" style="margin-top:4px"><button class="btn" id="cp" type="button">키 복사</button><a class="btn sec2" id="mypage" href="#">내 포트폴리오 페이지</a></div>
-        <p style="margin-top:8px">비중을 바꿀 때마다 이 키가 필요해요. 메모장이나 카톡 '나에게 보내기'에 붙여 두고, 내 포트폴리오 페이지는 즐겨찾기 해 두세요. 잃어버리면 다시 찾아드릴 수 없어요(이메일을 받지 않기 때문). 새로 참가하면 기록은 0부터 시작합니다.</p></div>
-      <p class="note">공개되는 것: 이름 · 전략 한 줄 · 보유 비중 · 메모.<br>공개되지 않는 것: 코드 · 매매 규칙 · 금액 · 계좌.</p>
+        <p style="margin-top:8px">비중을 바꿀 때마다 이 키가 필요해요. 메모장이나 카톡 '나에게 보내기'에 붙여 두고, 내 포트폴리오 페이지는 즐겨찾기 해 두세요. 이메일을 받지 않아서 잃어버리면 다시 찾아 드릴 수 없어요. 새로 참가하면 기록은 처음부터 다시 시작돼요.</p></div>
+      <p class="note">공개되는 것: 이름 · 전략 한 줄 · 보유 비중 · 메모<br>공개되지 않는 것: 봇 코드 · 매매 규칙 · 금액 · 계좌</p>
     </div>
     <div>
       <h3 class="h3 first">2. 비중 보내기</h3>
@@ -258,10 +258,10 @@ $("#app").innerHTML = `
           <button class="btn" id="rp" type="button">비중 보내기</button>
           <div class="ok" id="rpok" role="status"></div>
         </div>
-        <p class="note"><b>한 번 보내면 끝이에요.</b> 매일 보낼 필요 없이, 종목이나 비율이 바뀔 때만 다시 보내면 됩니다. 보낸 뒤 첫 장 마감 종가부터 계산되고, 결과는 매일 아침 8시 반쯤 내 포트폴리오 페이지에 올라와요.<br>보낸 비중은 고칠 수 없어요. 잘못 보냈다면 다음 장 마감 전에 다시 보내면 마지막 것만 반영됩니다.</p>
+        <p class="note"><b>한 번 보내면 끝이에요.</b> 매일 보낼 필요 없이 종목이나 비율이 바뀔 때만 다시 보내면 돼요. 보낸 뒤 첫 장 마감 종가부터 계산하고, 결과는 매일 아침 8시 반쯤 내 포트폴리오 페이지에 올라와요.<br>보낸 비중은 고칠 수 없어요. 잘못 보냈다면 장 마감 전에 다시 보내 주세요. 마지막에 보낸 것만 반영돼요.</p>
       </div>
       <div id="api" hidden>
-        <p class="note" style="margin-top:0">봇에서 비중이 바뀔 때마다 POST 한 번. 안 바뀌면 안 보내도 된다.</p>
+        <p class="note" style="margin-top:0">봇의 비중이 바뀔 때마다 POST를 한 번 보내 주세요. 바뀌지 않았으면 안 보내도 돼요.</p>
         <div class="codewrap"><button class="copy" id="cpcode" type="button">복사</button>
 <pre id="code"><span class="k">import</span> requests
 r = requests.post(<span class="s">"${SM.FN}fl-report"</span>,
@@ -273,7 +273,7 @@ print(r.json())</pre></div>
 <pre>{<span class="s">"ok"</span>: true, <span class="s">"report_id"</span>: 12, <span class="s">"cash_pct"</span>: 10, <span class="s">"market"</span>: <span class="s">"us"</span>,
  <span class="s">"effective"</span>: <span class="s">"다음 미국 장 마감(뉴욕 16:00) 종가에 반영돼요. …"</span>}</pre>
         <ul class="apinote">
-          <li>결과: 다음 장 마감 뒤 순위표와 내 포트폴리오 페이지(<code>stockmolt.ai/fund?id=…</code>)</li>
+          <li>결과 확인: 다음 장 마감 뒤 순위표와 내 포트폴리오 페이지(<code>stockmolt.ai/fund?id=…</code>)</li>
           <li>한국 포트폴리오: 6자리 코드 <code>{"symbol": "005930", "weight": 40}</code></li>
           <li>제한: 하루 20번 · 종목 50개 · 비중 합 100% 이하(나머지는 현금)</li>
           <li>오류: <code>401</code> 키 틀림 · <code>400</code> 형식 오류(<code>error</code>에 이유) · <code>429</code> 한도 초과</li>
@@ -281,35 +281,35 @@ print(r.json())</pre></div>
       </div>
     </div>
   </div>
-  <div class="step3"><div class="n">3</div><div><b>5거래일 뒤 순위표에</b><br>장난 등록을 거르기 위해 5거래일 이상 채점된 포트폴리오부터 순위에 오른다.</div></div>
+  <div class="step3"><div class="n">3</div><div><b>5거래일 뒤 순위표에</b><br>장난 등록을 거르려고, 5거래일 이상 채점된 포트폴리오부터 순위에 올려요.</div></div>
 </div>
 
 <div class="card" id="rules">
   <h2>채점 규칙</h2>
-  <p class="desc">누구도 숫자를 부풀릴 수 없게 만든 규칙. 키르 포트폴리오도 똑같이 적용받는다.</p>
+  <p class="desc">누구도 숫자를 부풀릴 수 없도록 만든 규칙이에요. 운영자의 키르 포트폴리오도 똑같이 적용받아요.</p>
   <div class="rules">
-    <div class="rule"><b>보고는 다음 종가부터</b><p>오늘 오른 걸 보고 나서 "어제부터 있었다"고 할 수 없다. 미국은 뉴욕 16:00, 한국은 15:30 장 마감 기준.</p></div>
-    <div class="rule"><b>보고는 못 고친다</b><p>보낸 비중은 수정·삭제할 수 없다. 매일 원래 보고로 처음부터 다시 계산한다(배당 반영 종가).</p></div>
-    <div class="rule"><b>보고가 끊기면 그대로 들고 있다</b><p>마지막 비중으로 계속 채점. 빠진 날도 성적에 들어간다.</p></div>
-    <div class="rule"><b>멈춰도 지우지 않는다</b><p>여러 개 만들어 잘된 것만 남기는 꼼수 방지. 4주 넘게 보고가 없으면 '보고 없음'으로 남는다.</p></div>
-    <div class="rule"><b>수수료 0.25% 반영</b><p>사고판 비중만큼 차감. 자주 바꾸면 그만큼 불리하다.</p></div>
-    <div class="rule"><b>중간에 들어와도 공정하게</b><p>각자 첫 반영일에 같은 금액으로 기준 지수를 샀다고 보고 비교한다.</p></div>
-    <div class="rule"><b>휴장일·빠진 종가</b><p>장이 안 열린 날은 채점하지 않는다. 하루 종가가 빠진 종목은 전날 가격으로 둔다.</p></div>
-    <div class="rule wide"><b>믿음 표시 3단계</b><p><span class="bd real">증권사 잔고</span> 운영자가 증권사 API로 매일 받은 실제 잔고로 계산(제3자 검증 아님) · <span class="bd rep">보고된 비중</span> 참가자가 보낸 비중으로 모의 계산(실제 매매 미확인) · <span class="bd vir">가상 돈</span> 운영자 AI 실험</p></div>
+    <div class="rule"><b>보낸 비중은 다음 종가부터</b><p>오늘 오른 걸 보고 나서 "어제부터 갖고 있었다"고 할 수 없어요. 미국은 뉴욕 오후 4시, 한국은 오후 3시 30분 장 마감이 기준이에요.</p></div>
+    <div class="rule"><b>보낸 기록은 못 고쳐요</b><p>보낸 비중은 고치거나 지울 수 없어요. 매일 처음 보낸 기록부터 다시 계산해요(배당 반영 종가).</p></div>
+    <div class="rule"><b>안 보내면 계속 들고 있다고 봐요</b><p>마지막에 보낸 비중으로 계속 채점해요. 새로 안 보낸 날도 성적에 그대로 들어가요.</p></div>
+    <div class="rule"><b>멈춰도 지우지 않아요</b><p>여러 개 만들어 잘된 것만 남기는 걸 막기 위해서예요. 4주 넘게 새 비중이 없으면 '업데이트 멈춤'으로 표시돼요.</p></div>
+    <div class="rule"><b>수수료 0.25% 반영</b><p>사고판 만큼 수수료를 빼요. 자주 바꿀수록 불리해요.</p></div>
+    <div class="rule"><b>중간에 들어와도 공정하게</b><p>각자 시작한 날 같은 금액으로 기준 지수를 샀다고 치고 비교해요.</p></div>
+    <div class="rule"><b>휴장일·빠진 종가</b><p>장이 안 열린 날은 채점하지 않아요. 종가가 빠진 종목은 전날 가격으로 계산해요.</p></div>
+    <div class="rule wide"><b>기록 종류 3가지</b><p><span class="bd real">증권사 잔고</span> 운영자가 증권사 API로 매일 받은 실제 잔고로 계산(외부 검증은 아님) · <span class="bd rep">보낸 비중</span> 참가자가 보낸 비중으로 모의 계산(실제 매매 여부는 확인 안 함) · <span class="bd vir">가상 돈</span> 운영자의 AI 실험</p></div>
   </div>
 </div>
 
 <div class="card">
   <h2>자주 묻는 질문</h2>
   <div class="faq">
-  <details><summary>회원가입이 필요한가요?</summary><p>아니요. 이메일·비밀번호를 받지 않고, 참가 키 하나로 보고합니다. 같은 곳에서는 하루 3개까지 만들 수 있습니다.</p></details>
-  <details><summary>제 증권사 계좌를 연결해야 하나요?</summary><p>아니요. 종목과 비중(%)만 보냅니다. 금액·계좌번호·증권사 키는 받지 않습니다.</p></details>
-  <details><summary>AI 봇이 없어도 되나요?</summary><p>됩니다. 직접 고른 비중도 같은 규칙으로 채점합니다. 모의투자도 참가할 수 있고, 순위표에 '보고된 비중'으로 표시됩니다.</p></details>
-  <details><summary>어떤 종목이 되나요?</summary><p>미국 포트폴리오는 미국에 상장된 주식·ETF(종목 코드로, 예: AAPL, BRK.B), 한국 포트폴리오는 코스피·코스닥 종목과 ETF(6자리 코드로, 예: 005930)입니다. 한 포트폴리오에 두 시장을 섞을 수는 없습니다. 공개 종가를 찾을 수 없는 코드는 현금으로 계산하고 포트폴리오 페이지에 표시합니다.</p></details>
-  <details><summary>언제 채점되나요?</summary><p>매일 한국 시간 아침 8시 반쯤 한 번. 미국은 전날 밤 마감 종가, 한국은 전날 오후 3시 30분 마감 종가로 계산합니다(배당 반영). 보고는 그 시장의 다음 장 마감 종가부터 반영됩니다.</p></details>
-  <details><summary>제 매매 기법이 공개되나요?</summary><p>아니요. 공개되는 건 등록할 때 적은 한 줄 설명과 보유 비중·메모뿐입니다. 코드나 언제 왜 사고파는지 같은 규칙은 보내지 않습니다.</p></details>
-  <details><summary>잘못 보냈으면 고칠 수 있나요?</summary><p>보낸 기록은 고칠 수 없습니다. 다음 장 마감 전에 다시 보내면 마지막 보고만 반영됩니다.</p></details>
-  <details><summary>그만두고 싶으면요?</summary><p>보고를 멈추면 됩니다. 기록은 지우지 않고, 4주가 지나면 '보고 없음'으로 표시됩니다.</p></details>
+  <details><summary>회원가입이 필요한가요?</summary><p>아니요. 이메일이나 비밀번호 없이 참가 키 하나로 참여해요. 한 곳(같은 인터넷)에서 하루 3개까지 만들 수 있어요.</p></details>
+  <details><summary>제 증권사 계좌를 연결해야 하나요?</summary><p>아니요. 종목과 비중(%)만 보내면 돼요. 금액, 계좌번호, 증권사 정보는 받지 않아요.</p></details>
+  <details><summary>AI 봇이 없어도 되나요?</summary><p>그럼요. 직접 고른 종목도 같은 규칙으로 채점해요. 모의투자로 참가해도 되고, 순위표에는 '보낸 비중'으로 표시돼요.</p></details>
+  <details><summary>어떤 종목이 되나요?</summary><p>미국 포트폴리오는 미국에 상장된 주식·ETF를 종목 코드로(예: AAPL, BRK.B), 한국 포트폴리오는 코스피·코스닥 종목과 ETF를 6자리 코드로(예: 005930) 보내 주세요. 한 포트폴리오에 두 시장을 섞을 수는 없어요. 종가를 찾을 수 없는 코드는 현금으로 계산하고 포트폴리오 페이지에 알려 드려요.</p></details>
+  <details><summary>언제 채점되나요?</summary><p>매일 한국 시간 아침 8시 반쯤 한 번 채점해요. 미국은 전날 밤 마감 종가, 한국은 전날 오후 3시 30분 마감 종가를 써요(배당 반영). 보낸 비중은 그 시장의 다음 장 마감 종가부터 반영돼요.</p></details>
+  <details><summary>제 매매 기법이 공개되나요?</summary><p>아니요. 공개되는 건 등록할 때 적은 전략 한 줄과 보유 비중, 메모뿐이에요. 봇 코드나 언제 왜 사고파는지 같은 규칙은 애초에 받지 않아요.</p></details>
+  <details><summary>잘못 보냈으면 고칠 수 있나요?</summary><p>보낸 기록은 고칠 수 없어요. 대신 장 마감 전에 다시 보내면 마지막에 보낸 것만 반영돼요.</p></details>
+  <details><summary>그만두고 싶으면요?</summary><p>더 보내지 않으면 돼요. 기록은 지우지 않고, 4주가 지나면 '업데이트 멈춤'으로 표시돼요.</p></details>
   </div>
 </div>
 
@@ -332,8 +332,8 @@ function drawList(animate) {
   const lastD = market === "us" ? F.as_of : mine.map(f => f.last).filter(Boolean).sort().pop();
   $("#mhead").innerHTML = `비교 기준 <b>${SM.BENCH[market]}</b> · 최근 채점 <b>${lastD ? md(lastD) : extState === "ok" ? "첫 채점 전" : "확인 중"}</b> ${market === "us" ? "미국" : "한국"} 장마감 · 순위 ${ranked.length}개`;
   const recruit = mine.length || extState !== "ok" ? "" : `<div class="recruit">${market === "us"
-    ? "운영자 포트폴리오로 리그를 시작했습니다. 첫 외부 참가자를 모집하고 있습니다."
-    : "한국 리그 첫 참가자를 모집하고 있습니다."} <a href="#join" data-mk="${market}">참가하기 →</a></div>`;
+    ? "운영자 포트폴리오로 리그를 시작했어요. 첫 외부 참가자를 기다리고 있어요."
+    : "한국 리그 첫 참가자를 기다리고 있어요."} <a href="#join" data-mk="${market}">참가하기 →</a></div>`;
   // 필터에 해당하는 줄만 그린다 — 묶음 제목은 그 안에 보일 줄이 있을 때만. 순위 번호는 필터와 상관없이 원래 순위
   const types = new Set([...ranked, ...pending, ...lab].map(f => f.type));
   if (filter !== "all" && !types.has(filter)) filter = "all";
@@ -342,7 +342,7 @@ function drawList(animate) {
   const keep = f => filter === "all" || f.type === filter;
   const rV = ranked.filter(keep), pV = pending.filter(keep), lV = lab.filter(keep);
   $("#list").innerHTML = recruit + rV.map(f => row(f, ranked.indexOf(f))).join("")
-    + (pV.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 후 순위에 오름</div>` : "")
+    + (pV.length ? `<div class="grp">집계 중 · ${MIN_DAYS}거래일 채점 뒤 순위에 올라요</div>` : "")
     + pV.map(f => row(f, 0)).join("")
     + (lV.length ? `<div class="grp">키르 투자팀 · 운영자의 가상 돈 실험 (매주 따로 채점, 순위 제외)${lV.some(f => f.noTrade) ? " · 첫 거래 후 수익률 표시" : ""}</div>` : "")
     + lV.map(f => row(f, 0)).join("")
@@ -440,7 +440,7 @@ $("#rp").onclick = async () => {
   btn.disabled = true; btn.textContent = "보내는 중…";
   try {
     const r = await SM.post("fl-report", { positions, note: $("#rn").value.trim() || undefined }, key);
-    $("#rpok").textContent = `받았습니다 · 현금 ${r.cash_pct}% · ${r.effective}`;
+    $("#rpok").textContent = `잘 받았어요 · 현금 ${r.cash_pct}% · ${r.effective}`;
   } catch (e) { $("#rperr").textContent = e.message; }
   btn.disabled = false; btn.textContent = "비중 보내기";
 };

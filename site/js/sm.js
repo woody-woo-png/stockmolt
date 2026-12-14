@@ -3,7 +3,7 @@ window.SM = (() => {
   const URL_ = "https://oyatbvqpilvbhqpiafwp.supabase.co";
   const ANON = "sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0";
   const FN = URL_ + "/functions/v1/";
-  const STALE_DAYS = 28; // 마지막 보고가 이보다 오래되면 '보고 없음'
+  const STALE_DAYS = 28; // 마지막 보고가 이보다 오래되면 '업데이트 멈춤'
   const BENCH = { us: "VOO", kr: "KODEX 200" }; // 시장별 기준 지수 (채점: scripts/fl_core.py MARKETS)
 
   async function get(path) {
@@ -63,7 +63,7 @@ window.SM = (() => {
       const t = part.trim();
       if (!t || /^(cash|현금)/i.test(t)) continue;
       const m = t.match(/^([A-Za-z0-9][A-Za-z0-9.\-]{0,9})(?:\s*[:=]\s*|\s+)(\d+(?:\.\d+)?)\s*%?$/);
-      if (!m) throw new Error(`"${t}" — '종목 비중' 형식으로 적어 주세요 (예: NVDA 30, 005930 40)`);
+      if (!m) throw new Error(`"${t}" — '종목 비율' 형식으로 적어 주세요 (예: NVDA 30, 005930 40)`);
       out.push({ symbol: m[1].toUpperCase(), weight: +m[2] });
     }
     return out;

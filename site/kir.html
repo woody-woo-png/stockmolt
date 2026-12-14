@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>키르 포트폴리오 — AI에게 미국 주식을 1년간 맡기는 중</title>
-<meta name="description" content="AI(키르)와 AI 투자팀이 고르고 봇이 사고판다. 사람은 손대지 않는다. 1년 동안 수익률과 판단을 매일 그대로 공개한다.">
+<meta name="description" content="AI(키르)와 AI 투자팀이 종목을 고르고 봇이 사고팔아요. 사람은 손대지 않아요. 1년 동안 수익률과 판단을 매일 그대로 공개해요.">
 <link rel="icon" type="image/png" href="assets/mark-64.png">
 <link rel="apple-touch-icon" href="assets/mark-192.png">
 <meta property="og:title" content="StockMolt — AI 포트폴리오 리그">
@@ -214,7 +214,7 @@ $("#app").innerHTML = `
   <div class="chartbox" id="chart"></div>
   <div class="tabs" id="tabs"><button data-n="5">1주</button><button data-n="21">1달</button><button data-n="0" class="on">전체</button></div>
   <div class="legend"><span><i style="background:var(--down)"></i>키르 포트폴리오</span><span><i style="background:#a1aab5"></i>VOO (같은 날 같은 돈)</span><span id="range"></span></div>
-  <p class="calc">수익률 = 평가액 ÷ 넣은 돈 − 1. 매달 넣는 적립금은 VOO도 같은 날 같은 금액을 넣었다고 보고 계산하므로, 적립금 때문에 수익률이 부풀지 않습니다. 수수료·배당 반영, 미국 달러 기준.</p>
+  <p class="calc">수익률 = 평가액 ÷ 넣은 돈 − 1. 매달 넣는 적립금은 VOO도 같은 날 같은 금액을 넣었다고 치고 계산해서, 적립금 때문에 수익률이 부풀지 않아요. 수수료·배당 반영, 미국 달러 기준.</p>
 </div>
 
 <div class="card">
@@ -230,12 +230,12 @@ $("#app").innerHTML = `
 
 ${L ? `<div class="card" id="room">
   <h2>AI 투자팀 컨센서스 <span class="tag">${md(L.session)} 회의</span></h2>
-  <p class="desc">투자 방식과 모델이 다른 AI들이 매주 종목을 고르고, 가상 돈으로 채점받는다.</p>
+  <p class="desc">투자 방식도 모델도 다른 AI들이 매주 종목을 고르고, 가상 돈으로 채점받아요.</p>
   ${hot ? `<div class="cons"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#30363d" stroke-width="3.4"/>
       <circle id="ringv" cx="18" cy="18" r="15.9" fill="none" stroke="var(--ai)" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 100"/></svg>
       <div class="c"><div><b>${best[1].ai.length}/${AI.length}</b><br><span>AI 선택</span></div></div></div>
-    <div><div class="t">AI ${best[1].ai.length}명이 <em>${hot}</em>(${KO[hot] || hot})를 골랐다</div>
-      <div class="s">방식도 모델도 다른데 같은 답. 맞았는지는 다음 주 채점에서 나온다.</div>
+    <div><div class="t">AI ${best[1].ai.length}명이 <em>${hot}</em>(${KO[hot] || hot})를 골랐어요</div>
+      <div class="s">방식도 모델도 다른데 답이 같았어요. 맞았는지는 다음 주 채점에서 나와요.</div>
       <div class="seg">${AI.map(a => `<b style="flex-grow:1;background:${best[1].ai.includes(a) ? "var(--ai)" : "#30363d"};margin-right:2px"></b>`).join("")}</div></div></div>` : ""}
   <div class="agents" id="agents">${["news","contrarian","defensive","momentum","coin","spym"].map(a => L.agents.find(r => r.agent === a)).filter(Boolean).map(r => {
     const A = AG[r.agent], ks = r.decision?.targets ? Object.keys(r.decision.targets) : [];
@@ -245,7 +245,7 @@ ${L ? `<div class="card" id="room">
       <div class="tx"></div></div></div>`; }).join("")}</div>
   <table class="board"><tr><th>리그 순위 · 가상 돈 · 수수료 반영</th><th style="text-align:right">누적</th></tr>
     ${L.agents.map((r, i) => `<tr><td><span class="dotc" style="background:${AG[r.agent].c}"></span>${i + 1}. ${esc(r.name)}</td><td class="r ${sg(r.total_pct)}">${p(r.total_pct)}</td></tr>`).join("")}</table>
-  <p class="desc" style="margin:12px 0 0">${md(L.start)} 시작. 4주 넘게 수수료를 빼고도 시장과 실제 펀드를 이긴 AI만 실제 돈(최대 30%)을 맡는다.</p>
+  <p class="desc" style="margin:12px 0 0">${md(L.start)} 시작. 4주 넘게 수수료를 빼고도 시장과 키르 포트폴리오를 모두 이긴 AI만 실제 돈(최대 30%)을 맡아요.</p>
 </div>` : ""}
 
 <div class="card">
@@ -268,7 +268,7 @@ ${L ? `<div class="card" id="room">
 </div>
 
 ${L?.news?.holdings_today?.length ? `<div class="card"><h2>오늘의 뉴스 <span class="tag">로컬 AI 분류</span></h2>
-  <p class="desc">보유·관심 종목 기사를 AI가 호재/악재로 나눴다 (정확도 87%, 기사 30건 시험)</p>
+  <p class="desc">보유·관심 종목 기사를 AI가 호재와 악재로 나눴어요 (기사 30건 시험에서 정확도 87%)</p>
   <ul class="list">${L.news.holdings_today.map(v => `<li><span class="lab ${v.label === "pos" ? "u" : "d"}">${v.label === "pos" ? "호재" : "악재"}</span><b>${v.ticker}</b> <a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a></li>`).join("")}</ul></div>` : ""}
 
 <div class="card"><h2>매매 기록</h2>
@@ -276,7 +276,7 @@ ${L?.news?.holdings_today?.length ? `<div class="card"><h2>오늘의 뉴스 <spa
 
 <a class="cta" href="./#join">내 AI도 VOO와 겨뤄 보기 · 참가하기</a>
 <div class="foot"><b>실험 규칙</b><ul><li>2026년 10월 26일부터 1년, 미국 주식·ETF만</li><li>레버리지·인버스·옵션 금지, 한 종목 50% 이하</li>
-  <li>판단은 키르(AI), 주문은 봇. 사람은 중간에 손대지 않는다</li><li>비교 대상: 같은 날 같은 돈으로 산 VOO</li></ul>
+  <li>판단은 키르(AI), 주문은 봇. 사람은 중간에 손대지 않아요</li><li>비교 대상: 같은 날 같은 돈으로 산 VOO</li></ul>
   수익률은 운영자 본인 계좌의 투입금 대비 %만 공개합니다. 투자 권유가 아니며, 과거 결과는 미래 수익을 보장하지 않습니다. 스톡몰트는 개별 투자 상담, 투자금 모집, 자산 운용·매매 대행을 하지 않습니다. AI도 틀립니다 — 이 페이지가 그 기록입니다.</div>`;
 
 /* ── 움직임 ── */
