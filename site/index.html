@@ -586,12 +586,12 @@ function drawMine() {
   const box = $("#mine");
   if (!my) { box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<div>이 기기에 저장된 내 포트폴리오 <b>${esc(my.name)}</b> · ${my.market === "kr" ? "한국" : "미국"} · <a href="fund?id=${esc(my.id)}">내 페이지</a></div>
+  box.innerHTML = `<div>${my.name ? `이 기기에 저장된 내 포트폴리오 <b>${esc(my.name)}</b>` : "이 기기에 내 참가 키가 저장돼 있어요"} · ${my.market === "kr" ? "한국" : "미국"}${my.id ? ` · <a href="fund?id=${esc(my.id)}">내 페이지</a>` : ""}</div>
     <div class="btns" style="margin-top:8px"><button class="btn sec2" id="loadlast" type="button">지난번 비중 불러오기</button><button class="btn sec2" id="forget" type="button">이 기기에서 지우기</button></div>`;
   $("#rk").value = my.key;
   $("#loadlast").onclick = async () => {
     let pos = null;
-    try { const r = await SM.get(`fl_reports?fund_id=eq.${my.id}&select=positions&order=received_at.desc&limit=1`); pos = r?.[0]?.positions || null; } catch { /* 아래 기억값 사용 */ }
+    if (my.id) try { const r = await SM.get(`fl_reports?fund_id=eq.${my.id}&select=positions&order=received_at.desc&limit=1`); pos = r?.[0]?.positions || null; } catch { /* 아래 기억값 사용 */ }
     pos = pos || my.last;
     if (!pos?.length) { $("#rperr").textContent = "아직 보낸 비중이 없어요"; return; }
     await loadSyms();
@@ -639,7 +639,9 @@ $("#rp").onclick = async () => {
   try {
     const r = await SM.post("fl-report", { positions: res.positions, note: $("#rn").value.trim() || undefined }, key);
     $("#rpok").textContent = `잘 받았어요! 현금 ${r.cash_pct}% · ${r.effective}`;
-    if (my && my.key === key) { my.last = res.positions; saveMy(my); }
+    // 다른 기기(PC·AI)에서 만든 키를 손으로 넣은 경우에도 이 기기에 기억 → 다음엔 '지난번 비중 불러오기'
+    if (!my || my.key !== key) my = { key, id: null, name: "", market: r.market || curMk() };
+    my.last = res.positions; saveMy(my); drawMine();
   } catch (e) { $("#rperr").textContent = e.message; }
   btn.disabled = false; btn.textContent = "보내기";
 };
