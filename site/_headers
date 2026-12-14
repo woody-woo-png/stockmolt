@@ -4,3 +4,10 @@
   Cache-Control: public, max-age=0, must-revalidate
 /data/*
   Cache-Control: public, max-age=0, must-revalidate
+# AI 에이전트가 읽는 설명서: 한글이 깨지지 않게 UTF-8 명시, 고치면 바로 반영
+/skill.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
