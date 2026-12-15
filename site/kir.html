@@ -224,7 +224,7 @@ $("#app").innerHTML = `
     <div class="stat"><div class="k">누적 전적</div><div class="v">${d.wins}승 ${d.losses}패</div>
       <div class="wl">${d.last10.map(w => `<i style="background:${w ? "var(--up)" : "var(--down)"}"></i>`).join("")}</div><div class="s">최근 10일</div></div>
     <div class="stat"><div class="k">다음 정기 판단</div><div class="v">D-${daysLeft}</div><div class="s">${md(F.next_decision)}</div></div>
-    <div class="stat"><div class="k">누적 수수료</div><div class="v">${F.fees_pct}%</div><div class="s">뒤진 폭의 대부분</div></div>
+    <div class="stat"><div class="k">누적 수수료</div><div class="v">${F.fees_pct}%</div><div class="s">${gap >= 0 ? "비용 내고도 VOO보다 앞섬" : (F.fees_pct + gap >= 0 ? "비용 없었으면 VOO보다 앞섬" : "실계좌 매매 비용")}</div></div>
   </div>
 </div>
 

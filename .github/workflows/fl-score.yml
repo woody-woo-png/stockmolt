@@ -2,7 +2,8 @@ name: Fund league daily scoring
 
 on:
   schedule:
-    - cron: "30 23 * * 1-5"   # 미국 장 마감 뒤 (한국 화~토 08:30)
+    - cron: "47 23 * * 1-5"   # 미국 장 마감 뒤 (한국 화~토 08:47)
+    - cron: "17 2 * * 2-6"    # 예비 (한국 화~토 11:17) — 예약 누락 대비, 매번 처음부터 다시 계산이라 두 번 돌아도 같음
   workflow_dispatch: {}
 
 concurrency:
