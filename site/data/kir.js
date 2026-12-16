@@ -1,9 +1,9 @@
 window.FUND = {
- "as_of": "2026-12-14",
+ "as_of": "2026-12-15",
  "start": "2026-10-26",
- "day": 49,
- "fund_pct": -9.27,
- "bench_pct": -8.57,
+ "day": 50,
+ "fund_pct": -10.53,
+ "bench_pct": -9.71,
  "fees_pct": 0.99,
  "strategy": "전략 v5 시작: 지수 SPYM 50% + 키르 선택 50%(가치주 SCHV 25% + 헬스케어 IYH 25%). 금리 인상·기술주 약세 국면 방어",
  "strategy_since": "2026-12-05",
@@ -182,19 +182,23 @@ window.FUND = {
    "d": "2026-12-14",
    "f": -9.27,
    "b": -8.57
+  },
+  {
+   "d": "2026-12-15",
+   "f": -10.53,
+   "b": -9.71
   }
  ],
  "duel": {
   "today": {
-   "d": "2026-12-14",
-   "f": -0.61,
-   "b": -1.13,
-   "win": true
+   "d": "2026-12-15",
+   "f": -1.38,
+   "b": -1.25,
+   "win": false
   },
   "wins": 17,
-  "losses": 17,
+  "losses": 18,
   "last10": [
-   false,
    true,
    false,
    true,
@@ -203,132 +207,133 @@ window.FUND = {
    false,
    true,
    false,
-   true
+   true,
+   false
   ]
  },
  "tape": [
   {
    "sym": "키르",
-   "d1": -0.61
+   "d1": -1.38
   },
   {
    "sym": "VOO",
-   "d1": -1.13
+   "d1": -1.25
   },
   {
    "sym": "S&P500",
-   "d1": -1.1
-  },
-  {
-   "sym": "WMT",
    "d1": -1.3
   },
   {
+   "sym": "WMT",
+   "d1": -1.8
+  },
+  {
    "sym": "PG",
-   "d1": -0.2
+   "d1": -0.5
   },
   {
    "sym": "MRK",
-   "d1": -0.1
+   "d1": -2.2
   },
   {
    "sym": "ABBV",
-   "d1": -1.4
+   "d1": -2.1
   },
   {
    "sym": "KO",
-   "d1": -0.8
+   "d1": -0.1
   },
   {
    "sym": "XLP",
-   "d1": -0.3
+   "d1": -1.3
   },
   {
    "sym": "MO",
-   "d1": 0.6
-  },
-  {
-   "sym": "MDLZ",
-   "d1": -2.5
-  },
-  {
-   "sym": "PFE",
-   "d1": 0.5
-  },
-  {
-   "sym": "NVDA",
-   "d1": -3.1
-  },
-  {
-   "sym": "AMD",
-   "d1": -2.8
-  },
-  {
-   "sym": "MRVL",
-   "d1": -0.9
-  },
-  {
-   "sym": "SOXQ",
    "d1": -3.0
   },
   {
+   "sym": "MDLZ",
+   "d1": 0.5
+  },
+  {
+   "sym": "PFE",
+   "d1": -4.9
+  },
+  {
+   "sym": "NVDA",
+   "d1": -3.6
+  },
+  {
+   "sym": "AMD",
+   "d1": 1.8
+  },
+  {
+   "sym": "MRVL",
+   "d1": 1.1
+  },
+  {
+   "sym": "SOXQ",
+   "d1": -0.6
+  },
+  {
    "sym": "GOOGL",
-   "d1": -0.8
+   "d1": -1.5
   },
   {
    "sym": "GNRC",
-   "d1": -0.7
+   "d1": 0.4
   }
  ],
  "holdings": [
   {
    "sym": "SPYM",
-   "w": 41.6,
+   "w": 41.7,
    "why": "S&P500 지수 코어 50%(남는 현금은 SCHX로 자동, 코어로 계산). 손절 없음",
-   "pnl": -7.54
+   "pnl": -8.68
   },
   {
    "sym": "SCHV",
    "w": 27.7,
    "why": "미국 대형 가치주. 12개월 +18.2%(SCHG -0.4%), 금리 인상 국면에서 성장주보다 유리",
-   "pnl": -5.42
+   "pnl": -6.7
   },
   {
    "sym": "IYH",
-   "w": 25.5,
+   "w": 25.4,
    "why": "헬스케어(XLV 저가 대체). 3개월 +10.6%·6개월 +25%, 200일선 위. 기술주 조정·인플레 재가속 때 방어 수요",
-   "pnl": -3.95
+   "pnl": -5.61
   },
   {
    "sym": "SCHX",
-   "w": 4.6,
+   "w": 4.7,
    "why": null,
-   "pnl": -5.47
+   "pnl": -6.61
   }
  ],
  "not_bought": [
   {
-   "sym": "AMD",
-   "r1": -30.2,
-   "dd52": -37.1,
-   "note": "칸 크기 초과. 반도체 심리 지표로만"
-  },
-  {
    "sym": "NVDA",
-   "r1": -25.5,
-   "dd52": -48.2,
+   "r1": -26.7,
+   "dd52": -50.1,
    "note": "SEC 조사 결론, 200일선 회복 전엔 안 산다"
   },
   {
+   "sym": "AMD",
+   "r1": -22.1,
+   "dd52": -36.0,
+   "note": "칸 크기 초과. 반도체 심리 지표로만"
+  },
+  {
    "sym": "SOXQ",
-   "r1": -15.3,
-   "dd52": -39.1,
+   "r1": -12.8,
+   "dd52": -39.4,
    "note": "200일선 회복"
   },
   {
    "sym": "GOOGL",
-   "r1": -10.7,
-   "dd52": -33.7,
+   "r1": -11.2,
+   "dd52": -34.7,
    "note": "추세 회복"
   }
  ],
@@ -383,189 +388,187 @@ window.FUND = {
   }
  ],
  "league": {
-  "session": "2026-12-11",
+  "session": "2026-12-15",
   "start": "2026-12-11",
   "agents": [
    {
+    "agent": "spym",
+    "name": "S&P500 보유(기준선)",
+    "total_pct": -1.36,
+    "day_pct": -1.14,
+    "weights": {
+     "SPYM": 91,
+     "현금": 9
+    },
+    "fees_pct": 0.23,
+    "trades": 1,
+    "fills": [],
+    "decision": null
+   },
+   {
     "agent": "momentum",
     "name": "모멘텀(규칙)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
+    "total_pct": -1.57,
+    "day_pct": -1.37,
     "weights": {
-     "현금": 100
+     "SCHD": 37,
+     "IYH": 42,
+     "현금": 21
     },
-    "fees_pct": 0.0,
-    "trades": 0,
+    "fees_pct": 0.2,
+    "trades": 2,
     "fills": [],
-    "decision": {
-     "targets": {
-      "SCHD": 0.5,
-      "IYH": 0.5
-     },
-     "reason": "12-1 점수 상위: SCHD(+34%), IYH(+26%)",
-     "status": "ok"
-    }
-   },
-   {
-    "agent": "news",
-    "name": "뉴스 분석가(로컬 AI)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
-    "weights": {
-     "현금": 100
-    },
-    "fees_pct": 0.0,
-    "trades": 0,
-    "fills": [],
-    "decision": {
-     "targets": {
-      "PFE": 1.0
-     },
-     "reason": "최근 5일 호재−악재: PFE(+5)",
-     "status": "ok"
-    }
-   },
-   {
-    "agent": "contrarian",
-    "name": "역발상(GPT)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
-    "weights": {
-     "현금": 100
-    },
-    "fees_pct": 0.0,
-    "trades": 0,
-    "fills": [],
-    "decision": {
-     "targets": {
-      "XLF": 0.5,
-      "PFE": 0.5
-     },
-     "reason": "XLF, PFE — XLF와 PFE는 최근 한 달간 각각 7.4%, 5.5% 하락했지만 200일 이동평균선을 지키고 있어 단기 과매도에 따른 반등을 기대할 수 있다",
-     "status": "ok"
-    }
-   },
-   {
-    "agent": "defensive",
-    "name": "방어·배당(로컬 AI)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
-    "weights": {
-     "현금": 100
-    },
-    "fees_pct": 0.0,
-    "trades": 0,
-    "fills": [],
-    "decision": {
-     "targets": {
-      "XLP": 0.5,
-      "PFE": 0.5
-     },
-     "reason": "XLP, PFE — 소비재와 제약은 경기 변동에 강하고 배당이 안정적입니다",
-     "status": "ok"
-    }
+    "decision": null
    },
    {
     "agent": "coin",
     "name": "동전 던지기(기준선)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
+    "total_pct": -1.92,
+    "day_pct": -1.75,
     "weights": {
-     "현금": 100
+     "XLRE": 49,
+     "SPEM": 26,
+     "현금": 25
     },
-    "fees_pct": 0.0,
-    "trades": 0,
-    "fills": [],
-    "decision": {
-     "targets": {
-      "XLE": 0.5,
-      "SCHD": 0.5
+    "fees_pct": 0.53,
+    "trades": 6,
+    "fills": [
+     {
+      "side": "SELL",
+      "sym": "XLE"
      },
-     "reason": "무작위: XLE, SCHD",
-     "status": "ok"
-    }
+     {
+      "side": "SELL",
+      "sym": "SCHD"
+     },
+     {
+      "side": "BUY",
+      "sym": "XLRE"
+     },
+     {
+      "side": "BUY",
+      "sym": "SPEM"
+     }
+    ],
+    "decision": null
    },
    {
-    "agent": "spym",
-    "name": "S&P500 보유(기준선)",
-    "total_pct": 0.0,
-    "day_pct": 0.0,
+    "agent": "contrarian",
+    "name": "역발상(GPT)",
+    "total_pct": -2.95,
+    "day_pct": -2.76,
     "weights": {
-     "현금": 100
+     "XLF": 30,
+     "PFE": 46,
+     "현금": 24
     },
-    "fees_pct": 0.0,
-    "trades": 0,
+    "fees_pct": 0.19,
+    "trades": 2,
     "fills": [],
-    "decision": {
-     "targets": {
-      "SPYM": 1.0
+    "decision": null
+   },
+   {
+    "agent": "defensive",
+    "name": "방어·배당(로컬 AI)",
+    "total_pct": -3.28,
+    "day_pct": -3.05,
+    "weights": {
+     "PFE": 46,
+     "현금": 54
+    },
+    "fees_pct": 0.36,
+    "trades": 3,
+    "fills": [
+     {
+      "side": "SELL",
+      "sym": "XLP"
+     }
+    ],
+    "decision": null
+   },
+   {
+    "agent": "news",
+    "name": "뉴스 분석가(로컬 AI)",
+    "total_pct": -5.01,
+    "day_pct": -4.79,
+    "weights": {
+     "PFE": 47,
+     "MO": 43,
+     "현금": 10
+    },
+    "fees_pct": 0.45,
+    "trades": 3,
+    "fills": [
+     {
+      "side": "SELL",
+      "sym": "PFE"
      },
-     "reason": "S&P500(SPYM) 계속 보유",
-     "status": "ok"
-    }
+     {
+      "side": "BUY",
+      "sym": "MO"
+     }
+    ],
+    "decision": null
    }
   ],
   "fund": {
-   "total_pct": 0.0,
-   "day_pct": null,
-   "as_of": "2026-12-11"
+   "total_pct": -1.98,
+   "day_pct": -1.38,
+   "as_of": "2026-12-15"
   },
   "news": {
-   "new_labeled": 336,
+   "new_labeled": 201,
    "failed": [
-    "IYH",
-    "MRVL",
-    "PG",
     "SPYG"
    ],
    "accuracy": "87% (2026-12-12, 기사 30건, 일반 규칙 보강 후 — 2주 뒤 새 기사로 재측정)",
    "holdings_today": [
     {
-     "ticker": "AMD",
-     "title": "AMD Is Down 19% in a Month as NVIDIA’s Turmoil Hits AI Chip Stocks. What Will It Take to Get AMD Stock Back to $500?",
-     "label": "neg",
-     "link": "https://247wallst.com/investing/2026/12/11/amd-is-down-19-in-a-month-as-nvidias-turmoil-hits-ai-chip-stocks-what-will-it-take-to-get-amd-stock-back-to-500/?.tsrc=rss"
+     "ticker": "ABBV",
+     "title": "What Does AbbVie (ABBV) 60% DLBCL Risk Reduction Mean For Its Oncology Pipeline?",
+     "label": "pos",
+     "link": "https://finance.yahoo.com/healthcare/articles/does-abbvie-abbv-60-dlbcl-171121427.html?.tsrc=rss"
     },
     {
-     "ticker": "AMD",
-     "title": "Chip Earnings Estimates Are “Just Too High for 2027,” per a Closing Bell Guest. Nvidia and AMD Have More Downside",
-     "label": "neg",
-     "link": "https://www.tikr.com/blog/chip-earnings-estimates-are-just-too-high-for-2027-per-a-closing-bell-guest-nvidia-and-amd-have-more-downside?ref=yahoofinance&tlnk=yf-261211-43qg7f24&.tsrc=rss"
+     "ticker": "ABBV",
+     "title": "How Much Upside Is Left In AbbVie Stock?",
+     "label": "pos",
+     "link": "https://www.trefis.com/stock/abbv/articles/634860/how-much-upside-is-left-in-abbvie-stock/2026-12-15?.tsrc=rss"
     },
     {
-     "ticker": "MDLZ",
-     "title": "YouTuber’s Joyride candy brand says Mondelēz lawsuit seeks to ‘shut down fair competition’",
-     "label": "neg",
-     "link": "https://www.fooddive.com/news/joyride-candy-says-mondelez-lawsuit-hurts-competition/877086/?.tsrc=rss"
+     "ticker": "ABBV",
+     "title": "AbbVie (ABBV) Replaced Humira. Is That Enough for the Next Five Years?",
+     "label": "pos",
+     "link": "https://finance.yahoo.com/healthcare/articles/abbvie-abbv-replaced-humira-enough-014418798.html?.tsrc=rss"
     },
     {
-     "ticker": "MDLZ",
-     "title": "Joyride pushes back against Mondelez in trademark battle",
+     "ticker": "NVDA",
+     "title": "Nvidia Trades at Just 12 Times Its Run Rate Earnings. Here's What the Market Is Afraid Of.",
      "label": "neg",
-     "link": "https://www.just-food.com/news/joyride-pushes-back-against-mondelez/?.tsrc=rss"
-    },
-    {
-     "ticker": "MO",
-     "title": "Altria (MO) Stock Dips While Market Gains: Key Facts",
-     "label": "neg",
-     "link": "https://finance.yahoo.com/markets/stocks/articles/altria-mo-stock-dips-while-214503132.html?.tsrc=rss"
+     "link": "https://www.fool.com/investing/2026/12/14/nvidia-trades-at-just-12-times-its-run-rate-earnings-here-s-what-the-market-is-afraid-of/?.tsrc=rss"
     },
     {
      "ticker": "WMT",
-     "title": "Bank of America Warns That Walmart and Costco May Not Be the Safe Havens Investors Think They Are",
+     "title": "Walmart (WMT) Hit With $535 Million India Penalty Threat And $3 Billion Suit",
      "label": "neg",
-     "link": "https://247wallst.com/investing/2026/12/11/bank-of-america-warns-that-walmart-and-costco-may-not-be-the-safe-havens-investors-think-they-are/?.tsrc=rss"
+     "link": "https://finance.yahoo.com/markets/stocks/articles/walmart-wmt-hit-535-million-001228225.html?.tsrc=rss"
+    },
+    {
+     "ticker": "ABBV",
+     "title": "AbbVie (ABBV) Falls More Steeply Than Broader Market: What Investors Need to Know",
+     "label": "neg",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/abbvie-abbv-falls-more-steeply-214504018.html?.tsrc=rss"
     }
    ],
    "scores_today": {
-    "XLE": -7,
-    "KO": 5,
-    "PFE": 5,
-    "ABBV": 4,
-    "MRK": 4,
-    "NVDA": -2,
-    "SCHD": 2,
-    "MDLZ": -1
+    "NVDA": -7,
+    "XLE": -6,
+    "ABBV": 5,
+    "AMD": 5,
+    "KO": 4,
+    "PG": 4,
+    "WMT": -4,
+    "XLF": -4
    }
   },
   "note": "가상 돈 리그(1단계). 숫자는 %만. 투자 권유 아님."
