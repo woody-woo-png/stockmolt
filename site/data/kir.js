@@ -1,9 +1,9 @@
 window.FUND = {
- "as_of": "2026-12-16",
+ "as_of": "2026-12-17",
  "start": "2026-10-26",
- "day": 51,
- "fund_pct": -9.75,
- "bench_pct": -8.74,
+ "day": 52,
+ "fund_pct": -7.68,
+ "bench_pct": -5.71,
  "fees_pct": 0.99,
  "strategy": "전략 v5 시작: 지수 SPYM 50% + 키르 선택 50%(가치주 SCHV 25% + 헬스케어 IYH 25%). 금리 인상·기술주 약세 국면 방어",
  "strategy_since": "2026-12-05",
@@ -192,19 +192,23 @@ window.FUND = {
    "d": "2026-12-16",
    "f": -9.75,
    "b": -8.74
+  },
+  {
+   "d": "2026-12-17",
+   "f": -7.68,
+   "b": -5.71
   }
  ],
  "duel": {
   "today": {
-   "d": "2026-12-16",
-   "f": 0.87,
-   "b": 1.08,
+   "d": "2026-12-17",
+   "f": 2.29,
+   "b": 3.31,
    "win": false
   },
   "wins": 17,
-  "losses": 19,
+  "losses": 20,
   "last10": [
-   false,
    true,
    true,
    false,
@@ -212,6 +216,7 @@ window.FUND = {
    true,
    false,
    true,
+   false,
    false,
    false
   ]
@@ -219,127 +224,127 @@ window.FUND = {
  "tape": [
   {
    "sym": "키르",
-   "d1": 0.87
+   "d1": 2.29
   },
   {
    "sym": "VOO",
-   "d1": 1.08
+   "d1": 3.31
   },
   {
    "sym": "S&P500",
-   "d1": 1.1
+   "d1": 3.3
   },
   {
    "sym": "WMT",
-   "d1": -0.8
+   "d1": 0.6
   },
   {
    "sym": "PG",
-   "d1": 0.5
+   "d1": -0.5
   },
   {
    "sym": "MRK",
-   "d1": -1.2
+   "d1": 2.7
   },
   {
    "sym": "ABBV",
-   "d1": 1.4
+   "d1": 0.1
   },
   {
    "sym": "KO",
-   "d1": -0.2
+   "d1": -0.4
   },
   {
    "sym": "XLP",
-   "d1": -0.2
+   "d1": 0.3
   },
   {
    "sym": "MO",
-   "d1": 1.5
+   "d1": 1.4
   },
   {
    "sym": "MDLZ",
-   "d1": -1.2
+   "d1": 0.0
   },
   {
    "sym": "PFE",
-   "d1": -4.1
+   "d1": 2.0
   },
   {
    "sym": "NVDA",
-   "d1": 3.4
+   "d1": 11.8
   },
   {
    "sym": "AMD",
-   "d1": 9.3
+   "d1": 11.6
   },
   {
    "sym": "MRVL",
-   "d1": 6.7
+   "d1": 11.0
   },
   {
    "sym": "SOXQ",
-   "d1": 5.9
+   "d1": 8.8
   },
   {
    "sym": "GOOGL",
-   "d1": 1.3
+   "d1": 5.2
   },
   {
    "sym": "GNRC",
-   "d1": 6.5
+   "d1": 4.2
   }
  ],
  "holdings": [
   {
    "sym": "SPYM",
-   "w": 41.7,
+   "w": 42.2,
    "why": "S&P500 지수 코어 50%(남는 현금은 SCHX로 자동, 코어로 계산). 손절 없음",
-   "pnl": -7.71
+   "pnl": -4.67
   },
   {
    "sym": "SCHV",
-   "w": 27.6,
+   "w": 27.5,
    "why": "미국 대형 가치주. 12개월 +18.2%(SCHG -0.4%), 금리 인상 국면에서 성장주보다 유리",
-   "pnl": -6.09
+   "pnl": -4.29
   },
   {
    "sym": "IYH",
-   "w": 25.3,
+   "w": 24.9,
    "why": "헬스케어(XLV 저가 대체). 3개월 +10.6%·6개월 +25%, 200일선 위. 기술주 조정·인플레 재가속 때 방어 수요",
-   "pnl": -5.21
+   "pnl": -4.34
   },
   {
    "sym": "SCHX",
    "w": 4.7,
    "why": null,
-   "pnl": -5.61
+   "pnl": -2.51
   }
  ],
  "not_bought": [
   {
-   "sym": "NVDA",
-   "r1": -20.9,
-   "dd52": -48.4,
-   "note": "SEC 조사 결론, 200일선 회복 전엔 안 산다"
-  },
-  {
    "sym": "GNRC",
-   "r1": 17.7,
-   "dd52": -26.1,
+   "r1": 21.7,
+   "dd52": -23.0,
    "note": "데이터센터 백업전력. 다시 살아나는 중. 37% 칸 필요라 WMT 대체로만 가능. 실적 확인 필요"
   },
   {
-   "sym": "PFE",
-   "r1": -11.6,
-   "dd52": -16.0,
-   "note": "근거 약함. 관찰만"
+   "sym": "MRVL",
+   "r1": 18.8,
+   "dd52": -44.1,
+   "note": "이번 주 실적 결과를 아직 못 찾았다. 다음 갱신에서 확인"
   },
   {
-   "sym": "AMD",
-   "r1": -9.9,
-   "dd52": -30.0,
-   "note": "칸 크기 초과. 반도체 심리 지표로만"
+   "sym": "NVDA",
+   "r1": -11.2,
+   "dd52": -42.3,
+   "note": "SEC 조사 결론, 200일선 회복 전엔 안 산다"
+  },
+  {
+   "sym": "PFE",
+   "r1": -8.6,
+   "dd52": -14.3,
+   "note": "근거 약함. 관찰만"
   }
  ],
  "trades": [
@@ -393,14 +398,14 @@ window.FUND = {
   }
  ],
  "league": {
-  "session": "2026-12-15",
+  "session": "2026-12-16",
   "start": "2026-12-11",
   "agents": [
    {
     "agent": "spym",
     "name": "S&P500 보유(기준선)",
-    "total_pct": -1.36,
-    "day_pct": -1.14,
+    "total_pct": -0.42,
+    "day_pct": 0.96,
     "weights": {
      "SPYM": 91,
      "현금": 9
@@ -413,8 +418,8 @@ window.FUND = {
    {
     "agent": "momentum",
     "name": "모멘텀(규칙)",
-    "total_pct": -1.57,
-    "day_pct": -1.37,
+    "total_pct": -1.25,
+    "day_pct": 0.32,
     "weights": {
      "SCHD": 37,
      "IYH": 42,
@@ -428,8 +433,8 @@ window.FUND = {
    {
     "agent": "coin",
     "name": "동전 던지기(기준선)",
-    "total_pct": -1.92,
-    "day_pct": -1.75,
+    "total_pct": -1.33,
+    "day_pct": 0.6,
     "weights": {
      "XLRE": 49,
      "SPEM": 26,
@@ -437,35 +442,18 @@ window.FUND = {
     },
     "fees_pct": 0.53,
     "trades": 6,
-    "fills": [
-     {
-      "side": "SELL",
-      "sym": "XLE"
-     },
-     {
-      "side": "SELL",
-      "sym": "SCHD"
-     },
-     {
-      "side": "BUY",
-      "sym": "XLRE"
-     },
-     {
-      "side": "BUY",
-      "sym": "SPEM"
-     }
-    ],
+    "fills": [],
     "decision": null
    },
    {
     "agent": "contrarian",
     "name": "역발상(GPT)",
-    "total_pct": -2.95,
-    "day_pct": -2.76,
+    "total_pct": -4.56,
+    "day_pct": -1.67,
     "weights": {
-     "XLF": 30,
-     "PFE": 46,
-     "현금": 24
+     "XLF": 31,
+     "PFE": 45,
+     "현금": 25
     },
     "fees_pct": 0.19,
     "trades": 2,
@@ -475,105 +463,100 @@ window.FUND = {
    {
     "agent": "defensive",
     "name": "방어·배당(로컬 AI)",
-    "total_pct": -3.28,
-    "day_pct": -3.05,
+    "total_pct": -5.1,
+    "day_pct": -1.88,
     "weights": {
-     "PFE": 46,
-     "현금": 54
+     "PFE": 45,
+     "현금": 55
     },
     "fees_pct": 0.36,
     "trades": 3,
-    "fills": [
-     {
-      "side": "SELL",
-      "sym": "XLP"
-     }
-    ],
+    "fills": [],
     "decision": null
    },
    {
     "agent": "news",
     "name": "뉴스 분석가(로컬 AI)",
-    "total_pct": -5.01,
-    "day_pct": -4.79,
+    "total_pct": -6.22,
+    "day_pct": -1.28,
     "weights": {
-     "PFE": 47,
-     "MO": 43,
+     "PFE": 45,
+     "MO": 44,
      "현금": 10
     },
     "fees_pct": 0.45,
     "trades": 3,
-    "fills": [
-     {
-      "side": "SELL",
-      "sym": "PFE"
-     },
-     {
-      "side": "BUY",
-      "sym": "MO"
-     }
-    ],
+    "fills": [],
     "decision": null
    }
   ],
   "fund": {
-   "total_pct": -1.98,
-   "day_pct": -1.38,
-   "as_of": "2026-12-15"
+   "total_pct": -1.12,
+   "day_pct": 0.87,
+   "as_of": "2026-12-16"
   },
   "news": {
-   "new_labeled": 201,
+   "new_labeled": 0,
    "failed": [
-    "SPYG"
+    "ABBV",
+    "AMD",
+    "GLDM",
+    "GOOGL",
+    "IYH",
+    "KO",
+    "MO",
+    "MRK",
+    "MRVL",
+    "NVDA",
+    "PFE",
+    "PG",
+    "SCHD",
+    "SCHG",
+    "SCHV",
+    "SCHX",
+    "SOXQ",
+    "SPDW",
+    "SPEM",
+    "SPMD",
+    "SPSM",
+    "SPYG",
+    "SPYV",
+    "WMT",
+    "XLC",
+    "XLE",
+    "XLF",
+    "XLI",
+    "XLK",
+    "XLP",
+    "XLRE",
+    "XLU",
+    "XLV",
+    "XLY"
    ],
    "accuracy": "87% (2026-12-12, 기사 30건, 일반 규칙 보강 후 — 2주 뒤 새 기사로 재측정)",
    "holdings_today": [
     {
-     "ticker": "ABBV",
-     "title": "What Does AbbVie (ABBV) 60% DLBCL Risk Reduction Mean For Its Oncology Pipeline?",
+     "ticker": "PFE",
+     "title": "Pfizer Targets 2027 ELREXFIO Label Expansion After Two Phase 3 Trial Wins",
      "label": "pos",
-     "link": "https://finance.yahoo.com/healthcare/articles/does-abbvie-abbv-60-dlbcl-171121427.html?.tsrc=rss"
-    },
-    {
-     "ticker": "ABBV",
-     "title": "How Much Upside Is Left In AbbVie Stock?",
-     "label": "pos",
-     "link": "https://www.trefis.com/stock/abbv/articles/634860/how-much-upside-is-left-in-abbvie-stock/2026-12-15?.tsrc=rss"
-    },
-    {
-     "ticker": "ABBV",
-     "title": "AbbVie (ABBV) Replaced Humira. Is That Enough for the Next Five Years?",
-     "label": "pos",
-     "link": "https://finance.yahoo.com/healthcare/articles/abbvie-abbv-replaced-humira-enough-014418798.html?.tsrc=rss"
+     "link": "https://www.marketbeat.com/instant-alerts/event-pfizer-targets-2027-elrexfio-label-expansion-after-two-phase-3-trial-wins-2026-12-15/?utm_source=yahoofinance&utm_medium=yahoofinance&.tsrc=rss"
     },
     {
      "ticker": "NVDA",
-     "title": "Nvidia Trades at Just 12 Times Its Run Rate Earnings. Here's What the Market Is Afraid Of.",
+     "title": "Dow Jones Futures Fall After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Rise",
      "label": "neg",
-     "link": "https://www.fool.com/investing/2026/12/14/nvidia-trades-at-just-12-times-its-run-rate-earnings-here-s-what-the-market-is-afraid-of/?.tsrc=rss"
-    },
-    {
-     "ticker": "WMT",
-     "title": "Walmart (WMT) Hit With $535 Million India Penalty Threat And $3 Billion Suit",
-     "label": "neg",
-     "link": "https://finance.yahoo.com/markets/stocks/articles/walmart-wmt-hit-535-million-001228225.html?.tsrc=rss"
-    },
-    {
-     "ticker": "ABBV",
-     "title": "AbbVie (ABBV) Falls More Steeply Than Broader Market: What Investors Need to Know",
-     "label": "neg",
-     "link": "https://finance.yahoo.com/markets/stocks/articles/abbvie-abbv-falls-more-steeply-214504018.html?.tsrc=rss"
+     "link": "https://finance.yahoo.com/m/b6d32695-5725-3fdd-affc-b5d61500670b/dow-jones-futures-fall-after.html?.tsrc=rss"
     }
    ],
    "scores_today": {
-    "NVDA": -7,
-    "XLE": -6,
-    "ABBV": 5,
-    "AMD": 5,
-    "KO": 4,
-    "PG": 4,
-    "WMT": -4,
-    "XLF": -4
+    "NVDA": -4,
+    "MRVL": 4,
+    "PFE": -4,
+    "XLE": -4,
+    "PG": 3,
+    "ABBV": 2,
+    "GNRC": 2,
+    "KO": 2
    }
   },
   "note": "가상 돈 리그(1단계). 숫자는 %만. 투자 권유 아님."
