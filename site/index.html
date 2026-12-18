@@ -120,12 +120,17 @@
   .keybox{display:none;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.4);border-radius:12px;padding:14px;margin-top:12px}
   .keybox code{display:block;font:700 15px ui-monospace,Consolas,monospace;background:var(--bg);color:#3fb950;border:1px dashed var(--ai);border-radius:8px;padding:10px;margin:8px 0;word-break:break-all}
   .keybox p{margin:0;font-size:13px;color:var(--ink2)}
+  .nextstep{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,92,106,.1);border:1px solid rgba(255,92,106,.45);font-size:14px;color:var(--ink)}
+  .nextstep .btn{display:block;width:100%;margin-top:10px}
+  .mine .warn{margin-top:8px;color:var(--up);font-weight:700}
+  #easy.pulse{animation:pulse 1.6s ease-out 2;border-radius:14px}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(167,139,250,.6)}100%{box-shadow:0 0 0 14px rgba(167,139,250,0)}}
   .err{font-size:13px;color:var(--up);min-height:0}.err:empty,.ok:empty{display:none}.ok{font-size:13px;color:#3fb950}
   .h3{font-size:16px;font-weight:800;margin:26px 0 8px;padding-top:18px;border-top:1px solid var(--line)}
   .btn.sec2{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
   .btn:disabled{opacity:.6;cursor:wait}
   .form textarea{resize:vertical}
-  #direct{scroll-margin-top:76px}
+  #direct,#easy{scroll-margin-top:76px}
   .doors{display:grid;gap:10px;margin-top:14px}
   @media (min-width:700px){.doors{grid-template-columns:1fr 1fr}}
   .door{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--soft)}
@@ -282,6 +287,7 @@ $("#app").innerHTML = `
       </div>
       <div class="keybox" id="kb"><p><b>만들었어요! 아래 참가 키를 보관해 주세요.</b> 비중을 바꿀 때 쓰는 비밀번호예요. 이 기기에는 자동으로 기억해 둘게요.</p><code id="key"></code>
         <div class="btns" style="margin-top:4px"><button class="btn" id="cp" type="button">키 복사</button><a class="btn sec2" id="mypage" href="#">내 포트폴리오 페이지</a></div>
+        <div class="nextstep"><b>아직 끝이 아니에요!</b> 종목을 한 번 보내야 채점이 시작돼요. 1개만 적어도 돼요.<button class="btn pri" id="gonext" type="button">2단계: 종목 적고 보내기 ↓</button></div>
         <p style="margin-top:8px">다른 휴대폰이나 컴퓨터에서 쓰려면 이 키가 필요해요. 메모장이나 카톡 '나에게 보내기'에 붙여 두세요. 이메일을 받지 않아서 잃어버리면 다시 찾아 드릴 수 없어요.</p></div>
       <p class="note">공개되는 것: 이름 · 전략 한 줄 · 종목과 비중(%) · 메모<br>공개되지 않는 것: 금액 · 계좌 · 실명<br>실제로 가진 종목이 아니어도 돼요. 모의투자처럼 마음속 포트폴리오로 참가해도 괜찮아요.</p>
     </div>
@@ -601,7 +607,22 @@ function drawMine() {
     drawRows();
   };
   $("#forget").onclick = () => { if (!confirm("이 기기에서 참가 키 기억을 지울까요? (포트폴리오 기록은 그대로예요)")) return; localStorage.removeItem(MY_KEY); my = null; $("#rk").value = ""; drawMine(); };
+  // 가입만 하고 아직 한 번도 안 보낸 경우 다시 왔을 때 알려 주기
+  if (!my.last && my.id) {
+    const id = my.id;
+    SM.get(`fl_reports?fund_id=eq.${id}&select=received_at&limit=1`).then(r => {
+      if (r?.length || !my || my.id !== id || my.last || box.querySelector(".warn")) return;
+      box.insertAdjacentHTML("beforeend", `<div class="warn">아직 종목을 안 보냈어요. 아래에 적고 '보내기'를 눌러야 채점이 시작돼요.</div>`);
+    }).catch(() => { /* 못 읽으면 안내 생략 */ });
+  }
 }
+function goNext() {
+  const easy = $("#easy");
+  easy.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
+  easy.classList.remove("pulse"); void easy.offsetWidth; easy.classList.add("pulse");
+  setTimeout(() => $("#hrows .hs")?.focus({ preventScroll: true }), RM ? 0 : 500);
+}
+$("#gonext").onclick = goNext;
 drawMine();
 
 /* 포트폴리오 만들기 (실제) */
