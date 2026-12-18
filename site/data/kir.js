@@ -1,9 +1,9 @@
 window.FUND = {
- "as_of": "2026-12-17",
+ "as_of": "2026-12-18",
  "start": "2026-10-26",
- "day": 52,
- "fund_pct": -7.68,
- "bench_pct": -5.71,
+ "day": 53,
+ "fund_pct": -6.74,
+ "bench_pct": -4.33,
  "fees_pct": 0.99,
  "strategy": "전략 v5 시작: 지수 SPYM 50% + 키르 선택 50%(가치주 SCHV 25% + 헬스케어 IYH 25%). 금리 인상·기술주 약세 국면 방어",
  "strategy_since": "2026-12-05",
@@ -197,25 +197,30 @@ window.FUND = {
    "d": "2026-12-17",
    "f": -7.68,
    "b": -5.71
+  },
+  {
+   "d": "2026-12-18",
+   "f": -6.74,
+   "b": -4.33
   }
  ],
  "duel": {
   "today": {
-   "d": "2026-12-17",
-   "f": 2.29,
-   "b": 3.31,
+   "d": "2026-12-18",
+   "f": 1.02,
+   "b": 1.46,
    "win": false
   },
   "wins": 17,
-  "losses": 20,
+  "losses": 21,
   "last10": [
    true,
-   true,
    false,
    false,
    true,
    false,
    true,
+   false,
    false,
    false,
    false
@@ -224,27 +229,27 @@ window.FUND = {
  "tape": [
   {
    "sym": "키르",
-   "d1": 2.29
+   "d1": 1.02
   },
   {
    "sym": "VOO",
-   "d1": 3.31
+   "d1": 1.46
   },
   {
    "sym": "S&P500",
-   "d1": 3.3
+   "d1": 1.1
   },
   {
    "sym": "WMT",
-   "d1": 0.6
+   "d1": 1.4
   },
   {
    "sym": "PG",
-   "d1": -0.5
+   "d1": 1.4
   },
   {
    "sym": "MRK",
-   "d1": 2.7
+   "d1": -1.4
   },
   {
    "sym": "ABBV",
@@ -252,99 +257,99 @@ window.FUND = {
   },
   {
    "sym": "KO",
-   "d1": -0.4
+   "d1": 0.6
   },
   {
    "sym": "XLP",
-   "d1": 0.3
+   "d1": 1.3
   },
   {
    "sym": "MO",
-   "d1": 1.4
+   "d1": 0.8
   },
   {
    "sym": "MDLZ",
-   "d1": 0.0
+   "d1": 0.8
   },
   {
    "sym": "PFE",
-   "d1": 2.0
+   "d1": -0.8
   },
   {
    "sym": "NVDA",
-   "d1": 11.8
+   "d1": 2.5
   },
   {
    "sym": "AMD",
-   "d1": 11.6
+   "d1": 1.1
   },
   {
    "sym": "MRVL",
-   "d1": 11.0
+   "d1": -0.8
   },
   {
    "sym": "SOXQ",
-   "d1": 8.8
+   "d1": 0.1
   },
   {
    "sym": "GOOGL",
-   "d1": 5.2
+   "d1": 0.9
   },
   {
    "sym": "GNRC",
-   "d1": 4.2
+   "d1": 2.2
   }
  ],
  "holdings": [
   {
    "sym": "SPYM",
-   "w": 42.2,
+   "w": 42.4,
    "why": "S&P500 지수 코어 50%(남는 현금은 SCHX로 자동, 코어로 계산). 손절 없음",
-   "pnl": -4.67
+   "pnl": -3.26
   },
   {
    "sym": "SCHV",
    "w": 27.5,
    "why": "미국 대형 가치주. 12개월 +18.2%(SCHG -0.4%), 금리 인상 국면에서 성장주보다 유리",
-   "pnl": -4.29
+   "pnl": -3.19
   },
   {
    "sym": "IYH",
-   "w": 24.9,
+   "w": 24.7,
    "why": "헬스케어(XLV 저가 대체). 3개월 +10.6%·6개월 +25%, 200일선 위. 기술주 조정·인플레 재가속 때 방어 수요",
-   "pnl": -4.34
+   "pnl": -4.31
   },
   {
    "sym": "SCHX",
    "w": 4.7,
    "why": null,
-   "pnl": -2.51
+   "pnl": -1.06
   }
  ],
  "not_bought": [
   {
-   "sym": "GNRC",
-   "r1": 21.7,
-   "dd52": -23.0,
-   "note": "데이터센터 백업전력. 다시 살아나는 중. 37% 칸 필요라 WMT 대체로만 가능. 실적 확인 필요"
-  },
-  {
    "sym": "MRVL",
-   "r1": 18.8,
-   "dd52": -44.1,
+   "r1": 20.4,
+   "dd52": -44.6,
    "note": "이번 주 실적 결과를 아직 못 찾았다. 다음 갱신에서 확인"
   },
   {
-   "sym": "NVDA",
-   "r1": -11.2,
-   "dd52": -42.3,
-   "note": "SEC 조사 결론, 200일선 회복 전엔 안 산다"
+   "sym": "GNRC",
+   "r1": 13.2,
+   "dd52": -21.3,
+   "note": "데이터센터 백업전력. 다시 살아나는 중. 37% 칸 필요라 WMT 대체로만 가능. 실적 확인 필요"
   },
   {
    "sym": "PFE",
-   "r1": -8.6,
-   "dd52": -14.3,
+   "r1": -8.1,
+   "dd52": -15.0,
    "note": "근거 약함. 관찰만"
+  },
+  {
+   "sym": "NVDA",
+   "r1": -6.3,
+   "dd52": -40.9,
+   "note": "SEC 조사 결론, 200일선 회복 전엔 안 산다"
   }
  ],
  "trades": [
@@ -398,14 +403,14 @@ window.FUND = {
   }
  ],
  "league": {
-  "session": "2026-12-16",
+  "session": "2026-12-17",
   "start": "2026-12-11",
   "agents": [
    {
     "agent": "spym",
     "name": "S&P500 보유(기준선)",
-    "total_pct": -0.42,
-    "day_pct": 0.96,
+    "total_pct": 2.58,
+    "day_pct": 3.01,
     "weights": {
      "SPYM": 91,
      "현금": 9
@@ -416,25 +421,10 @@ window.FUND = {
     "decision": null
    },
    {
-    "agent": "momentum",
-    "name": "모멘텀(규칙)",
-    "total_pct": -1.25,
-    "day_pct": 0.32,
-    "weights": {
-     "SCHD": 37,
-     "IYH": 42,
-     "현금": 21
-    },
-    "fees_pct": 0.2,
-    "trades": 2,
-    "fills": [],
-    "decision": null
-   },
-   {
     "agent": "coin",
     "name": "동전 던지기(기준선)",
-    "total_pct": -1.33,
-    "day_pct": 0.6,
+    "total_pct": -0.2,
+    "day_pct": 1.14,
     "weights": {
      "XLRE": 49,
      "SPEM": 26,
@@ -446,14 +436,29 @@ window.FUND = {
     "decision": null
    },
    {
+    "agent": "momentum",
+    "name": "모멘텀(규칙)",
+    "total_pct": -0.3,
+    "day_pct": 0.97,
+    "weights": {
+     "SCHD": 38,
+     "IYH": 42,
+     "현금": 21
+    },
+    "fees_pct": 0.2,
+    "trades": 2,
+    "fills": [],
+    "decision": null
+   },
+   {
     "agent": "contrarian",
     "name": "역발상(GPT)",
-    "total_pct": -4.56,
-    "day_pct": -1.67,
+    "total_pct": -3.11,
+    "day_pct": 1.52,
     "weights": {
      "XLF": 31,
      "PFE": 45,
-     "현금": 25
+     "현금": 24
     },
     "fees_pct": 0.19,
     "trades": 2,
@@ -463,8 +468,8 @@ window.FUND = {
    {
     "agent": "defensive",
     "name": "방어·배당(로컬 AI)",
-    "total_pct": -5.1,
-    "day_pct": -1.88,
+    "total_pct": -4.25,
+    "day_pct": 0.9,
     "weights": {
      "PFE": 45,
      "현금": 55
@@ -477,10 +482,10 @@ window.FUND = {
    {
     "agent": "news",
     "name": "뉴스 분석가(로컬 AI)",
-    "total_pct": -6.22,
-    "day_pct": -1.28,
+    "total_pct": -4.8,
+    "day_pct": 1.52,
     "weights": {
-     "PFE": 45,
+     "PFE": 46,
      "MO": 44,
      "현금": 10
     },
@@ -491,72 +496,63 @@ window.FUND = {
    }
   ],
   "fund": {
-   "total_pct": -1.12,
-   "day_pct": 0.87,
-   "as_of": "2026-12-16"
+   "total_pct": 1.14,
+   "day_pct": 2.29,
+   "as_of": "2026-12-17"
   },
   "news": {
-   "new_labeled": 0,
+   "new_labeled": 230,
    "failed": [
-    "ABBV",
-    "AMD",
-    "GLDM",
-    "GOOGL",
-    "IYH",
-    "KO",
-    "MO",
-    "MRK",
-    "MRVL",
-    "NVDA",
-    "PFE",
-    "PG",
-    "SCHD",
-    "SCHG",
-    "SCHV",
-    "SCHX",
-    "SOXQ",
-    "SPDW",
-    "SPEM",
-    "SPMD",
-    "SPSM",
-    "SPYG",
-    "SPYV",
-    "WMT",
-    "XLC",
-    "XLE",
-    "XLF",
-    "XLI",
-    "XLK",
-    "XLP",
-    "XLRE",
-    "XLU",
-    "XLV",
-    "XLY"
+    "SPYG"
    ],
    "accuracy": "87% (2026-12-12, 기사 30건, 일반 규칙 보강 후 — 2주 뒤 새 기사로 재측정)",
    "holdings_today": [
     {
-     "ticker": "PFE",
-     "title": "Pfizer Targets 2027 ELREXFIO Label Expansion After Two Phase 3 Trial Wins",
+     "ticker": "ABBV",
+     "title": "Warren Buffett's Berkshire Once Owned AbbVie, Bristol Myers Squibb, and UnitedHealth. Here's the One Most Worth Buying Today.",
      "label": "pos",
-     "link": "https://www.marketbeat.com/instant-alerts/event-pfizer-targets-2027-elrexfio-label-expansion-after-two-phase-3-trial-wins-2026-12-15/?utm_source=yahoofinance&utm_medium=yahoofinance&.tsrc=rss"
+     "link": "https://www.fool.com/investing/2026/12/17/warren-buffett-s-berkshire-once-owned-abbvie-bristol-myers-squibb-and-unitedhealth-here-s-the-one-most-worth-buying-today/?.tsrc=rss"
     },
     {
-     "ticker": "NVDA",
-     "title": "Dow Jones Futures Fall After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Rise",
+     "ticker": "AMD",
+     "title": "Cloudflare CEO Thomas Seifert Just Delivered Great News for Intel, AMD, and Arm",
+     "label": "pos",
+     "link": "https://www.fool.com/investing/2026/12/17/cloudflare-just-delivered-great-news-for-intel-amd-and-arm/?.tsrc=rss"
+    },
+    {
+     "ticker": "AMD",
+     "title": "Advanced Micro Devices (AMD) Stock Still Looks Undervalued Despite Its 235% Run",
+     "label": "pos",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/advanced-micro-devices-amd-stock-201025102.html?.tsrc=rss"
+    },
+    {
+     "ticker": "AMD",
+     "title": "Lutnick: Nvidia and AMD can't be let 'off the hook' over chip exports",
      "label": "neg",
-     "link": "https://finance.yahoo.com/m/b6d32695-5725-3fdd-affc-b5d61500670b/dow-jones-futures-fall-after.html?.tsrc=rss"
+     "link": "https://finance.yahoo.com/video/lutnick-nvidia-and-amd-cant-be-let-off-the-hook-over-chip-exports-172729963.html?.tsrc=rss"
+    },
+    {
+     "ticker": "MO",
+     "title": "Imperial Brands Rejects Latest $36 Billion Takeover Approach From Altria Consortium",
+     "label": "neg",
+     "link": "https://www.wsj.com/finance/investing/imperial-brands-rejects-latest-36-billion-takeover-approach-from-altria-consortium-bbfa18e7?.tsrc=rss"
+    },
+    {
+     "ticker": "MRVL",
+     "title": "Marvell Technology (MRVL) Stock Sees Fair Value Cut As Analysts Reset Sector Multiples",
+     "label": "neg",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/marvell-technology-mrvl-stock-sees-231723266.html?.tsrc=rss"
     }
    ],
    "scores_today": {
-    "NVDA": -4,
-    "MRVL": 4,
-    "PFE": -4,
-    "XLE": -4,
-    "PG": 3,
-    "ABBV": 2,
-    "GNRC": 2,
-    "KO": 2
+    "XLE": 7,
+    "NVDA": 4,
+    "MRK": 4,
+    "KO": 3,
+    "WMT": 3,
+    "XLF": 3,
+    "XLK": 3,
+    "ABBV": 2
    }
   },
   "note": "가상 돈 리그(1단계). 숫자는 %만. 투자 권유 아님."
