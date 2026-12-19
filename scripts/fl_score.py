@@ -72,6 +72,46 @@ def yahoo_candidates(sym, market):
 SETTLED = {"us": 16 * 60 + 20, "kr": 16 * 60}
 
 
+def _fill_from_hourly(df, tickers, tz, cutoff):
+    """Yahoo 일봉 종가가 장 마감 뒤 한참 비어 있는(NaN) 날이 있다 (12/14·12/18 확인).
+    최근 5일만, 비어 있는 칸을 그날 정규장 마지막 1시간봉 종가로 채운다.
+    채점은 매번 처음부터 다시 하므로 일봉이 채워지면 공식 종가로 바뀐다."""
+    import pandas as pd
+    import yfinance as yf
+    try:
+        h = yf.download(tickers, period="5d", interval="1h", auto_adjust=True, progress=False,
+                        group_by="column", threads=True)["Close"]
+    except Exception as e:  # 보조 수단 — 실패해도 일봉만으로 진행
+        print(f"경고: 1시간봉 보충 실패 ({e})")
+        return df
+    if not hasattr(h, "columns"):
+        h = h.to_frame(tickers[0])
+    if h.empty:
+        return df
+    idx = h.index.tz_convert(tz) if h.index.tz is not None else h.index
+    last = h.groupby(idx.date).last()  # 날짜별 마지막 봉 (정규장만: prepost 기본 False)
+    filled = []
+    for d, row in last.iterrows():
+        if d > cutoff:
+            continue
+        ts = pd.Timestamp(d)
+        for c in h.columns:
+            v = row.get(c)
+            if v is None or v != v:
+                continue
+            if c not in df.columns:
+                df[c] = float("nan")
+            if ts not in df.index:
+                df.loc[ts] = float("nan")
+            if df.at[ts, c] != df.at[ts, c]:  # NaN 인 칸만
+                df.at[ts, c] = float(v)
+                filled.append(f"{c} {d}")
+    if filled:
+        df = df.sort_index()
+        print(f"일봉 빈 칸을 1시간봉으로 보충: {', '.join(filled)}")
+    return df
+
+
 def load_closes(symbols, since, market="us"):
     """{date: {sym: 수정종가}} — 그 시장의 오늘 장이 아직 안 끝났으면 오늘은 뺀다."""
     import yfinance as yf
@@ -85,6 +125,7 @@ def load_closes(symbols, since, market="us"):
         df = df.to_frame(tickers[0])
     now = datetime.now(timezone.utc).astimezone(m["tz"])
     cutoff = now.date() if now.hour * 60 + now.minute >= SETTLED[market] else now.date() - timedelta(days=1)
+    df = _fill_from_hourly(df, tickers, m["tz"], cutoff)
     # 후보 중 종가가 가장 많이 있는 코드 사용 (동률이면 앞의 것 = 코스피). 값이 하나도 없으면 모르는 종목
     pick = {}
     for s, cs in cand.items():
