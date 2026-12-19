@@ -403,14 +403,14 @@ window.FUND = {
   }
  ],
  "league": {
-  "session": "2026-12-17",
+  "session": "2026-12-18",
   "start": "2026-12-11",
   "agents": [
    {
     "agent": "spym",
     "name": "S&P500 보유(기준선)",
-    "total_pct": 2.58,
-    "day_pct": 3.01,
+    "total_pct": 3.97,
+    "day_pct": 1.35,
     "weights": {
      "SPYM": 91,
      "현금": 9
@@ -421,10 +421,25 @@ window.FUND = {
     "decision": null
    },
    {
+    "agent": "momentum",
+    "name": "모멘텀(규칙)",
+    "total_pct": 0.27,
+    "day_pct": 0.57,
+    "weights": {
+     "SCHD": 38,
+     "IYH": 41,
+     "현금": 21
+    },
+    "fees_pct": 0.2,
+    "trades": 2,
+    "fills": [],
+    "decision": null
+   },
+   {
     "agent": "coin",
     "name": "동전 던지기(기준선)",
-    "total_pct": -0.2,
-    "day_pct": 1.14,
+    "total_pct": -0.19,
+    "day_pct": 0.01,
     "weights": {
      "XLRE": 49,
      "SPEM": 26,
@@ -436,28 +451,13 @@ window.FUND = {
     "decision": null
    },
    {
-    "agent": "momentum",
-    "name": "모멘텀(규칙)",
-    "total_pct": -0.3,
-    "day_pct": 0.97,
-    "weights": {
-     "SCHD": 38,
-     "IYH": 42,
-     "현금": 21
-    },
-    "fees_pct": 0.2,
-    "trades": 2,
-    "fills": [],
-    "decision": null
-   },
-   {
     "agent": "contrarian",
     "name": "역발상(GPT)",
     "total_pct": -3.11,
-    "day_pct": 1.52,
+    "day_pct": 0.0,
     "weights": {
      "XLF": 31,
-     "PFE": 45,
+     "PFE": 44,
      "현금": 24
     },
     "fees_pct": 0.19,
@@ -468,8 +468,8 @@ window.FUND = {
    {
     "agent": "defensive",
     "name": "방어·배당(로컬 AI)",
-    "total_pct": -4.25,
-    "day_pct": 0.9,
+    "total_pct": -4.62,
+    "day_pct": -0.38,
     "weights": {
      "PFE": 45,
      "현금": 55
@@ -482,11 +482,11 @@ window.FUND = {
    {
     "agent": "news",
     "name": "뉴스 분석가(로컬 AI)",
-    "total_pct": -4.8,
-    "day_pct": 1.52,
+    "total_pct": -4.81,
+    "day_pct": -0.02,
     "weights": {
-     "PFE": 46,
-     "MO": 44,
+     "PFE": 45,
+     "MO": 45,
      "현금": 10
     },
     "fees_pct": 0.45,
@@ -496,63 +496,71 @@ window.FUND = {
    }
   ],
   "fund": {
-   "total_pct": 1.14,
-   "day_pct": 2.29,
-   "as_of": "2026-12-17"
+   "total_pct": 2.17,
+   "day_pct": 1.02,
+   "as_of": "2026-12-18"
   },
   "news": {
-   "new_labeled": 230,
+   "new_labeled": 0,
    "failed": [
-    "SPYG"
+    "ABBV",
+    "AMD",
+    "GLDM",
+    "GOOGL",
+    "IYH",
+    "KO",
+    "MDLZ",
+    "MO",
+    "MRK",
+    "MRVL",
+    "NVDA",
+    "PFE",
+    "PG",
+    "SCHD",
+    "SCHG",
+    "SCHV",
+    "SCHX",
+    "SOXQ",
+    "SPDW",
+    "SPEM",
+    "SPMD",
+    "SPSM",
+    "SPYG",
+    "SPYV",
+    "WMT",
+    "XLC",
+    "XLE",
+    "XLF",
+    "XLK",
+    "XLP",
+    "XLRE",
+    "XLV",
+    "XLY"
    ],
    "accuracy": "87% (2026-12-12, 기사 30건, 일반 규칙 보강 후 — 2주 뒤 새 기사로 재측정)",
    "holdings_today": [
     {
-     "ticker": "ABBV",
-     "title": "Warren Buffett's Berkshire Once Owned AbbVie, Bristol Myers Squibb, and UnitedHealth. Here's the One Most Worth Buying Today.",
+     "ticker": "NVDA",
+     "title": "Dow Jones Futures: Nasdaq, Nvidia Fly As Palantir Leads New Buys; Micron Falls Late On Earnings",
      "label": "pos",
-     "link": "https://www.fool.com/investing/2026/12/17/warren-buffett-s-berkshire-once-owned-abbvie-bristol-myers-squibb-and-unitedhealth-here-s-the-one-most-worth-buying-today/?.tsrc=rss"
+     "link": "https://finance.yahoo.com/m/9fb619af-df1b-3b63-a8a9-e50c60331585/dow-jones-futures%3A-nasdaq%2C.html?.tsrc=rss"
     },
     {
-     "ticker": "AMD",
-     "title": "Cloudflare CEO Thomas Seifert Just Delivered Great News for Intel, AMD, and Arm",
+     "ticker": "NVDA",
+     "title": "Jim Cramer sends strong signal to Nvidia, SpaceX stock investors",
      "label": "pos",
-     "link": "https://www.fool.com/investing/2026/12/17/cloudflare-just-delivered-great-news-for-intel-amd-and-arm/?.tsrc=rss"
-    },
-    {
-     "ticker": "AMD",
-     "title": "Advanced Micro Devices (AMD) Stock Still Looks Undervalued Despite Its 235% Run",
-     "label": "pos",
-     "link": "https://finance.yahoo.com/markets/stocks/articles/advanced-micro-devices-amd-stock-201025102.html?.tsrc=rss"
-    },
-    {
-     "ticker": "AMD",
-     "title": "Lutnick: Nvidia and AMD can't be let 'off the hook' over chip exports",
-     "label": "neg",
-     "link": "https://finance.yahoo.com/video/lutnick-nvidia-and-amd-cant-be-let-off-the-hook-over-chip-exports-172729963.html?.tsrc=rss"
-    },
-    {
-     "ticker": "MO",
-     "title": "Imperial Brands Rejects Latest $36 Billion Takeover Approach From Altria Consortium",
-     "label": "neg",
-     "link": "https://www.wsj.com/finance/investing/imperial-brands-rejects-latest-36-billion-takeover-approach-from-altria-consortium-bbfa18e7?.tsrc=rss"
-    },
-    {
-     "ticker": "MRVL",
-     "title": "Marvell Technology (MRVL) Stock Sees Fair Value Cut As Analysts Reset Sector Multiples",
-     "label": "neg",
-     "link": "https://finance.yahoo.com/markets/stocks/articles/marvell-technology-mrvl-stock-sees-231723266.html?.tsrc=rss"
+     "link": "https://www.thestreet.com/investing/stocks/jim-cramer-makes-stunning-call-nvidia-spacex-stock?.tsrc=rss"
     }
    ],
    "scores_today": {
-    "XLE": 7,
-    "NVDA": 4,
+    "NVDA": 5,
     "MRK": 4,
     "KO": 3,
+    "PFE": -3,
     "WMT": 3,
-    "XLF": 3,
-    "XLK": 3,
-    "ABBV": 2
+    "XLE": 3,
+    "MRVL": 2,
+    "PG": 2
    }
   },
   "note": "가상 돈 리그(1단계). 숫자는 %만. 투자 권유 아님."
