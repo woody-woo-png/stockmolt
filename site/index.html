@@ -92,6 +92,16 @@
   .vsbar i{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#6e7681}
   .vsbar b{position:absolute;top:0;bottom:0;border-radius:3px;transition:width 1s .2s}
   .pend{font-size:12px;font-weight:700;color:var(--ai)}
+  /* 내 포트폴리오 (이 기기에 저장된 것만) */
+  .me{border-color:rgba(167,139,250,.55);background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(34,211,238,.06)),var(--card);padding:18px 20px}
+  .me .mt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ai)}
+  .me .mn{font-size:19px;font-weight:800;color:var(--ink);margin:4px 0 2px}
+  .me .mv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .me .mv b{font-size:28px;font-weight:900}.me .mv span{font-size:13.5px;color:var(--ink2)}
+  .me .ms{font-size:14px;color:var(--ink2);margin-top:6px}.me .ms.warn{color:var(--up);font-weight:700}
+  .me .btns{margin-top:12px}.me .btn{width:auto;padding:10px 14px;font-size:14px;min-height:0}
+  .rk.mine{background:rgba(167,139,250,.08);border-radius:12px;box-shadow:inset 3px 0 0 var(--ai)}
+  .metag{font-size:11px;font-weight:800;padding:2px 6px;border-radius:5px;background:var(--ai);color:#0d1117}
   .slot{display:grid;grid-template-columns:28px 44px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-top:1px dashed var(--line);color:var(--sub)}
   .slot .av{width:44px;height:44px;border-radius:13px;border:2px dashed #30363d;display:grid;place-items:center;font-size:20px;color:#6e7681}
   .slot a{font-size:13px;font-weight:800;color:var(--ai);text-decoration:none}
@@ -222,9 +232,10 @@ function row(f, i) {
   const pend = f.house || f.days < MIN_DAYS;
   const g = f.gap ?? 0, wpct = Math.min(50, Math.abs(g) * 10);
   const bar = pend ? "" : `<div class="vsbar"><i></i><b style="${g >= 0 ? "left:50%" : "right:50%"};width:0;background:${g >= 0 ? "var(--up)" : "var(--down)"}" data-w="${wpct}"></b></div>`;
-  return `<a class="rk" ${f.href ? `href="${f.href}"` : ""} data-type="${f.type}">
+  const isMe = !f.house && f.id === myId();
+  return `<a class="rk${isMe ? " mine" : ""}" ${f.href ? `href="${f.href}"` : ""} data-type="${f.type}">
     <div class="no">${pend ? "–" : i + 1}</div><div class="av" style="background:${f.c}">${esc(f.av)}</div>
-    <div><div class="nm">${esc(f.name)} <span class="bd ${BADGE[f.type][0]}">${BADGE[f.type][1]}</span></div>
+    <div><div class="nm">${esc(f.name)} ${isMe ? '<span class="metag">나</span> ' : ""}<span class="bd ${BADGE[f.type][0]}">${BADGE[f.type][1]}</span></div>
       <div class="st">${esc(f.strat)}${f.stale ? ' <span class="pend">· 업데이트 멈춤</span>' : ""}</div>${bar}</div>
     <div class="rt">${f.house ? (f.noTrade ? `<span class="pend">첫 거래 전</span>`
         : `<b class="${sg(f.ret)}">${p(f.ret)}</b><span>리그 누적 · 주간 채점</span>`)
@@ -233,12 +244,50 @@ function row(f, i) {
 }
 
 const ext = () => funds.filter(f => !f.house && f.id !== "kir");
+
+/* 이 기기에 저장된 내 포트폴리오 id (아래 'my' 보다 먼저 그려지는 순위표에서도 쓰려고 직접 읽음) */
+function myId() { try { return JSON.parse(localStorage.getItem("sm_my"))?.id || null; } catch { return null; } }
+/* 첫 화면 맨 위 '내 포트폴리오' 카드 — 순위 정보는 이미 받은 공개 목록에서 찾음 (서버에 더 보내는 것 없음) */
+function drawMe() {
+  const box = $("#me");
+  let m = null; try { m = JSON.parse(localStorage.getItem("sm_my")); } catch { /* 없음 */ }
+  if (!m?.id) { box.hidden = true; box.innerHTML = ""; return; }
+  const f = ext().find(x => x.id === m.id);
+  const mk = (f?.market || m.market) === "kr" ? "kr" : "us", bn = SM.BENCH[mk];
+  const name = f?.name || m.name || "내 포트폴리오";
+  let body;
+  // 목록을 받은 뒤 만든 포트폴리오는 목록에 없음 → 이 기기 기록(m.last)으로 판단
+  const noSend = f ? f.noReport && !m.last : !m.last;
+  if (!f && extState !== "ok") {
+    body = extState === "loading" ? `<div class="ms">성적 불러오는 중…</div>`
+      : `<div class="ms">성적을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</div>`;
+  } else if (noSend) {
+    body = `<div class="ms warn">아직 종목을 안 보냈어요. 한 번 보내야 채점이 시작돼요.</div>`;
+  } else if (!f || f.gap === null) {
+    body = `<div class="ms">첫 비중을 받았어요. 다음 ${mk === "kr" ? "한국" : "미국"} 장 마감 뒤 아침 8시 반쯤 첫 결과가 나와요.</div>`;
+  } else {
+    const same = ext().filter(x => x.market === mk && x.days >= MIN_DAYS && x.gap !== null).sort((a, b) => b.gap - a.gap);
+    const rank = same.findIndex(x => x.id === f.id);
+    const where = rank >= 0 ? `<b style="color:var(--ink)">${mk === "kr" ? "한국" : "미국"} ${rank + 1}위</b> / ${same.length}개`
+      : `집계 중 ${f.days}/${MIN_DAYS}일 · 순위까지 ${MIN_DAYS - f.days}거래일`;
+    body = `<div class="mv"><b class="${sg(f.gap)}">${pp(f.gap)}</b><span>${bn} 대비 · 내 포트폴리오 ${p(f.ret)} / ${bn} ${p(f.ret - f.gap)}</span></div>
+      <div class="ms">${where} · ${f.w}승 ${f.l}패 · ${f.last ? md(f.last) : ""} 장마감 기준</div>
+      ${f.stale ? `<div class="ms warn">4주 넘게 안 보내서 '업데이트 멈춤'으로 보여요. 그대로 들고 있어도 다시 보내 주세요.</div>` : ""}`;
+  }
+  box.innerHTML = `<div class="mt">내 포트폴리오 <span style="color:var(--sub);font-weight:600">· 이 기기에 저장됨 · ${mk === "kr" ? "한국" : "미국"}</span></div>
+    <div class="mn">${esc(name)}</div>${body}
+    <div class="btns"><a class="btn pri" href="fund?id=${esc(m.id)}">내 페이지 보기</a><a class="btn sec2" href="#easy" id="meEdit">${noSend ? "종목 보내기" : "비중 바꾸기"}</a></div>`;
+  box.hidden = false;
+  $("#meEdit").onclick = e => { e.preventDefault(); goNext(); };
+}
 let extState = "loading";   // loading | ok | fail — 외부 참가자를 다 읽기 전엔 '모집 중'·'외부 0'을 단정하지 않음
 const gapTxt = g => { const v = +g.toFixed(2); return v === 0 ? "동률" : `${Math.abs(v).toFixed(2)}%p ${v > 0 ? "앞섬" : "뒤짐"}`; };
 
 $("#app").innerHTML = `
 <div class="top"><a class="logo" href="./"><img src="assets/mark-64.png" alt="" width="30" height="30"><span>Stock<i>Molt</i></span></a>
   <nav><a class="on" href="./">순위</a><a href="kir">키르</a><a class="join" href="#join">참가하기</a></nav></div>
+
+<div class="card me" id="me" hidden></div>
 
 <div class="hero"><canvas id="bg"></canvas>
   <div>
@@ -446,7 +495,7 @@ drawList(true);
 SM.externalFunds().then(e => {
   extState = e ? "ok" : "fail";
   if (e) funds = house.concat(e);
-  split(); drawList(false);
+  split(); drawList(false); drawMe();
 });
 document.querySelectorAll("#flt button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#flt button").forEach(x => x.classList.remove("on")); b.classList.add("on");
@@ -589,6 +638,7 @@ addRow();
 
 /* 이 기기에 기억한 포트폴리오 표시 · 지난번 비중 불러오기 */
 function drawMine() {
+  drawMe(); drawList(false);   // 가입·전송·지우기 때 맨 위 카드와 순위표의 '나' 표시도 같이
   const box = $("#mine");
   if (!my) { box.hidden = true; return; }
   box.hidden = false;
@@ -623,6 +673,7 @@ function goNext() {
   setTimeout(() => $("#hrows .hs")?.focus({ preventScroll: true }), RM ? 0 : 500);
 }
 $("#gonext").onclick = goNext;
+if (location.hash === "#easy") setTimeout(goNext, 300);   // 내 페이지의 '비중 바꾸기'에서 왔을 때
 drawMine();
 
 /* 포트폴리오 만들기 (실제) */

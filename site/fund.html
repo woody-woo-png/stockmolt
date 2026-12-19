@@ -48,6 +48,8 @@
   .rrow{border-top:1px solid var(--line);padding:11px 0;font-size:14px}.rrow:first-of-type{border-top:0}
   .rrow .t{font-size:12.5px;color:var(--sub)}.rrow .note{color:var(--ink2);margin-top:3px}.flag{color:var(--ai);font-size:12.5px;margin-top:3px}
   .empty{color:var(--sub);font-size:14px}
+  .mebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 10px 0;padding:12px 16px;border-radius:14px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.5);font-size:14px;color:var(--ink2,#c9d1d9)}
+  .mebar b{color:var(--ai,#a78bfa)}.mebar a{font-weight:800;color:var(--ai,#a78bfa);text-decoration:none}
   .foot{font-size:12.5px;color:var(--sub);padding:20px}
 </style>
 </head>
@@ -96,7 +98,9 @@ async function main() {
   const cash = cur ? Math.max(0, 100 - held.reduce((a, x) => a + x.weight, 0)) : 0;
   const unknown = new Set((cur?.flags?.unknown) || []);
 
+  let isMe = false; try { isMe = JSON.parse(localStorage.getItem("sm_my"))?.id === id; } catch { /* 저장 안 됨 */ }
   $("#app").innerHTML = `
+  ${isMe ? `<div class="mebar"><span><b>내 포트폴리오예요</b> · 이 기기에 저장됨</span><a href="./#easy">${cur ? "비중 바꾸기" : "종목 보내기"} →</a></div>` : ""}
   <div class="card">
     <div class="ey"><span class="bd ${esc(fund.badge)}">${BADGE[fund.badge] || ""}</span><span>${mk === "kr" ? "한국" : "미국"} · ${md(fund.created_at)} 참가</span>${rows.length < 5 ? `<span>· 집계 중 ${rows.length}/5일</span>` : ""}</div>
     <h1>${esc(fund.name)}</h1>
