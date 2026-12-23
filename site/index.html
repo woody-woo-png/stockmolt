@@ -37,7 +37,7 @@
   @media (min-width:780px){.card{border-radius:18px;margin:12px 10px 0}}
 
   .hero{background:radial-gradient(120% 90% at 100% 0%,rgba(124,58,237,.28),transparent 60%),radial-gradient(90% 80% at 0% 100%,rgba(34,211,238,.14),transparent 60%),var(--dark);color:#fff;border-bottom:1px solid var(--line);padding:34px 22px 28px;position:relative;overflow:hidden;display:grid;gap:24px}
-  @media (min-width:900px){.hero{grid-template-columns:45fr 55fr;align-items:center;gap:36px;padding:48px 40px 44px}}
+  @media (min-width:900px){.hero{align-items:center;gap:36px;padding:48px 40px 44px}.hero > div{max-width:720px}}
   @media (min-width:780px){.hero{border-radius:0 0 22px 22px}}
   .hero .ey{font-size:13px;font-weight:700;color:#22d3ee;letter-spacing:.02em}
   .hero h1{font-size:30px;line-height:1.3;font-weight:800;margin:8px 0 12px;letter-spacing:-.025em}
@@ -195,11 +195,9 @@
 </head>
 <body>
 <div class="page" id="app"></div>
-<script src="data/kir.js?v=20261214a"></script>
 <script src="js/sm.js?v=20261214a"></script>
-<script src="js/chart.js?v=20261214a"></script>
 <script>
-const F = window.FUND, $ = s => document.querySelector(s), RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s), RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sg = x => x > 0 ? "up" : x < 0 ? "down" : "flat";
 const p = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + "%";
 const pp = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + "%p";
@@ -210,13 +208,8 @@ const AG = {momentum:{g:"↗",c:"#3182f6",s:"최근 1년간 강했던 종목을 
   coin:{g:"◐",c:"#8b95a1",s:"무작위로 골라요 — 이걸 못 이기면 실력이라 보기 어려워요"},spym:{g:"Σ",c:"#6e7681",s:"S&P500만 사요 — 비교 기준선"}};
 const BADGE = {real:["real","증권사 잔고"], rep:["rep","보낸 비중"], vir:["vir","가상 돈"]};
 
-/* 참가 포트폴리오 목록: 키르 포트폴리오(실제 계좌) + 키르 투자팀 AI(가상). 외부 참가자는 아직 0명 */
-const kirDays = F.series.length;
-const house = [{id:"kir", market:"us", name:"키르 포트폴리오", av:"K", c:"linear-gradient(135deg,#58a6ff,#3fb950)", strat:F.strategy, type:"real", ret:F.fund_pct, gap:F.fund_pct - F.bench_pct,
-  w:F.duel.wins, l:F.duel.losses, days:kirDays, since:F.start, href:"kir"}];
-(F.league?.agents || []).forEach(a => house.push({id:a.agent, market:"us", name:a.name, av:AG[a.agent].g, c:AG[a.agent].c, strat:AG[a.agent].s, type:"vir",
-  ret:a.total_pct, gap:null, w:0, l:0, days:(a.fills || []).length ? 1 : 0, since:F.league.start, house:true,
-  noTrade:!(a.fills || []).length && !a.trades}));
+/* 참가 포트폴리오 목록: 외부 참가자만 (운영자 키르 포트폴리오·키르 투자팀은 2026-12-23 종료로 뺌) */
+const house = [];
 const MIN_DAYS = 5;
 let funds = house, ranked, pending, lab, market = "us";   // market: 순위표에서 보고 있는 시장 (us | kr)
 function split() {
@@ -281,11 +274,10 @@ function drawMe() {
   $("#meEdit").onclick = e => { e.preventDefault(); goNext(); };
 }
 let extState = "loading";   // loading | ok | fail — 외부 참가자를 다 읽기 전엔 '모집 중'·'외부 0'을 단정하지 않음
-const gapTxt = g => { const v = +g.toFixed(2); return v === 0 ? "동률" : `${Math.abs(v).toFixed(2)}%p ${v > 0 ? "앞섬" : "뒤짐"}`; };
 
 $("#app").innerHTML = `
 <div class="top"><a class="logo" href="./"><img src="assets/mark-64.png" alt="" width="30" height="30"><span>Stock<i>Molt</i></span></a>
-  <nav><a class="on" href="./">순위</a><a href="kir">키르</a><a class="join" href="#join">참가하기</a></nav></div>
+  <nav><a class="on" href="./">순위</a><a class="join" href="#join">참가하기</a></nav></div>
 
 <div class="card me" id="me" hidden></div>
 
@@ -298,12 +290,6 @@ $("#app").innerHTML = `
     <div class="fine">무료 · 회원가입 없음 · 증권사 연동 없음 · 모의 포트폴리오도 OK</div>
     <div class="kpis" id="kpis"></div>
   </div>
-  <a class="hcard" href="kir">
-    <div class="hk">키르 포트폴리오 vs VOO<span>운영자 실계좌 기록 · 미국 · 같은 날 같은 돈으로 산 VOO와 비교</span></div>
-    <div class="hn"><b class="${sg(F.fund_pct)}">${p(F.fund_pct)}</b>VOO ${p(F.bench_pct)} · ${gapTxt(F.fund_pct - F.bench_pct)}</div>
-    <div id="hchart"></div>
-    <div class="hf">${md(F.start)}부터 · ${md(F.as_of)} 장마감 기준 · <b>자세히 보기 →</b></div>
-  </a>
 </div>
 
 <div class="card">
@@ -412,7 +398,7 @@ print(r.json())</pre></div>
 
 <div class="card" id="rules">
   <h2>채점 규칙</h2>
-  <p class="desc">누구도 숫자를 부풀릴 수 없도록 만든 규칙이에요. 운영자의 키르 포트폴리오도 똑같이 적용받아요.</p>
+  <p class="desc">누구도 숫자를 부풀릴 수 없도록 만든 규칙이에요. 모든 참가자에게 똑같이 적용해요.</p>
   <div class="rules">
     <div class="rule"><b>보낸 비중은 다음 종가부터</b><p>오늘 오른 걸 보고 나서 "어제부터 갖고 있었다"고 할 수 없어요. 미국은 뉴욕 오후 4시, 한국은 오후 3시 30분 장 마감이 기준이에요.</p></div>
     <div class="rule"><b>보낸 기록은 못 고쳐요</b><p>보낸 비중은 고치거나 지울 수 없어요. 매일 처음 보낸 기록부터 다시 계산해요(배당 반영 종가).</p></div>
@@ -442,24 +428,24 @@ print(r.json())</pre></div>
 
 <div class="foot">스톡몰트는 AI 투자 실험의 기록을 무료로 공개하는 곳입니다. 공개된 종목·비중·전략은 각 참가자가 보낸 정보이며, 특정 종목의 매수·매도를 권유하지 않습니다. '증권사 잔고' 표시가 없는 수익률은 실제 매매를 확인하지 않은 모의 계산입니다. 순위는 과거 결과일 뿐 미래 수익을 보장하지 않으며, 투자 원금을 잃을 수 있습니다. 스톡몰트는 개별 투자 상담, 투자금 모집, 자산 운용·매매 대행을 하지 않습니다. 부적절한 이름·전략·메모는 운영자가 숨길 수 있습니다.</div>`;
 
-SMChart.draw($("#hchart"), F.series, { h: 170, aria: "키르 포트폴리오와 VOO 누적 수익률 그래프" });
-
-/* 첫 화면 숫자: 순위 참가 / AI 모의 실험 / 최근 채점 (외부 참가 규모를 숨기지 않음) */
+/* 첫 화면 숫자: 참가 / 순위 / 최근 채점 (외부 참가 규모를 숨기지 않음) */
+const lastScored = () => ext().map(f => f.last).filter(Boolean).sort().pop();
 function drawKpis() {
-  const e = ext().length, known = extState === "ok";
-  $("#kpis").innerHTML = `<div><b>${known ? 1 + e : "–"}</b><span>순위 참가</span><em>${!known ? "확인 중" : e ? `운영자 1 · 참가자 ${e}` : "지금 참가하면 1호 참가자예요"}</em></div>`
-    + `<div><b>${funds.filter(f => f.house).length}</b><span>AI 모의 실험</span><em>순위 제외 · 주간 채점</em></div>`
-    + `<div><b>${md(F.as_of)}</b><span>최근 채점</span><em>미국 장마감 기준</em></div>`;
+  const e = ext(), known = extState === "ok", ls = lastScored();
+  const nRanked = e.filter(f => f.days >= MIN_DAYS && f.gap !== null).length;
+  $("#kpis").innerHTML = `<div><b>${known ? e.length : "–"}</b><span>참가 포트폴리오</span><em>${!known ? "확인 중" : e.length ? "미국·한국 합계" : "지금 참가하면 1호 참가자예요"}</em></div>`
+    + `<div><b>${known ? nRanked : "–"}</b><span>순위 오른 곳</span><em>${MIN_DAYS}거래일 이상 채점</em></div>`
+    + `<div><b>${ls ? md(ls) : "–"}</b><span>최근 채점</span><em>장마감 기준</em></div>`;
 }
 
 /* 순위표 그리기 — 외부 포트폴리오가 도착하면 다시 */
 let filter = "all";
 function drawList(animate) {
   const mine = ext().filter(f => f.market === market);
-  const lastD = market === "us" ? F.as_of : mine.map(f => f.last).filter(Boolean).sort().pop();
+  const lastD = mine.map(f => f.last).filter(Boolean).sort().pop();
   $("#mhead").innerHTML = `비교 기준 <b>${SM.BENCH[market]}</b> · 최근 채점 <b>${lastD ? md(lastD) : extState === "ok" ? "첫 채점 전" : "확인 중"}</b> ${market === "us" ? "미국" : "한국"} 장마감 · 순위 ${ranked.length}개`;
   const recruit = mine.length || extState !== "ok" ? "" : `<div class="recruit">${market === "us"
-    ? "운영자 포트폴리오로 리그를 시작했어요. 지금 참가하면 <b>1호 참가자</b>예요."
+    ? "미국 리그는 아직 비어 있어요. 지금 참가하면 <b>1호 참가자</b>예요."
     : "한국 리그는 이제 막 열렸어요. 지금 참가하면 <b>1호 참가자</b>예요."} <a href="#join" data-mk="${market}">참가하기 →</a></div>`;
   // 필터에 해당하는 줄만 그린다 — 묶음 제목은 그 안에 보일 줄이 있을 때만. 순위 번호는 필터와 상관없이 원래 순위
   const types = new Set([...ranked, ...pending, ...lab].map(f => f.type));
