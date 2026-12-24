@@ -33,3 +33,12 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=stockmolt --branch=main
+      - name: Tell search engines (IndexNow)
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import requests
+          urls = open("dist/urls.txt").read().split()
+          r = requests.post("https://api.indexnow.org/indexnow", json={"host": "stockmolt.ai", "key": "9e92c74803962cb715da070a9d1defa5", "urlList": urls}, timeout=30)
+          print(r.status_code, len(urls))
+          PY
