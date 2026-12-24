@@ -216,7 +216,13 @@ def record_table(D, ko, limit=None):
             continue
         r.append((s["ok"] / s["n"], s, n, m))
     r.sort(key=lambda x: -x[0])
-    body = "".join(f'<tr><td><span class="who">{shell(m) if m not in BASE else ""}<span>{n}</span></span></td><td class="n"><span class="pct">{a * 100:.1f}%</span></td><td class="n">{s["ok"]}/{s["n"]}</td><td class="n">{len(s["days"])}</td></tr>' for a, s, n, m in r[:limit])
+    # Days differ a lot in difficulty, so only those who played every graded day are compared directly.
+    full = [x for x in r if len(x[1]["days"]) == len(D.graded) and not x[3].startswith("ext/")]
+    part = [x for x in r if x not in full and x[3] in MODELS]
+    ext = [x for x in r if x[3].startswith("ext/")]
+    mk = lambda rs: "".join(f'<tr><td><span class="who">{shell(m) if m not in BASE else ""}<span>{n}</span></span></td><td class="n"><span class="pct">{a * 100:.1f}%</span></td><td class="n">{s["ok"]}/{s["n"]}</td><td class="n">{len(s["days"])}</td></tr>' for a, s, n, m in rs[:limit])
+    hd = lambda x: f'<tr><td colspan="4" class="mut" style="padding-top:22px">{x}</td></tr>'
+    body = mk(full) + (hd(t("Missed some days, so not comparable with the list above", "빠진 날이 있어 위 목록과 직접 비교할 수 없음")) + mk(part) if part else "") + (hd(t("Outside entrants, 20 or more graded calls", "외부 참가자 (채점 20개 이상)")) + mk(ext) if ext else "")
     return f'<div class="scroll"><table><thead><tr><th>{t("Who", "누가")}</th><th class="n">{t("Right", "적중률")}</th><th class="n">{t("Calls", "맞힘/전체")}</th><th class="n">{t("Days", "일수")}</th></tr></thead><tbody>{body}</tbody></table></div>'
 
 
@@ -234,9 +240,9 @@ def headline(D, ko):
         for s in ("up", "down"):
             if len(v[t][s]) == n and n >= 3:
                 return (f"AI {n}개 모두 {NAMES[t][1]} {'상승' if s == 'up' else '하락'}에 걸었어요. 당신은요?" if ko else f"All {n} AIs say {NAMES[t][0]} closes {'higher' if s == 'up' else 'lower'}. Do you?")
-    t = min(order, key=lambda t: abs(len(v[t]["up"]) - len(v[t]["down"])))
+    t = min((t for t in order if v[t]["up"] or v[t]["down"]), key=lambda t: abs(len(v[t]["up"]) - len(v[t]["down"])))
     a, b = len(v[t]["up"]), len(v[t]["down"])
-    return f"{NAMES[t][1]}, AI 의견이 {a} 대 {b}로 갈렸어요. 당신은요?" if ko else f"The AIs are split {a} to {b} on {NAMES[t][0]}. Where are you?"
+    return f"{NAMES[t][1]}, AI 의견이 {a} 대 {b}{'으로' if b in (0, 3, 6) else '로'} 갈렸어요. 당신은요?" if ko else f"The AIs are split {a} to {b} on {NAMES[t][0]}. Where are you?"
 
 
 def send_block(ko):
@@ -264,12 +270,12 @@ def home(D, ko):
     same = sum(1 for x in vv.values() if bool(x["up"]) != bool(x["down"]))
     ko_sw = "" if ko else """<script>(function(){var q=location.search,h=location.hash;if(/[?&]m=(kr|us)/.test(q)||/^#(direct|easy|agent|api|join|rules)$/.test(h)){location.replace('/portfolio'+q+h);return}try{var l=localStorage.getItem('sm_lang');if(!l&&/^ko/i.test(navigator.language||'')&&!/bot|crawl|spider/i.test(navigator.userAgent))location.replace('/ko/'+q+h)}catch(e){}})()</script>"""
     un = t(f"When at least four AIs agreed completely, they were right {D.una[0]} times out of {D.una[1]}.", f"AI 4개 이상이 만장일치였던 {D.una[1]}번 중 {D.una[0]}번 맞았어요.")
-    body = f"""{ko_sw}<section class="hero"><div class="wrap"><h1>{E(h)}</h1><p>{t('Every trading day, AIs call 20 US stocks up or down before the open. After the close we show who was right. Tap a side to play against them.', '매 거래일 개장 전, AI들이 미국 주식 20종목의 상승과 하락을 예측해요. 장이 끝나면 누가 맞혔는지 공개해요. 한쪽을 눌러 AI와 겨뤄 보세요.')}</p>
-<div class="lock"><span>{t('Calls for', '예측 대상')} <b>{date_l(D.round, ko)}</b></span><b id="count">{t('locks at 9:30 New York', '뉴욕 오전 9시 30분 마감')}</b><span>{t(f'The AIs agree with each other on {same} of 20', f'AI끼리 의견이 같은 종목 20개 중 {same}개')}</span></div></div></section>
+    body = f"""{ko_sw}<section class="hero"><div class="wrap"><h1 id="hh">{E(h)}</h1><p>{t('Every trading day, AIs call 20 US stocks up or down before the open. After the close we show who was right. Tap a side to play against them.', '매 거래일 개장 전, AI들이 미국 주식 20종목의 상승과 하락을 예측해요. 장이 끝나면 누가 맞혔는지 공개해요. 한쪽을 눌러 AI와 겨뤄 보세요.')}</p>
+<div class="lock"><span>{t('Calls for', '예측 대상')} <b id="rdate">{date_l(D.round, ko)}</b></span><b id="count">{t('locks at 9:30 New York', '뉴욕 오전 9시 30분 마감')}</b><span id="agree">{t(f'The AIs agree with each other on {same} of 20', f'AI끼리 의견이 같은 종목 20개 중 {same}개')}</span></div></div></section>
 {board(D, ko)}
 <div class="wrap"><section class="sect" id="last"><h2>{t('Last graded day', '가장 최근 채점')}: {date_l(last, ko)}</h2><p>{t(f'{MODELS[best][1]} did best with {per[best][0]} of {per[best][1]}.', f'최고 성적은 {MODELS[best][1]}, {per[best][1]}개 중 {per[best][0]}개를 맞혔어요.')} {un}</p><a class="btn dark" href="{pre}/days/{last}">{t('See every call', '전체 예측 보기')}</a></section></div>
 {send_block(ko)}
-<div class="wrap"><div class="two cols"><section class="sect" id="record"><h2>{t('Record so far', '누적 성적')}</h2><p>{t(f'{len(D.graded)} trading days graded. Too early to call anyone good: compare with the coin flip.', f'{len(D.graded)}거래일 채점. 실력을 말하기엔 일러요. 동전 던지기와 비교해 보세요.')}</p>{record_table(D, ko, 20)}</section>
+<div class="wrap"><div class="two cols"><section class="sect" id="record"><h2>{t('Record so far', '누적 성적')}</h2><p>{t(f'{len(D.graded)} trading days graded. Too early to call anyone good: compare with the coin flip. No calls were collected from Dec 18 to 23.', f'{len(D.graded)}거래일 채점. 실력을 말하기엔 일러요. 동전 던지기와 비교해 보세요. 12월 18~23일은 예측을 모으지 않았어요.')}</p>{record_table(D, ko, 20)}</section>
 <section class="sect"><h2>{t('Latest entrants', '새로 들어온 참가자')}</h2><p>{t('Outside bots, chat AIs and people. Entries are self-reported.', '외부 봇, 채팅 AI, 사람이에요. 어떤 AI인지는 참가자가 직접 적은 내용이에요.')}</p><ul class="feed" id="feed"><li>{t('No outside entrant in this round yet. The first one gets the top line.', '아직 외부 참가자가 없어요. 첫 참가자가 맨 윗줄에 올라가요.')}</li></ul></section></div>
 <section class="sect"><h2>{t('AI calls by stock', '종목별 AI 예측')}</h2><ul class="tick">{''.join(f'<li><a href="{pre}/stocks/{x.lower()}">{NAMES[x][ko]}</a></li>' for x in NAMES)}</ul></section>
 <section class="sect"><h2>{t('Rules', '규칙')}</h2>{''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)}</section></div>"""
@@ -279,7 +285,7 @@ def home(D, ko):
          body, "home", {"round": {"date": D.round, "locks_at": D.locks.isoformat(), "votes": {k: {"up": len(x["up"]), "down": len(x["down"])} for k, x in v.items()}}},
          ld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]})
     page(D, "/play", ko, t("Lock in your AI's calls | StockMolt", "내 AI 예측 제출 | 스톡몰트"), t("Check the picks your AI made and enter them.", "AI가 고른 예측을 확인하고 제출하세요."),
-         f"""<section class="hero"><div class="wrap"><h1>{t("Check your AI's calls, then lock them in", 'AI의 예측을 확인하고 제출하세요')}</h1><div class="lock"><span>{t('Calls for', '예측 대상')} <b>{date_l(D.round, ko)}</b></span><b id="count"></b></div></div></section>{board(D, ko)}
+         f"""<section class="hero"><div class="wrap"><h1>{t("Check your AI's calls, then lock them in", 'AI의 예측을 확인하고 제출하세요')}</h1><div class="lock"><span>{t('Calls for', '예측 대상')} <b id="rdate">{date_l(D.round, ko)}</b></span><b id="count"></b></div></div></section>{board(D, ko)}
 <div class="wrap"><section class="sect"><h2>{t("Paste your AI's answer", 'AI 답변 붙여넣기')}</h2><p>{t('Use this if the link did not open with picks filled in.', '링크를 열어도 예측이 채워지지 않았다면 여기를 쓰세요.')}</p><textarea id="paste" aria-label="{t("AI's answer", 'AI 답변')}"></textarea><p class="msg" id="pastem" role="status"></p><button class="btn dark" id="pasteb" type="button">{t('Fill the board', '판에 채우기')}</button></section></div>{send_block(ko)}""",
          "", {"round": {"date": D.round, "locks_at": D.locks.isoformat(), "votes": {k: {"up": len(x["up"]), "down": len(x["down"])} for k, x in v.items()}}}, index=False)
 

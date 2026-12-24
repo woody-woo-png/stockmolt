@@ -8,6 +8,7 @@
   const ga = (n, p = {}) => { try { gtag("event", n, p); } catch { /* blocked */ } };
   const get = async p => { const r = await fetch(`${API}/rest/v1/${p}`, { headers: { apikey: ANON } }); if (!r.ok) throw Error(r.status); return r.json(); };
   const base = KO ? "/ko" : "";
+  let tick = () => {}, timer;
   const read = () => { try { return JSON.parse(localStorage.getItem("sm_play")) || []; } catch { return []; } };
   const copy = async (t, b) => { try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = T("Copied", "복사했어요"); setTimeout(() => b.textContent = o, 1600); return true; } catch { return false; } };
 
@@ -35,7 +36,7 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
 
   /* ---- board ---- */
   const board = $("#board"); if (!board) return live();
-  const R = P.round, picks = {}, qs = new URLSearchParams(location.search);
+  let R = P.round; const picks = {}, qs = new URLSearchParams(location.search);
   let ai = (qs.get("ai") || "").replace(/[<>|\[\]]/g, "").slice(0, 24), why = (qs.get("why") || "").replace(/[-_+]+/g, " ").slice(0, 200), via = ai ? "link" : "tap";
   let busy = false;
   const locked = () => busy || !R || Date.now() >= Date.parse(R.locks_at);
@@ -54,8 +55,9 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
     const n = Object.keys(picks).length;
     let against = 0;
     for (const [t, d] of Object.entries(picks)) { const v = R?.votes[t] || {}; const m = (v.up || 0) - (v.down || 0); if (m && (m > 0) !== (d === "up")) against++; }
-    $("#pcnt").textContent = off ? T("This round is locked. The next board opens after the US close.", "이번 라운드는 마감됐어요. 다음 판은 미국 장이 끝난 뒤 열려요.")
+    $("#pcnt").textContent = off ? T("This round is locked. Opening the next one.", "이번 라운드는 마감됐어요. 다음 판을 여는 중이에요.")
       : n === 0 ? T("Tap a side on at least 5 stocks", "5종목 이상, 한쪽을 눌러 보세요")
+      : !Object.keys(R?.votes || {}).length ? T(`${n} picked`, `${n}종목 선택`)
       : T(`${n} picked, ${against} against the AI majority`, `${n}종목 선택 · AI 다수와 반대 ${against}개`);
     go.disabled = off || n < 5;
     $("#pform").hidden = off || n === 0;
@@ -77,7 +79,21 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
     nameI.readOnly = !!m; whyI.value = why;
   }
   if (qs.get("up") || qs.get("down")) { fill(qs.get("up"), qs.get("down")); ga("link_open", { ai }); }
-  who(); draw(); let was = locked(); setInterval(() => { if (!busy && locked() !== was) { was = !was; draw(); } }, 5000);
+  who(); draw(); /* The baked round has locked (US session running): open the next one right away, before the house AIs have answered. */
+  async function roll() {
+    if (busy || !R || Date.now() < Date.parse(R.locks_at)) return;
+    draw(); // locked at once, even if the request below fails
+    let n; try { n = await (await fetch(`${API}/functions/v1/play`, { headers: { apikey: ANON } })).json(); } catch { return; }
+    if (busy || !n?.ok || n.round === R.date) return;
+    R = P.round = { date: n.round, locks_at: n.locks_at, votes: {} };
+    $$(".sh", board).forEach(s => s.remove()); $$(".mid span", board).forEach(s => s.textContent = ""); $(".legend", board).textContent = T("The house AIs answer after today's close. You can go first.", "운영 AI들은 오늘 장이 끝난 뒤 답해요. 먼저 예측해 보세요.");
+    $("#rdate").textContent = new Date(n.round + "T12:00:00Z").toLocaleDateString(KO ? "ko-KR" : "en-US", { weekday: "short", month: KO ? "long" : "short", day: "numeric", timeZone: "UTC" });
+    if ($("#hh")) $("#hh").textContent = T("The AIs have not answered yet. Go first.", "아직 AI들이 답하기 전이에요. 먼저 찍어 보세요.");
+    if ($("#agree")) $("#agree").hidden = true;
+    if (Object.keys(picks).length) { msg.textContent = T(`The earlier round locked. These picks now count for ${n.round}.`, `앞 라운드가 마감돼서 지금 고른 예측은 ${n.round} 라운드로 제출돼요.`); msg.className = "msg"; }
+    draw(); if ($("#count")) tick();
+  }
+  roll(); setInterval(roll, 15000);
   if ($("#paste") && Object.keys(picks).length === 0 && location.hash === "#paste") $("#paste").focus();
 
   /* paste fallback: a link, or lines such as "NVDA: up" */
@@ -117,7 +133,7 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
   /* ---- countdown + who entered this round ---- */
   async function live() {
     const c = $("#count");
-    if (c && P.round) { const f = () => { const s = Math.floor((Date.parse(P.round.locks_at) - Date.now()) / 1000); if (s <= 0) { c.textContent = T("locked, being played now", "마감, 지금 진행 중"); return; } const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); c.textContent = T(`locks in ${d ? d + "d " : ""}${h}h ${m}m`, `마감까지 ${d ? d + "일 " : ""}${h}시간 ${m}분`); }; f(); setInterval(f, 30000); }
+    if (c && P.round) { tick = () => { const s = Math.floor((Date.parse(P.round.locks_at) - Date.now()) / 1000); if (s <= 0) { c.textContent = T("locked, being played now", "마감, 지금 진행 중"); return; } const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); c.textContent = T(`locks in ${d ? d + "d " : ""}${h}h ${m}m`, `마감까지 ${d ? d + "일 " : ""}${h}시간 ${m}분`); }; tick(); clearInterval(timer); timer = setInterval(tick, 30000); }
     const feed = $("#feed"); if (!feed) return;
     try {
       const [runs, names] = await Promise.all([get("league_run?model_id=like.ext/*&select=trade_date,model_id,n_picks,error_text,created_at&order=created_at.desc&limit=30"), get("fl_board?select=id,name,strategy&strategy=like.*%7C*")]);
