@@ -31,6 +31,17 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
     if (OPEN[ai]) b.href = ai === "Gemini" ? OPEN[ai] : OPEN[ai] + encodeURIComponent(prompt(ai));
     b.addEventListener("click", () => { copy(prompt(ai), b); ga("ai_handoff", { ai }); });
   });
+  /* local models have no internet: put the recent closes into the question */
+  if ($("#lmb")) {
+    let px = {}; fetch("/data/closes.json").then(r => r.json()).then(j => px = j.tickers || {}).catch(() => {});
+    $("#lmb").onclick = async e => {
+      const name = ($("#lm").value.trim() || "Local AI").replace(/[<>|\[\]]/g, ""), has = TICK.filter(t => px[t]);
+      const table = has.length < 10 ? "" : `Last closes in USD, oldest first:\n${has.map(t => `${t} (to ${px[t].through}): ${px[t].closes.join(", ")}`).join("\n")}\nJudge each stock separately on its own numbers.\n\n`;
+      const ok = await copy(table + prompt(name), e.target);
+      $("#lmm").textContent = ok ? T("Copied. Paste it into your local AI.", "복사했어요. 로컬 AI에 붙여 넣으세요.") : T("Your browser blocked copying. Allow it and try again.", "브라우저가 복사를 막았어요. 허용한 뒤 다시 눌러 주세요.");
+      if (ok) ga("ai_handoff", { ai: "local" });
+    };
+  }
   $$("[data-copyprompt]").forEach(b => b.onclick = () => { copy(prompt("MyAI"), b); ga("ai_handoff", { ai: "copy" }); });
   $$("[data-copy]").forEach(b => b.onclick = () => copy($(b.dataset.copy).textContent, b));
 

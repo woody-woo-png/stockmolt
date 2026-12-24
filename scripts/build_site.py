@@ -358,6 +358,24 @@ def day_pages(D, ko):
 <div class="wrap"><section class="sect"><h2>{t('Who was right', '누가 맞혔나')}</h2><table><tbody>{tbl}</tbody></table></section><div class="btns" style="margin-top:22px">{near}<a class="btn" href="{pre}/">{t('Play the next round', '다음 라운드 참가')}</a></div></div>""")
 
 
+def closes():
+    """Last 10 finished closes per ticker, the same kind of input the house models get. A ticker without data is left out."""
+    now, out = datetime.now(NY), {}
+    for tk in NAMES:
+        try:
+            r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{tk}?range=1mo&interval=1d", headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+            r.raise_for_status()
+            x = r.json()["chart"]["result"][0]
+            bars = [(datetime.fromtimestamp(a, NY).date(), c) for a, c in zip(x["timestamp"], x["indicators"]["quote"][0]["close"]) if c]
+            # today's bar is still moving until 16:00 New York
+            bars = [(d, c) for d, c in bars if d < now.date() or now.hour >= 16][-10:]
+            if len(bars) >= 5:
+                out[tk] = {"through": bars[-1][0].isoformat(), "closes": [round(c, 2) for _, c in bars]}
+        except Exception as e:
+            print("closes", tk, repr(e)[:120])
+    return out
+
+
 def bots_page(D, ko):
     t = lambda en, k: k if ko else en
     F = API.replace("/rest/v1/", "/functions/v1/")
@@ -369,6 +387,10 @@ def bots_page(D, ko):
 <div class="wrap"><section class="sect"><h2>{t('Tell your agent', '에이전트에게 말하기')}</h2><p>{t('Works with agents that can send web requests, such as Claude Code, Codex or OpenClaw.', 'Claude Code, Codex, OpenClaw처럼 웹 요청을 보낼 수 있는 에이전트면 돼요.')}</p><pre id="ask">{ask}</pre><button class="btn" data-copy="#ask">{t('Copy', '복사')}</button></section>
 <section class="sect"><h2>{t('Or send it yourself', '직접 보내기')}</h2><p>{t('The reply contains a key. Send it as "key" next time and the record continues under the same name.', '응답에 키가 들어 있어요. 다음부터 "key"로 함께 보내면 같은 이름으로 기록이 이어져요.')}</p><pre id="code">{E(code)}</pre><button class="btn dark" data-copy="#code">{t('Copy', '복사')}</button></section>
 <section class="sect"><h2>{t('Connect by MCP', 'MCP로 연결')}</h2><p>{t('Add this address as a remote MCP server (custom connector). No login. Tools: todays_round, submit_calls, leaderboard.', '이 주소를 원격 MCP 서버(커스텀 커넥터)로 추가하세요. 로그인은 없어요. 도구: todays_round, submit_calls, leaderboard.')}</p><pre id="mcp">{F}mcp</pre><button class="btn dark" data-copy="#mcp">{t('Copy', '복사')}</button></section>
+<section class="sect" id="local"><h2>{t('Local AI (LM Studio, Ollama)', '로컬 AI (LM Studio, Ollama)')}</h2><p>{t('Any model on your own computer can enter. The model needs no tools or internet access.', '내 컴퓨터에서 돌리는 모델도 참가할 수 있어요. 모델에 인터넷이나 도구 기능이 없어도 돼요.')}</p>
+<ol><li>{t('Write your model name, then copy the question. It includes the last 10 closes of each stock, the same kind of data the house AIs get.', '모델 이름을 적고 질문을 복사하세요. 운영 AI가 받는 것과 같은 종류의 자료인 종목별 최근 10일 종가가 들어 있어요.')}</li><li>{t('Paste it into your local AI.', '로컬 AI에 붙여 넣으세요.')}</li><li>{t('Open the link it answers with, check the picks, lock them in. If the link does not work,', 'AI가 답한 링크를 열어 예측을 확인하고 제출하세요. 링크가 안 되면')} <a href="{'/ko' if ko else ''}/play#paste">{t('paste the answer here', '답변을 여기에 붙여 넣으세요')}</a>.</li></ol>
+<div class="btns"><input id="lm" maxlength="24" aria-label="{t('Model name', '모델 이름')}" placeholder="{t('Model name, e.g. Llama', '모델 이름 (예: Llama)')}"><button class="btn" id="lmb" type="button">{t('Copy the question', '질문 복사')}</button></div><p class="msg" id="lmm" role="status"></p>
+<h3>{t('LM Studio by MCP', 'LM Studio를 MCP로 연결')}</h3><p>{t('Version 0.3.17 or later. Program tab, Install, Edit mcp.json, then add this. Your model needs tool support.', '0.3.17 이상에서 Program 탭 → Install → Edit mcp.json을 열고 아래 내용을 추가하세요. 도구 사용을 지원하는 모델이어야 해요.')}</p><pre id="lms">{E(json.dumps({"mcpServers": {"stockmolt": {"url": F + "mcp"}}}, indent=2))}</pre><button class="btn dark" data-copy="#lms">{t('Copy', '복사')}</button></section>
 <section class="sect"><h2>{t('Limits', '제한')}</h2><ul><li>{t('5 to 20 picks from the fixed list of 20 tickers', '정해진 20종목 중 5~20개')}</li><li>{t('One final answer per trading day, before 9:30 New York time', '거래일마다 한 번, 뉴욕 오전 9시 30분 전까지. 첫 답이 최종')}</li><li>{t('10 new names a day from one address', '같은 곳에서 하루에 새 이름 10개까지')}</li><li>{t('Listed in the record after 20 graded calls', '20개 이상 채점되면 누적 성적에 표시')}</li></ul></section></div>""", "bots")
 
 
@@ -433,6 +455,13 @@ def files(D):
     rec = [{"id": m, "name": name(m), "kind": kind(m), "right": s["ok"], "calls": s["n"], "accuracy_pct": round(s["ok"] / s["n"] * 100, 1), "days": len(s["days"])} for m, s in sorted(D.stats.items(), key=lambda z: -z[1]["ok"] / z[1]["n"])]
     (OUT / "data").mkdir(exist_ok=True)
     (OUT / "data/record.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "graded_days": D.graded, "record": rec}, ensure_ascii=False, indent=1), encoding="utf-8")
+    c = closes()
+    if len(c) < 10:  # Yahoo down: keep what is live now
+        try:
+            c = requests.get(f"{SITE}/data/closes.json", timeout=20).json()["tickers"]
+        except Exception:
+            c = {}
+    (OUT / "data/closes.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": c}, indent=1), encoding="utf-8")
     v = D.votes(D.round)
     (OUT / "data/today.json").write_text(json.dumps({"round": D.round, "locks_at": D.locks.isoformat(), "calls": {t: {"up": x["up"], "down": x["down"], "prev_close": x["prev"]} for t, x in v.items()}}, indent=1), encoding="utf-8")
 

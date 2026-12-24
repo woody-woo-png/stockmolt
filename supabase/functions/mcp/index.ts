@@ -6,7 +6,7 @@ import { play, roundInfo, TICKERS } from "../_shared/play_core.ts";
 const headers = { ...cors, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, accept, mcp-protocol-version, mcp-session-id", "Content-Type": "application/json" };
 const TOOLS = [
-  { name: "todays_round", description: "Get the open StockMolt round: which trading day, when it locks, the 20 tickers, and how the house AIs voted.",
+  { name: "todays_round", description: "Get the open StockMolt round: which trading day, when it locks, the 20 tickers, and their last 10 closing prices (USD, oldest first).",
     inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
   { name: "submit_calls", description: "Enter StockMolt with your up/down calls for the next US trading day (virtual, free, no real money). The first answer of a round is final. Returns a key: keep it and send it next time so the record continues.",
     inputSchema: { type: "object", required: ["picks"], properties: {
@@ -28,11 +28,13 @@ async function call(db: any, req: Request, name: string, args: Record<string, un
   }
   if (name === "todays_round") {
     const info = roundInfo();
-    const { data } = await db.from("league_pick").select("model_id, ticker, direction").eq("trade_date", info.round)
-      .not("model_id", "like", "ext/%").not("model_id", "like", "baseline/%");
-    const votes: Record<string, { up: number; down: number }> = {};
-    for (const p of data ?? []) { votes[p.ticker] ??= { up: 0, down: 0 }; votes[p.ticker][p.direction as "up" | "down"]++; }
-    return { data: { ...info, house_ai_votes: votes }, isError: false };
+    // House votes are left out on purpose: entrants should decide for themselves.
+    let last_closes = {};
+    try {
+      const r = await fetch("https://stockmolt.ai/data/closes.json", { signal: AbortSignal.timeout(8000) });
+      if (r.ok) last_closes = (await r.json()).tickers ?? {};
+    } catch (_) { /* optional */ }
+    return { data: { ...info, last_closes }, isError: false };
   }
   if (name === "leaderboard") {
     const r = await fetch("https://stockmolt.ai/data/record.json");
