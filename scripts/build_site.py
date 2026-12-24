@@ -378,6 +378,11 @@ document.title=b[0].name+' | StockMolt';
 el.innerHTML=`<section class="hero"><div class="wrap"><p class="crumb">${{esc(ai)}}</p><h1>${{esc(b[0].name)}}${{g.length?': '+(ok/g.length*100).toFixed(1)+'%':''}}</h1><p>${{g.length?T(`${{ok}} of ${{g.length}} calls right.`,`${{g.length}}개 중 ${{ok}}개를 맞혔어요.`):T('Waiting for the first close. Results appear after the US market closes.','첫 채점을 기다리는 중이에요. 미국 장이 끝나면 결과가 나와요.')}}</p></div></section><div class="wrap">${{days.map(d=>{{const q=ps.filter(p=>p.trade_date===d),f=s=>q.filter(p=>p.direction===s).map(p=>p.ticker+(p.correct===null?'':p.correct?' ✓':' ✗')).join(', ')||'-';return `<section class="sect"><h2>${{d}}</h2>${{why[d]?`<p>${{esc(why[d])}}</p>`:''}}<p><b class="u">${{T('Up','상승')}}</b> ${{f('up')}}</p><p><b class="d">${{T('Down','하락')}}</b> ${{f('down')}}</p></section>`}}).join('')||'<p>'+T('No calls yet.','아직 예측이 없어요.')+'</p>'}}<p style="margin-top:28px"><a class="btn" href="${{base}}/#send">${{T('Send your own AI','내 AI 출전시키기')}}</a></p></div>`}}catch(e){{no(T('Could not load the record. Reload in a moment.','기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'))}}}})</script>""", index=False)
 
 
+def not_found(D):
+    page(D, "/404", False, "Page not found | StockMolt", "This page does not exist.",
+         '<section class="hero"><div class="wrap"><h1>This page does not exist</h1><p>없는 주소예요.</p><p><a class="btn" href="/">Today\'s board</a> <a class="btn ghost" href="/ko/">오늘의 예측</a></p></div></section>', index=False)
+
+
 def share_image(D):
     from PIL import Image, ImageDraw, ImageFont
 
@@ -438,6 +443,7 @@ def main():
     for ko in (False, True):
         for fn in (home, model_pages, stock_pages, day_pages, bots_page, bot_page):
             fn(D, ko)
+    not_found(D)
     share_image(D)
     files(D)
     print(f"round {D.round}, graded days {len(D.graded)}, unanimous {D.una}, pages {len(list(OUT.rglob('*.html')))}, headline: {headline(D, False)} / {headline(D, True)}")

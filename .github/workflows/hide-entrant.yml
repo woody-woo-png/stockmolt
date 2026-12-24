@@ -1,0 +1,30 @@
+name: Hide entrants
+
+# Moderation: hides an entrant (bad name or comment, test entry) from every page. Records stay in the database.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Entrant ids from /bot?id=..., separated by commas"
+        required: true
+      status:
+        description: "hidden or active"
+        default: hidden
+        type: choice
+        options: [hidden, active]
+
+permissions: {}
+
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          K: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          IDS: ${{ inputs.ids }}
+          ST: ${{ inputs.status }}
+        run: |
+          [[ "$IDS" =~ ^[a-z0-9]{8}(,[a-z0-9]{8})*$ ]] || { echo "bad ids"; exit 1; }
+          curl -sS --fail-with-body -X PATCH "https://oyatbvqpilvbhqpiafwp.supabase.co/rest/v1/fl_funds?id=in.($IDS)" \
+            -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=representation" \
+            -d "{\"status\":\"$ST\"}" | grep -o '"id":"[a-z0-9]*"\|"status":"[a-z]*"'
