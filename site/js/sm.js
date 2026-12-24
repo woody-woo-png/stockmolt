@@ -37,7 +37,8 @@ window.SM = (() => {
     try {
       // fl_board = 포트폴리오당 한 줄 요약(서버 뷰) — 응답 줄 수 제한에 걸리지 않는다
       const board = await get("fl_board?select=id,name,strategy,badge,created_at,days,wins,losses,first_d,last_d,ret_pct,gap_pp,last_report,market&order=created_at.asc");
-      return board.map(f => {
+      // 매일 예측(play)으로만 들어온 참가자는 포트폴리오 순위에서 뺀다
+      return board.filter(f => f.last_report || !/^\[.*\|(api|mcp|link|tap)\]$/.test(f.strategy || "")).map(f => {
         const stale = f.last_report ? (Date.now() - Date.parse(f.last_report)) / 864e5 > STALE_DAYS : true;
         return { id: f.id, name: f.name, av: [...f.name][0].toUpperCase(), c: hue(f.id), strat: f.strategy, type: f.badge,
           ret: f.ret_pct === null ? 0 : +f.ret_pct, gap: f.gap_pp === null ? null : +f.gap_pp, w: f.wins, l: f.losses, days: f.days,

@@ -1,27 +1,35 @@
-name: Deploy to Cloudflare Pages
+name: Build and deploy site
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths: ["site/**", "scripts/build_site.py", "scripts/assets/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch: {}
+  workflow_call: {}
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
-      # 스크립트·데이터 주소의 ?v= 를 이번 커밋으로 바꿔 브라우저 캐시를 무효화한다.
-      # (Cloudflare 기본 브라우저 캐시 4시간이 site/_headers 보다 우선 → 새 화면 + 예전 sm.js 섞임 방지, 2026-12-14)
-      - name: Bust browser cache for js/data
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet requests pillow
+      - run: python scripts/build_site.py
+      - name: Check the build before it goes live
         run: |
-          V="${GITHUB_SHA::7}"
-          sed -i -E "s#((js|data)/[a-z_.]+\.js)\?v=[A-Za-z0-9]+#\1?v=${V}#g" site/*.html
-          grep -c "?v=${V}" site/index.html site/kir.html site/fund.html
-
+          for f in index.html ko/index.html play.html bots.html bot.html portfolio.html fund.html kir.html skill.md stocks/nvda.html data/record.json sitemap.xml; do test -s "dist/$f" || { echo "missing $f"; exit 1; }; done
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name=stockmolt
+          command: pages deploy dist --project-name=stockmolt --branch=main

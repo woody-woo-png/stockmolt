@@ -1,0 +1,9 @@
+/* portfolio pages in the site's light look */
+:root{--bg:#fff;--card:#fff;--ink:#0c1f24;--ink2:#2c4248;--sub:#51666b;--ink3:#51666b;--line:#cbd9d8;--soft:#e8f0ef;--edge:#cbd9d8;--up:#cf2f2f;--down:#1f5fcf;--ai:#0b5563;--dark:#0b3a43;--brand1:#fff;--brand2:#fff;--grad:#ff5a36;--bench:#6a7f84}
+body{color-scheme:light!important;background:#fff!important}
+.top{background:#07272e!important;border:0!important}.top::before{display:none}.top nav a{color:#c5d8da!important}.top nav a.on,.top nav a:hover{color:#fff!important;background:none!important}.top nav a.join{background:#ff5a36!important;color:#2a0a02!important}
+.card{box-shadow:none!important;border-radius:12px!important}
+.hero{background:#0b3a43!important;border-radius:0!important}.hero h1 em{background:none!important;color:#ffb39f!important;-webkit-text-fill-color:#ffb39f}.hero .ey{color:#bfe6e0!important}.hero .fine,.hero .kpis span,.hero .kpis em{color:#cfe0e1!important}.hero canvas{display:none!important}
+.btn.pri,.w .bar b{color:#2a0a02!important}
+.top,.hero{box-shadow:0 0 0 100vmax var(--barc,#0b3a43);clip-path:inset(0 -100vmax)}.top{--barc:#07272e}
+.free b{color:#0a6b45!important}html{overflow-x:clip}

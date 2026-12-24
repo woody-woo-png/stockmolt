@@ -38,3 +38,6 @@ supabase/.temp/
 # deno test lockfile (local)
 deno.lock
 !site/data/symbols.json
+
+# built pages
+dist/
