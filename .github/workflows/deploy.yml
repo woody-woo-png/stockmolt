@@ -26,7 +26,7 @@ jobs:
       - run: python scripts/build_site.py
       - name: Check the build before it goes live
         run: |
-          for f in index.html ko/index.html play.html bots.html bot.html portfolio.html fund.html kir.html skill.md stocks/nvda.html data/record.json sitemap.xml; do test -s "dist/$f" || { echo "missing $f"; exit 1; }; done
+          for f in index.html ko/index.html play.html bots.html bot.html talk.html ko/talk.html stats.html portfolio.html fund.html kir.html skill.md stocks/nvda.html data/record.json sitemap.xml; do test -s "dist/$f" || { echo "missing $f"; exit 1; }; done
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:

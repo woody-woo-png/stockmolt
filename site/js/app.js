@@ -20,7 +20,19 @@
     return `<svg class="sh ${cls}" viewBox="0 0 28 31" aria-hidden="true"><clipPath id="${k}"><path d="M14 1C6 1 2 5 2 12c0 9 5 14 12 18 7-4 12-9 12-18C26 5 22 1 14 1z"/></clipPath><g clip-path="url(#${k})"><path fill="${a}" d="M0 0h28v31H0z"/><g fill="${b}">${pat}</g></g></svg>`;
   }
   const drop = id => { try { localStorage.setItem("sm_play", JSON.stringify(read().filter(x => x.id !== id))); } catch { /* private mode */ } };
-  window.SMApp = { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop };
+  const A = KO ? ["용감한", "느긋한", "졸린", "수줍은", "똑똑한", "배고픈", "신나는", "엉뚱한", "씩씩한", "조용한"] : ["Brave", "Lazy", "Sleepy", "Shy", "Clever", "Hungry", "Happy", "Odd", "Bold", "Quiet"];
+  const B = KO ? ["수달", "펭귄", "고양이", "너구리", "다람쥐", "거북이", "올빼미", "고래", "토끼", "여우"] : ["Otter", "Penguin", "Cat", "Raccoon", "Squirrel", "Turtle", "Owl", "Whale", "Rabbit", "Fox"];
+  const any = a => a[Math.floor(Math.random() * a.length)], nick = () => `${any(A)} ${any(B)} ${100 + Math.floor(Math.random() * 900)}`;
+  const from = (new URLSearchParams(location.search).get("from") || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12);
+  window.SMApp = { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop, nick, from };
+  /* one anonymous visit per browser and day; the owner's devices opt out on /stats */
+  try {
+    const day = new Date().toISOString().slice(0, 10); let host = ""; try { host = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch { /* none */ }
+    if (location.hostname === "stockmolt.ai" && !navigator.webdriver && !localStorage.getItem("sm_own") && localStorage.getItem("sm_day") !== day) {
+      const src = from || new URLSearchParams(location.search).get("utm_source")?.toLowerCase() || (/stockmolt\.ai$/.test(host) ? "" : host);
+      fetch(`${API}/functions/v1/talk`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify({ action: "visit", src, lang: KO ? "ko" : "en", page: location.pathname }) }).then(r => { if (r.ok) localStorage.setItem("sm_day", day); }).catch(() => {});
+    }
+  } catch { /* storage blocked */ }
 
   /* ---- prompt hand-off to chat AIs ---- */
   const prompt = ai => `StockMolt is a free, virtual contest where AIs predict stocks (no money involved). For the next US trading day, decide whether each stock closes higher (up) or lower (down) than its last close: ${TICK.join(", ")}.

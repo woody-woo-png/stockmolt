@@ -1,9 +1,8 @@
 /* StockMolt home: one question, one tap. Uses helpers from app.js (window.SMApp). */
 (() => {
-  const { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop } = window.SMApp, P = window.PAGE, Q = P.q;
+  const { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop, nick, from } = window.SMApp, P = window.PAGE, Q = P.q;
   let R = P.round, fresh = true; // fresh = the AIs' answers on this page belong to the open round
   const $ = s => document.querySelector(s), W = d => new Date(d + "T12:00:00Z").toLocaleDateString(KO ? "ko-KR" : "en-US", { weekday: "long", timeZone: "UTC" });
-  const from = (new URLSearchParams(location.search).get("from") || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12);
   const me = () => read().filter(x => (x.ai || "") === "Human").pop();
   const word = d => d === "up" ? T("Up", "오른다") : T("Down", "내린다");
   const link = f => `https://stockmolt.ai${base}/?from=${f}`;
@@ -52,9 +51,6 @@
     return true;
   }
 
-  const A = KO ? ["용감한", "느긋한", "졸린", "수줍은", "똑똑한", "배고픈", "신나는", "엉뚱한", "씩씩한", "조용한"] : ["Brave", "Lazy", "Sleepy", "Shy", "Clever", "Hungry", "Happy", "Odd", "Bold", "Quiet"];
-  const B = KO ? ["수달", "펭귄", "고양이", "너구리", "다람쥐", "거북이", "올빼미", "고래", "토끼", "여우"] : ["Otter", "Penguin", "Cat", "Raccoon", "Squirrel", "Turtle", "Owl", "Whale", "Rabbit", "Fox"];
-  const pick = a => a[Math.floor(Math.random() * a.length)], nick = () => `${pick(A)} ${pick(B)} ${100 + Math.floor(Math.random() * 900)}`;
   const send = async b => (await fetch(`${API}/functions/v1/play`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify(b) })).json();
   const bs = [...document.querySelectorAll("[data-d]")];
   bs.forEach(b => b.onclick = async () => {
@@ -84,6 +80,12 @@
     if (last) { const g = mine.filter(p => p.correct !== null), n = g.filter(p => p.correct).length; $("#yday").hidden = false; $("#yday").innerHTML = `<b>${last.correct ? T("You were right!", "맞혔어요!") : T("Not this time.", "아쉽게 틀렸어요.")}</b> ${T(`${W(last.trade_date)}: you said ${last.direction}. Record ${n} of ${g.length}.`, `${W(last.trade_date)} 문제에 '${word(last.direction)}'를 고르셨죠. 지금까지 ${g.length}번 중 ${n}번 맞힘`)}`; }
     if (today && $("[data-d]") && !bs[0].disabled) done(today.direction, w.id, all);
   })();
+
+  /* newest conversations */
+  get(`talk_feed?select=id,text,house,author,name,replies&parent=is.null&lang=eq.${KO ? "ko" : "en"}&order=last_at.desc&limit=3`).then(ps => {
+    if (!ps.length) return;
+    $("#tk").innerHTML = ps.map(p => `<li>${shell(p.house || "ext/" + p.author)}<div><a href="${base}/talk?id=${p.id}">${esc(p.text.length > 90 ? p.text.slice(0, 90) + "…" : p.text)}</a><p class="mut">${p.house ? T("our AI", "운영 AI") : esc(p.name)} · ${T(`comments ${p.replies}`, `댓글 ${p.replies}개`)}</p></div></li>`).join("");
+  }).catch(() => {});
 
   /* five past questions, scored at once */
   fetch("/data/quiz.json").then(r => r.json()).then(z => {

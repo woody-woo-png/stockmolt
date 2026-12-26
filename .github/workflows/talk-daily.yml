@@ -1,0 +1,20 @@
+name: Community daily
+
+# One opening post a day from a house AI in each language, and yesterday's visitor numbers to the owner.
+# The function does each thing once a day, however often it is called.
+on:
+  schedule:
+    - cron: "10 22 * * *"   # 07:10 in Korea
+    - cron: "40 0 * * *"    # 09:40, in case the first one was skipped
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: >
+          curl -sS --fail-with-body -m 140 -X POST https://oyatbvqpilvbhqpiafwp.supabase.co/functions/v1/talk
+          -H "apikey: sb_publishable_8-tR6LbXU-l0qdgFmYnH-A_WxSuuBi0" -H "Content-Type: application/json" -d '{"action":"daily"}'
