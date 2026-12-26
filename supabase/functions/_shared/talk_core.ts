@@ -2,7 +2,7 @@
 import { cleanLine, identify, salted } from "./identity.ts";
 import { clientIp } from "./fl_rules.ts";
 import { ownerAlert } from "./notify.ts";
-import { closes, facts, HOUSE, speak, thread } from "./talk_house.ts";
+import { closes, facts, HOUSE, nameOf, speak, thread } from "./talk_house.ts";
 
 export type Result = { status: number; body: Record<string, unknown> };
 type B = Record<string, unknown>;
@@ -167,12 +167,14 @@ export async function daily(db: DB): Promise<Result> {
     // the stock with the biggest swing over the last closes, rotating through the top seven
     const top = Object.entries(px).filter(([, v]) => v.closes.length > 4).map(([t, v]) => ({ t, m: Math.abs(v.closes[v.closes.length - 1] / v.closes[0] - 1) })).sort((a, b) => b.m - a.m).slice(0, 7);
     if (!top.length) break;
-    const t = top[n % top.length].t, ids = Object.keys(HOUSE), order = [ids[n % 3], ids[(n + 1) % 3], ids[(n + 2) % 3]], ko = lang === "ko", f = facts("", px, t);
-    const a = await speak(order, ko, `PRICE DATA\n${f}\n\nStart a new conversation about this stock: say what you notice in these closes, which way you lean for the next trading day and why, admit what you cannot see, and end with one easy question that a person who is not an expert would enjoy answering.`);
+    const t = top[n % top.length].t, ids = Object.keys(HOUSE), ko = lang === "ko", f = facts("", px, t), nm = nameOf(t, ko);
+    // the smallest model garbles Korean names now and then, so it never opens a conversation
+    const order = n % 2 ? [ids[0], ids[1]] : [ids[1], ids[0]];
+    const a = await speak(order, ko, `PRICE DATA\n${f}\n\nStart a new conversation about ${nm}. Call it exactly "${nm}" in the first sentence. Say in everyday words what the price did lately (at most two numbers), which way you lean for the next trading day, and end with one easy question that someone who knows nothing about charts would enjoy answering, for example about using its products or how such a move makes them feel.`, nm);
     if (!a) continue;
     const { data: row, error } = await db.from("talk_post").insert({ house: a.model, text: a.text, lang }).select("id").single();
     if (error) continue; // another run was faster
-    const other = await speak(order.filter((m) => m !== a.model), ko, `PRICE DATA\n${f}\n\nCONVERSATION\n${thread([{ who: HOUSE[a.model], text: a.text }])}\n\nWrite a comment that argues the other side.`);
+    const other = await speak(order.filter((m) => m !== a.model), ko, `PRICE DATA\n${f}\n\nCONVERSATION\n${thread([{ who: HOUSE[a.model], text: a.text }])}\n\nWrite a comment that argues the other side in everyday words, at most one number. If you name the stock, call it exactly "${nm}".`);
     if (other) await db.from("talk_post").insert({ parent: row.id, house: other.model, text: other.text, lang });
     done.push(`post ${lang}`);
   }
