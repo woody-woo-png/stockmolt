@@ -440,6 +440,20 @@ def quiz(D):
     random.Random(D.round).shuffle(out)
     return out[:60]
 
+
+def fleet(D):
+    """Questions for the space game (/fleet): past days with the real answers of three AIs, plus today's open question."""
+    who, out = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "nvidia/nemotron-3.5-super-vl:free"], []
+    for d in D.graded:
+        for tk, x in D.votes(d).items():
+            b = [c for day, c in history().get(tk, []) if day < d][-10:]
+            if not x["prev"] or not x["close"] or x["close"] == x["prev"] or len(b) < 10 or abs(b[-1] / x["prev"] - 1) > .004:
+                continue
+            m = [1 if a in x["up"] else 0 if a in x["down"] else None for a in who]
+            if None not in m:
+                out.append({"n": NAMES[tk][1], "d": d, "c": b, "m": m, "p": round(x["close"] / x["prev"] * 100 - 100, 2)})
+    return {"q": out, "live": {"t": Q, "n": NAMES[Q][1], "date": D.round, "locks": D.locks.isoformat(), "c": [c for _, c in history().get(Q, [])[-10:]]}}
+
 def bots_page(D, ko):
     t = lambda en, k: k if ko else en
     F = API.replace("/rest/v1/", "/functions/v1/")
@@ -518,6 +532,7 @@ def files(D):
     (OUT / "data/closes.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": c}, indent=1), encoding="utf-8")
     names = {k: list(n) for k, n in NAMES.items()}
     (OUT / "data/quiz.json").write_text(json.dumps({"names": names, "q": quiz(D)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT / "data/fleet.json").write_text(json.dumps(fleet(D), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     v = D.votes(D.round)
     (OUT / "data/today.json").write_text(json.dumps({"round": D.round, "locks_at": D.locks.isoformat(), "calls": {t: {"up": x["up"], "down": x["down"], "prev_close": x["prev"]} for t, x in v.items()}}, indent=1), encoding="utf-8")
 
