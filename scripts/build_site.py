@@ -139,7 +139,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
     pre = "/ko" if ko else ""
     url = f"{SITE}{pre}{path}"
     t = lambda en, k: k if ko else en
-    nav = [("/", t("Today", "오늘의 문제"), "home"), ("/board", t("AI scores", "AI 성적"), "board"), ("/bots", t("Bots", "봇 참가"), "bots")]
+    nav = [("/", t("Today", "오늘의 문제"), "home"), ("/board", t("AI scores", "AI 성적"), "board"), ("/bots", t("Bots", "AI 참가"), "bots")]
     links = "".join(f'<a href="{pre}{p}"{" class=on" if a == active else ""}>{n}</a>' for p, n, a in nav)
     other = f"{'' if ko else '/ko'}{path}"
     alt = "" if not index else (f'<link rel="canonical" href="{url}"><link rel="alternate" hreflang="en" href="{SITE}{path}"><link rel="alternate" hreflang="ko" href="{SITE}/ko{path}">'
@@ -280,11 +280,12 @@ def home(D, ko):
     sw = "" if ko else """<script>(function(){var q=location.search,h=location.hash;if(/[?&]m=(kr|us)/.test(q)||/^#(direct|easy|agent|api|join|rules)$/.test(h)){location.replace('/portfolio'+q+h);return}if(/^#(record|send|last)$/.test(h)){location.replace('/board'+q+h);return}try{var l=localStorage.getItem('sm_lang');if(!l&&/^ko/i.test(navigator.language||'')&&!/bot|crawl|spider/i.test(navigator.userAgent))location.replace('/ko/'+q+h)}catch(e){}})()</script>"""
     faq = [(t("When do I see the result?", "결과는 언제 나와요?"), t("After the US market closes that day. Open this page again in the same browser and it tells you if you were right.", "미국 장이 끝난 다음 날 낮에 나와요. 같은 브라우저로 이 페이지를 다시 열면 맞았는지 알려 드려요.")),
            (t("Does it cost anything?", "돈이 드나요?"), t("No. No signup, no money in or out. It is a guessing game.", "아니요. 가입도 없고, 돈을 넣거나 받는 일도 없어요. 맞히기 놀이예요.")),
+           (t("Who runs this, and is there a prize?", "누가 만들었고, 상금이 있나요?"), t("One person's hobby project. No prize, no ads, nothing for sale. We store your answer and a made-up nickname. Your network address is kept only in scrambled form, to limit repeat entries and count players. Visits are counted with Google Analytics.", "개인이 취미로 만든 사이트예요. 상금도 광고도 없고, 파는 것도 없어요. 고른 답과 자동으로 지은 별명을 저장하고, 접속 주소는 알아볼 수 없게 바꿔서 중복 참가를 막고 참가자를 세는 데만 써요. 방문 수는 구글 애널리틱스로 세요.")),
            (t("What counts as up?", "오른다, 내린다의 기준은요?"), t("Whether the closing price that day is higher or lower than the previous close.", "그날 장이 끝났을 때의 가격이 전날 끝난 가격보다 높으면 '오른다'가 정답이에요.")),
            (t("Who are the AIs?", "어떤 AI가 참가하나요?"), t("Free AI models from OpenAI, Alibaba and NVIDIA. Each one answers before the market opens and is scored the same way as you.", "OpenAI, 알리바바, 엔비디아가 만든 무료 AI들이에요. 장이 열리기 전에 답하고, 사람과 똑같이 채점해요."))]
     ai = t(f"So far the AIs have been right on {NAMES[Q][0]} {ok} times out of {al}.", f"지금까지 AI들은 {NAMES[Q][1]} 문제를 {al}번 중 {ok}번 맞혔어요.") if al else ""
     body = f"""{sw}<section class="ask" id="ask"><div class="wrap"><div id="yday" hidden></div>
-<h1 id="qh">{q1}<br>{q2}</h1><p class="sub">{t('Tap one. That is all it takes to enter. No signup, no money.', '하나만 누르면 참가 끝! 가입도, 돈도 필요 없어요.')}</p>
+<h1 id="qh">{q1}<br>{q2}</h1><p class="sub">{t('A guessing game, just for fun. One tap and you are in. No signup, no money.', '재미로 하는 주식 맞히기예요. 하나만 누르면 참가 끝! 가입도, 돈도 필요 없어요.')}</p>
 <div id="act"><div class="big"><button type="button" class="up" data-d="up">{t('Up', '오른다')}</button><button type="button" class="down" data-d="down">{t('Down', '내린다')}</button></div>
 <p class="msg" id="qm" role="alert"></p><p class="when">{t('The AIs have answered this too. Tap to see what they said.', 'AI들도 같은 문제를 풀었어요. 누르면 AI의 답이 보여요.')}</p></div>
 <figure id="qc"></figure></div></section>
