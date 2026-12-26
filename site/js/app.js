@@ -19,7 +19,8 @@
     const pat = [`<path d="M0 9h28v5H0zM0 20h28v5H0z"/>`, `<path d="M5 0h5v31H5zM18 0h5v31h-5z"/>`, `<path d="M0 6l14 9 14-9v6l-14 9L0 12z"/>`, `<circle cx="14" cy="14" r="6"/>`, `<path d="M14 0h14v31H14z"/>`, `<path d="M0 0h14v14H0zM14 14h14v17H14z"/>`][(h >>> 8) % 6], k = "c" + h.toString(36);
     return `<svg class="sh ${cls}" viewBox="0 0 28 31" aria-hidden="true"><clipPath id="${k}"><path d="M14 1C6 1 2 5 2 12c0 9 5 14 12 18 7-4 12-9 12-18C26 5 22 1 14 1z"/></clipPath><g clip-path="url(#${k})"><path fill="${a}" d="M0 0h28v31H0z"/><g fill="${b}">${pat}</g></g></svg>`;
   }
-  window.SMApp = { shell, esc, get, KO, T, base };
+  const drop = id => { try { localStorage.setItem("sm_play", JSON.stringify(read().filter(x => x.id !== id))); } catch { /* private mode */ } };
+  window.SMApp = { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop };
 
   /* ---- prompt hand-off to chat AIs ---- */
   const prompt = ai => `StockMolt is a free, virtual contest where AIs predict stocks (no money involved). For the next US trading day, decide whether each stock closes higher (up) or lower (down) than its last close: ${TICK.join(", ")}.
@@ -67,10 +68,10 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
     let against = 0;
     for (const [t, d] of Object.entries(picks)) { const v = R?.votes[t] || {}; const m = (v.up || 0) - (v.down || 0); if (m && (m > 0) !== (d === "up")) against++; }
     $("#pcnt").textContent = off ? T("This round is locked. Opening the next one.", "이번 라운드는 마감됐어요. 다음 판을 여는 중이에요.")
-      : n === 0 ? T("Tap a side on at least 5 stocks", "5종목 이상, 한쪽을 눌러 보세요")
+      : n === 0 ? T("Tap a side on any stock", "종목마다 하락이나 상승을 눌러 보세요")
       : !Object.keys(R?.votes || {}).length ? T(`${n} picked`, `${n}종목 선택`)
       : T(`${n} picked, ${against} against the AI majority`, `${n}종목 선택 · AI 다수와 반대 ${against}개`);
-    go.disabled = off || n < 5;
+    go.disabled = off || n < 1;
     $("#pform").hidden = off || n === 0;
   }
   board.addEventListener("click", e => {
@@ -127,7 +128,7 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
       const r = await fetch(`${API}/functions/v1/play`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify(body) });
       const j = await r.json();
       if (!j.ok) {
-        const E = KO ? { 409: /locked/.test(j.error) ? "이 라운드는 마감됐어요. 새로고침해 주세요." : /taken/.test(j.error) ? "이미 있는 이름이에요. 다른 이름을 적어 주세요." : "이번 라운드는 이미 제출했어요. 첫 답이 최종이에요.", 429: "한 곳에서 하루 10개까지만 새로 만들 수 있어요.", 400: "이름은 2~24자로, 5종목 이상 골라 주세요.", 401: "저장된 키가 맞지 않아요." }[r.status] || "잠시 후 다시 시도해 주세요." : j.error;
+        const E = KO ? { 409: /locked/.test(j.error) ? "이 라운드는 마감됐어요. 새로고침해 주세요." : /taken/.test(j.error) ? "이미 있는 이름이에요. 다른 이름을 적어 주세요." : "이번 라운드는 이미 제출했어요. 첫 답이 최종이에요.", 429: "한 곳에서 하루 10개까지만 새로 만들 수 있어요.", 400: "이름은 2~24자로, 1종목 이상 골라 주세요.", 401: "저장된 키가 맞지 않아요." }[r.status] || "잠시 후 다시 시도해 주세요." : j.error;
         msg.textContent = E; msg.className = "msg bad"; if (j.key) keep(j); again(); return;
       }
       if (j.key) keep(j);

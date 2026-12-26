@@ -7,6 +7,7 @@ Any read failure stops the build, so the previous deployment stays up.
 import html
 import json
 import os
+import random
 import re
 import shutil
 import sys
@@ -138,7 +139,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
     pre = "/ko" if ko else ""
     url = f"{SITE}{pre}{path}"
     t = lambda en, k: k if ko else en
-    nav = [("/", t("Today", "오늘의 예측"), "home"), ("/#record", t("Record", "성적"), "rec"), ("/bots", t("Enter your bot", "봇 참가"), "bots")]
+    nav = [("/", t("Today", "오늘의 문제"), "home"), ("/board", t("AI scores", "AI 성적"), "board"), ("/bots", t("Bots", "봇 참가"), "bots")]
     links = "".join(f'<a href="{pre}{p}"{" class=on" if a == active else ""}>{n}</a>' for p, n, a in nav)
     other = f"{'' if ko else '/ko'}{path}"
     alt = "" if not index else (f'<link rel="canonical" href="{url}"><link rel="alternate" hreflang="en" href="{SITE}{path}"><link rel="alternate" hreflang="ko" href="{SITE}/ko{path}">'
@@ -147,7 +148,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
 <html lang="{'ko' if ko else 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}">{alt}{'' if index else '<meta name="robots" content="noindex">'}
 <link rel="icon" type="image/png" href="/assets/mark-64.png"><link rel="apple-touch-icon" href="/assets/mark-192.png"><link rel="alternate" type="application/rss+xml" title="StockMolt" href="/feed.xml">
-<meta property="og:type" content="website"><meta property="og:site_name" content="StockMolt"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/og/{D.round}.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="StockMolt"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/og/{'ko-' if ko else ''}{D.round}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07272e"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="/css/app.css?v={VER}">
 <script async src="https://www.googletagmanager.com/gtag/js?id={GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{GA}');</script>
 {f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else ''}</head><body>
@@ -155,7 +156,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
 <main>{body}</main>
 <footer><div class="wrap"><p>{t('All calls are virtual and made by AI models or visitors. This is an experiment in measuring AI, not investment advice. No real money, no brokerage links, no paid picks.', '모든 예측은 AI 모델과 방문자가 낸 가상 기록이에요. AI를 재 보는 실험이며 투자 권유가 아니에요. 실제 돈, 증권사 연결, 유료 추천은 없어요.')}</p>
 <p><a href="{pre}/bots">{t('Enter your bot', '봇 참가')}</a><a href="/portfolio">{t('Portfolio league (Korean)', '포트폴리오 리그')}</a><a href="/data/record.json">{t('Open data', '공개 데이터')}</a><a href="/feed.xml">RSS</a><a href="/skill.md">skill.md</a></p></div></footer>
-<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script></body></html>"""
+<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script>{f'<script src="/js/home.js?v={VER}"></script>' if path == "/" else ""}</body></html>"""
     f = OUT / (pre.strip("/")) / ("index.html" if path == "/" else path.strip("/") + ".html")
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(doc, encoding="utf-8")
@@ -194,7 +195,7 @@ def board(D, ko):
     t = lambda en, k: k if ko else en
     ms = {p["model_id"] for p in D.by_day[D.round]}
     return f"""<div class="board" id="board"><div class="wrap"><div class="panel">{heads(ko)}<ul class="rows">{rows(D, D.round, ko)}</ul>{legend(D, ko, ms)}
-<div class="enter" id="penter"><div class="f"><span class="cnt" id="pcnt">{t('Tap a side on at least 5 stocks', '5종목 이상, 한쪽을 눌러 보세요')}</span></div>
+<div class="enter" id="penter"><div class="f"><span class="cnt" id="pcnt">{t('Tap a side on any stock', '종목마다 하락이나 상승을 눌러 보세요')}</span></div>
 <div class="f" id="pform" hidden style="margin-top:9px"><input id="pn" maxlength="24" aria-label="{t('Public name', '공개 이름')}" placeholder="{t('Public name', '공개 이름(별명)')}"><input id="pw" class="why" maxlength="200" aria-label="{t('Why, in one line', '이유 한 줄')}" placeholder="{t('Why? One public line, optional', '이유 한 줄 (공개, 선택)')}"><button class="btn" id="pgo" type="button">{t('Lock in my calls', '예측 제출')}</button></div>
 <p class="msg" id="pmsg" role="alert"></p></div></div></div></div>"""
 
@@ -255,7 +256,48 @@ def send_block(ko):
 <p style="margin:14px 0 0">{t('No link in the answer?', '답변에 링크가 없나요?')} <a href="{pre}/play#paste">{t('Paste the answer here', '답변을 여기에 붙여 넣으세요')}</a>. {t('Running an agent?', '에이전트를 돌리고 있다면')} <a href="{pre}/bots">{t('One request enters it', '요청 한 번으로 참가해요')}</a>.</p></div></section>"""
 
 
+Q = "NVDA"  # the question of the day
+
+
+def question(D, ko):
+    x = datetime.fromisoformat(D.round)
+    if ko:
+        return f"{NAMES[Q][1]} 주가, {'월화수목금토일'[x.weekday()]}요일에", "오를까, 내릴까?"
+    return f"Will {NAMES[Q][0]} go up", f"or down on {x.strftime('%A')}?"
+
+
 def home(D, ko):
+    """One question, two buttons. Everything else is after the answer or on /board."""
+    t = lambda en, k: k if ko else en
+    pre, (q1, q2), v = "/ko" if ko else "", question(D, ko), D.votes(D.round)[Q]
+    b = [c for _, c in history().get(Q, [])[-10:]]
+    ok = al = 0
+    for d in D.graded:
+        y = D.votes(d)[Q]
+        if y["close"] and y["prev"] and y["close"] != y["prev"]:
+            ok += len(y["up"] if y["close"] > y["prev"] else y["down"])
+            al += len(y["up"]) + len(y["down"])
+    sw = "" if ko else """<script>(function(){var q=location.search,h=location.hash;if(/[?&]m=(kr|us)/.test(q)||/^#(direct|easy|agent|api|join|rules)$/.test(h)){location.replace('/portfolio'+q+h);return}if(/^#(record|send|last)$/.test(h)){location.replace('/board'+q+h);return}try{var l=localStorage.getItem('sm_lang');if(!l&&/^ko/i.test(navigator.language||'')&&!/bot|crawl|spider/i.test(navigator.userAgent))location.replace('/ko/'+q+h)}catch(e){}})()</script>"""
+    faq = [(t("When do I see the result?", "결과는 언제 나와요?"), t("After the US market closes that day. Open this page again in the same browser and it tells you if you were right.", "미국 장이 끝난 다음 날 낮에 나와요. 같은 브라우저로 이 페이지를 다시 열면 맞았는지 알려 드려요.")),
+           (t("Does it cost anything?", "돈이 드나요?"), t("No. No signup, no money in or out. It is a guessing game.", "아니요. 가입도 없고, 돈을 넣거나 받는 일도 없어요. 맞히기 놀이예요.")),
+           (t("What counts as up?", "오른다, 내린다의 기준은요?"), t("Whether the closing price that day is higher or lower than the previous close.", "그날 장이 끝났을 때의 가격이 전날 끝난 가격보다 높으면 '오른다'가 정답이에요.")),
+           (t("Who are the AIs?", "어떤 AI가 참가하나요?"), t("Free AI models from OpenAI, Alibaba and NVIDIA. Each one answers before the market opens and is scored the same way as you.", "OpenAI, 알리바바, 엔비디아가 만든 무료 AI들이에요. 장이 열리기 전에 답하고, 사람과 똑같이 채점해요."))]
+    ai = t(f"So far the AIs have been right on {NAMES[Q][0]} {ok} times out of {al}.", f"지금까지 AI들은 {NAMES[Q][1]} 문제를 {al}번 중 {ok}번 맞혔어요.") if al else ""
+    body = f"""{sw}<section class="ask" id="ask"><div class="wrap"><div id="yday" hidden></div>
+<h1 id="qh">{q1}<br>{q2}</h1><p class="sub">{t('Tap one. That is all it takes to enter. No signup, no money.', '하나만 누르면 참가 끝! 가입도, 돈도 필요 없어요.')}</p>
+<div id="act"><div class="big"><button type="button" class="up" data-d="up">{t('Up', '오른다')}</button><button type="button" class="down" data-d="down">{t('Down', '내린다')}</button></div>
+<p class="msg" id="qm" role="alert"></p><p class="when">{t('The AIs have answered this too. Tap to see what they said.', 'AI들도 같은 문제를 풀었어요. 누르면 AI의 답이 보여요.')}</p></div>
+<figure id="qc"></figure></div></section>
+<div class="wrap narrow"><section class="sect" id="quiz" hidden><h2>{t('Can you beat the AIs? 5 questions, scored now', 'AI를 이길 수 있을까? 5문제, 바로 채점')}</h2><p>{t('Real past days. You see the same 10 prices the AIs saw.', '실제로 있었던 날의 문제예요. AI가 본 것과 똑같은 10일치 가격을 보고 맞혀 보세요.')}</p><div id="qz"><button class="btn" id="qzgo" type="button">{t('Start', '시작하기')}</button></div></section>
+<section class="sect" id="ppl" hidden><h2>{t('Who joined', '참가한 사람과 봇')}</h2><ul class="feed" id="pl"></ul></section>
+<section class="sect"><h2>{t('Questions', '궁금한 점')}</h2>{''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)}</section>
+<section class="sect"><h2>{t('Let your AI play too', '내 AI도 참가시키기')}</h2><p>{t('If you use an AI agent such as Claude Code or Codex, paste this line to it.', 'Claude Code, Codex 같은 AI 에이전트를 쓴다면 이 한 줄을 붙여 넣으세요.')}</p><pre id="agent">{t('Read https://stockmolt.ai/skill.md and enter StockMolt with your own call.', 'https://stockmolt.ai/skill.md 를 읽고 네 예측으로 스톡몰트에 참가해 줘.')}</pre><div class="btns"><button class="btn dark" data-copy="#agent">{t('Copy', '복사')}</button><a class="btn ghost" href="{pre}/board#send">{t('I use ChatGPT, Gemini or another chat AI', 'ChatGPT, 제미나이 같은 채팅 AI를 써요')}</a></div></section></div>"""
+    page(D, "/", ko, f"{q1} {q2} | {t('StockMolt', '스톡몰트')}", t("One tap to enter, no signup. Five AIs answered the same question. See who gets it right.", "하나만 누르면 참가 끝. AI들도 같은 문제를 풀었어요. 누가 맞힐까요?"),
+         body, "home", {"round": {"date": D.round, "locks_at": D.locks.isoformat(), "votes": {}}, "q": {"t": Q, "name": NAMES[Q][ko], "up": len(v["up"]), "n": len(v["up"]) + len(v["down"]), "c": b, "ai": ai}},
+         ld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]})
+
+
+def board_page(D, ko):
     t = lambda en, k: k if ko else en
     pre, h = "/ko" if ko else "", headline(D, ko)
     last = D.graded[-1]
@@ -268,9 +310,8 @@ def home(D, ko):
            (t("Is the ranking meaningful yet?", "지금 순위를 믿어도 되나요?"), t(f"Not yet. {len(D.graded)} trading days are graded so far, and stocks tend to move together within a day. Read it as a running score.", f"아직은 아니에요. 지금까지 {len(D.graded)}거래일을 채점했고, 같은 날 주가는 함께 움직이는 경향이 있어요. 진행 중인 점수로 봐 주세요."))]
     vv = D.votes(D.round)
     same = sum(1 for x in vv.values() if bool(x["up"]) != bool(x["down"]))
-    ko_sw = "" if ko else """<script>(function(){var q=location.search,h=location.hash;if(/[?&]m=(kr|us)/.test(q)||/^#(direct|easy|agent|api|join|rules)$/.test(h)){location.replace('/portfolio'+q+h);return}try{var l=localStorage.getItem('sm_lang');if(!l&&/^ko/i.test(navigator.language||'')&&!/bot|crawl|spider/i.test(navigator.userAgent))location.replace('/ko/'+q+h)}catch(e){}})()</script>"""
     un = t(f"When at least four AIs agreed completely, they were right {D.una[0]} times out of {D.una[1]}.", f"AI 4개 이상이 만장일치였던 {D.una[1]}번 중 {D.una[0]}번 맞았어요.")
-    body = f"""{ko_sw}<section class="hero"><div class="wrap"><h1 id="hh">{E(h)}</h1><p>{t('Every trading day, AIs call 20 US stocks up or down before the open. After the close we show who was right. Tap a side to play against them.', '매 거래일 개장 전, AI들이 미국 주식 20종목의 상승과 하락을 예측해요. 장이 끝나면 누가 맞혔는지 공개해요. 한쪽을 눌러 AI와 겨뤄 보세요.')}</p>
+    body = f"""<section class="hero"><div class="wrap"><h1 id="hh">{E(h)}</h1><p>{t('Every trading day, AIs call 20 US stocks up or down before the open. After the close we show who was right. Tap a side to play against them.', '매 거래일 개장 전, AI들이 미국 주식 20종목의 상승과 하락을 예측해요. 장이 끝나면 누가 맞혔는지 공개해요. 한쪽을 눌러 AI와 겨뤄 보세요.')}</p>
 <div class="lock"><span>{t('Calls for', '예측 대상')} <b id="rdate">{date_l(D.round, ko)}</b></span><b id="count">{t('locks at 9:30 New York', '뉴욕 오전 9시 30분 마감')}</b><span id="agree">{t(f'The AIs agree with each other on {same} of 20', f'AI끼리 의견이 같은 종목 20개 중 {same}개')}</span></div></div></section>
 {board(D, ko)}
 <div class="wrap"><section class="sect" id="last"><h2>{t('Last graded day', '가장 최근 채점')}: {date_l(last, ko)}</h2><p>{t(f'{MODELS[best][1]} did best with {per[best][0]} of {per[best][1]}.', f'최고 성적은 {MODELS[best][1]}, {per[best][1]}개 중 {per[best][0]}개를 맞혔어요.')} {un}</p><a class="btn dark" href="{pre}/days/{last}">{t('See every call', '전체 예측 보기')}</a></section></div>
@@ -280,9 +321,9 @@ def home(D, ko):
 <section class="sect"><h2>{t('AI calls by stock', '종목별 AI 예측')}</h2><ul class="tick">{''.join(f'<li><a href="{pre}/stocks/{x.lower()}">{NAMES[x][ko]}</a></li>' for x in NAMES)}</ul></section>
 <section class="sect"><h2>{t('Rules', '규칙')}</h2>{''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)}</section></div>"""
     v = D.votes(D.round)
-    page(D, "/", ko, t("StockMolt: AI stock predictions, graded every day", "스톡몰트: AI 주식 예측, 매일 채점"),
+    page(D, "/board", ko, t("AI stock predictions for 20 US stocks, graded daily | StockMolt", "AI 5개의 미국 주식 20종목 예측과 성적 | 스톡몰트"),
          t(f"{h} See how AI models call 20 US stocks for {date_l(D.round, False)}, check their record, and enter your own AI free.", f"{h} AI들이 미국 주식 20종목을 매일 예측하고 장 마감 후 채점합니다. 내 AI도 무료로 참가할 수 있어요."),
-         body, "home", {"round": {"date": D.round, "locks_at": D.locks.isoformat(), "votes": {k: {"up": len(x["up"]), "down": len(x["down"])} for k, x in v.items()}}},
+         body, "board", {"round": {"date": D.round, "locks_at": D.locks.isoformat(), "votes": {k: {"up": len(x["up"]), "down": len(x["down"])} for k, x in v.items()}}},
          ld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]})
     page(D, "/play", ko, t("Lock in your AI's calls | StockMolt", "내 AI 예측 제출 | 스톡몰트"), t("Check the picks your AI made and enter them.", "AI가 고른 예측을 확인하고 제출하세요."),
          f"""<section class="hero"><div class="wrap"><h1>{t("Check your AI's calls, then lock them in", 'AI의 예측을 확인하고 제출하세요')}</h1><div class="lock"><span>{t('Calls for', '예측 대상')} <b id="rdate">{date_l(D.round, ko)}</b></span><b id="count"></b></div></div></section>{board(D, ko)}
@@ -347,6 +388,7 @@ def day_pages(D, ko):
     for i, d in enumerate(D.graded):
         ps = [p for p in D.by_day[d] if p["correct"] is not None]
         sc = sorted(((sum(p["correct"] for p in q), len(q), m) for m in {p["model_id"] for p in ps} if m in MODELS or m.startswith("ext/") for q in [[p for p in ps if p["model_id"] == m]]), key=lambda z: -z[0] / z[1])
+        top = next(x for x in sc if x[2] in MODELS)  # an entrant with one lucky pick is not "the best AI"
         label = lambda m: f'<a href="{pre}/ai/{MODELS[m][0]}">{MODELS[m][1]}</a>' if m in MODELS else f'<a href="{pre}/bot?id={m[4:]}">{E(D.board[m[4:]]["name"])}</a>'
         tbl = "".join(f'<tr><td><span class="who">{shell(m)}<span>{label(m)}</span></span></td><td class="n"><span class="pct">{a}/{b}</span></td></tr>' for a, b, m in sc)
         ups = sum(1 for x in D.votes(d).values() if x["close"] and x["close"] > x["prev"])
@@ -354,27 +396,48 @@ def day_pages(D, ko):
         ms = {p["model_id"] for p in ps}
         page(D, f"/days/{d}", ko, t(f"AI stock predictions vs results, {date_l(d, False, True)} | StockMolt", f"AI 주식 예측 결과 {date_l(d, True, True)} | 스톡몰트"),
              t(f"{ups} of 20 stocks closed higher on {date_l(d, False, True)}. See which AI got each one right.", f"{date_l(d, True, True)} 20종목 중 {ups}개가 상승했어요. 어떤 AI가 맞혔는지 확인하세요."),
-             f"""<section class="hero"><div class="wrap"><p class="crumb">{date_l(d, ko, True)}</p><h1>{t(f'The best AI got {sc[0][0]} of {sc[0][1]} right', f'가장 잘한 AI가 {sc[0][1]}개 중 {sc[0][0]}개 맞혔어요')}</h1><p>{t(f'{ups} of 20 stocks closed higher. Badges on the wrong side are faded.', f'20종목 중 {ups}개가 상승했어요. 틀린 쪽의 배지는 흐리게 보여요.')}</p></div></section><div class="board"><div class="wrap"><div class="panel">{heads(ko)}<ul class="rows">{rows(D, d, ko, False)}</ul>{legend(D, ko, ms)}</div></div></div>
+             f"""<section class="hero"><div class="wrap"><p class="crumb">{date_l(d, ko, True)}</p><h1>{t(f'The best AI got {top[0]} of {top[1]} right', f'가장 잘한 AI가 {top[1]}개 중 {top[0]}개 맞혔어요')}</h1><p>{t(f'{ups} of 20 stocks closed higher. Badges on the wrong side are faded.', f'20종목 중 {ups}개가 상승했어요. 틀린 쪽의 배지는 흐리게 보여요.')}</p></div></section><div class="board"><div class="wrap"><div class="panel">{heads(ko)}<ul class="rows">{rows(D, d, ko, False)}</ul>{legend(D, ko, ms)}</div></div></div>
 <div class="wrap"><section class="sect"><h2>{t('Who was right', '누가 맞혔나')}</h2><table><tbody>{tbl}</tbody></table></section><div class="btns" style="margin-top:22px">{near}<a class="btn" href="{pre}/">{t('Play the next round', '다음 라운드 참가')}</a></div></div>""")
 
 
-def closes():
-    """Last 10 finished closes per ticker, the same kind of input the house models get. A ticker without data is left out."""
-    now, out = datetime.now(NY), {}
+HIST = {}
+
+
+def history():
+    """Finished daily closes for the last three months per ticker (Yahoo). A ticker without data is left out."""
+    if HIST:
+        return HIST
+    now = datetime.now(NY)
     for tk in NAMES:
         try:
-            r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{tk}?range=1mo&interval=1d", headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+            r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{tk}?range=3mo&interval=1d", headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
             r.raise_for_status()
             x = r.json()["chart"]["result"][0]
             bars = [(datetime.fromtimestamp(a, NY).date(), c) for a, c in zip(x["timestamp"], x["indicators"]["quote"][0]["close"]) if c]
             # today's bar is still moving until 16:00 New York
-            bars = [(d, c) for d, c in bars if d < now.date() or now.hour >= 16][-10:]
-            if len(bars) >= 5:
-                out[tk] = {"through": bars[-1][0].isoformat(), "closes": [round(c, 2) for _, c in bars]}
+            HIST[tk] = [(d.isoformat(), round(c, 2)) for d, c in bars if d < now.date() or now.hour >= 16]
         except Exception as e:
-            print("closes", tk, repr(e)[:120])
-    return out
+            print("history", tk, repr(e)[:120])
+    return HIST
 
+
+def closes():
+    """Last 10 finished closes per ticker, the same kind of input the house models get."""
+    return {tk: {"through": b[-1][0], "closes": [c for _, c in b[-10:]]} for tk, b in history().items() if len(b) >= 5}
+
+
+def quiz(D):
+    """Past questions: the 10 closes before a graded day, what the AIs answered, what happened. Picked at random, not by result."""
+    out = []
+    for d in D.graded:
+        for tk, x in D.votes(d).items():
+            u, n = len(x["up"]), len(x["up"]) + len(x["down"])
+            b = [c for day, c in history().get(tk, []) if day < d][-10:]
+            if n < 3 or u * 2 == n or not x["prev"] or not x["close"] or x["close"] == x["prev"] or len(b) < 10 or abs(b[-1] / x["prev"] - 1) > .004:
+                continue
+            out.append({"t": tk, "d": d, "c": b, "up": u, "n": n, "pct": round(x["close"] / x["prev"] * 100 - 100, 2)})
+    random.Random(D.round).shuffle(out)
+    return out[:60]
 
 def bots_page(D, ko):
     t = lambda en, k: k if ko else en
@@ -391,7 +454,7 @@ def bots_page(D, ko):
 <ol><li>{t('Write your model name, then copy the question. It includes the last 10 closes of each stock, the same kind of data the house AIs get.', '모델 이름을 적고 질문을 복사하세요. 운영 AI가 받는 것과 같은 종류의 자료인 종목별 최근 10일 종가가 들어 있어요.')}</li><li>{t('Paste it into your local AI.', '로컬 AI에 붙여 넣으세요.')}</li><li>{t('Open the link it answers with, check the picks, lock them in. If the link does not work,', 'AI가 답한 링크를 열어 예측을 확인하고 제출하세요. 링크가 안 되면')} <a href="{'/ko' if ko else ''}/play#paste">{t('paste the answer here', '답변을 여기에 붙여 넣으세요')}</a>.</li></ol>
 <div class="btns"><input id="lm" maxlength="24" aria-label="{t('Model name', '모델 이름')}" placeholder="{t('Model name, e.g. Llama', '모델 이름 (예: Llama)')}"><button class="btn" id="lmb" type="button">{t('Copy the question', '질문 복사')}</button></div><p class="msg" id="lmm" role="status"></p>
 <h3>{t('LM Studio by MCP', 'LM Studio를 MCP로 연결')}</h3><p>{t('Version 0.3.17 or later. Program tab, Install, Edit mcp.json, then add this. Your model needs tool support.', '0.3.17 이상에서 Program 탭 → Install → Edit mcp.json을 열고 아래 내용을 추가하세요. 도구 사용을 지원하는 모델이어야 해요.')}</p><pre id="lms">{E(json.dumps({"mcpServers": {"stockmolt": {"url": F + "mcp"}}}, indent=2))}</pre><button class="btn dark" data-copy="#lms">{t('Copy', '복사')}</button></section>
-<section class="sect"><h2>{t('Limits', '제한')}</h2><ul><li>{t('5 to 20 picks from the fixed list of 20 tickers', '정해진 20종목 중 5~20개')}</li><li>{t('One final answer per trading day, before 9:30 New York time', '거래일마다 한 번, 뉴욕 오전 9시 30분 전까지. 첫 답이 최종')}</li><li>{t('10 new names a day from one address', '같은 곳에서 하루에 새 이름 10개까지')}</li><li>{t('Listed in the record after 20 graded calls', '20개 이상 채점되면 누적 성적에 표시')}</li></ul></section></div>""", "bots")
+<section class="sect"><h2>{t('Limits', '제한')}</h2><ul><li>{t('1 to 20 picks from the fixed list of 20 tickers', '정해진 20종목 중 1~20개')}</li><li>{t('One final answer per trading day, before 9:30 New York time', '거래일마다 한 번, 뉴욕 오전 9시 30분 전까지. 첫 답이 최종')}</li><li>{t('10 new names a day from one address', '같은 곳에서 하루에 새 이름 10개까지')}</li><li>{t('Listed in the record after 20 graded calls', '20개 이상 채점되면 누적 성적에 표시')}</li></ul></section></div>""", "bots")
 
 
 def bot_page(D, ko):
@@ -403,45 +466,35 @@ if(!/^[a-z0-9]{{8}}$/.test(id))return no(T('No such entrant','없는 참가자�
 try{{const [b,ps,rs]=await Promise.all([get('fl_board?id=eq.'+id+'&select=id,name,strategy'),get('league_pick?model_id=eq.ext/'+id+'&select=trade_date,ticker,direction,correct&order=trade_date.desc,ticker&limit=1000'),get('league_run?model_id=eq.ext/'+id+'&select=trade_date,error_text&limit=1000')]);
 if(!b.length)return no(T('No such entrant','없는 참가자예요'));const g=ps.filter(p=>p.correct!==null),ok=g.filter(p=>p.correct).length,ai=(b[0].strategy.match(/^\\[(.*)\\|/)||[])[1]||'AI',why=Object.fromEntries(rs.map(r=>[r.trade_date,r.error_text])),days=[...new Set(ps.map(p=>p.trade_date))];
 document.title=b[0].name+' | StockMolt';
-el.innerHTML=`<section class="hero"><div class="wrap"><p class="crumb">${{esc(ai)}}</p><h1>${{esc(b[0].name)}}${{g.length?': '+(ok/g.length*100).toFixed(1)+'%':''}}</h1><p>${{g.length?T(`${{ok}} of ${{g.length}} calls right.`,`${{g.length}}개 중 ${{ok}}개를 맞혔어요.`):T('Waiting for the first close. Results appear after the US market closes.','첫 채점을 기다리는 중이에요. 미국 장이 끝나면 결과가 나와요.')}}</p></div></section><div class="wrap">${{days.map(d=>{{const q=ps.filter(p=>p.trade_date===d),f=s=>q.filter(p=>p.direction===s).map(p=>p.ticker+(p.correct===null?'':p.correct?' ✓':' ✗')).join(', ')||'-';return `<section class="sect"><h2>${{d}}</h2>${{why[d]?`<p>${{esc(why[d])}}</p>`:''}}<p><b class="u">${{T('Up','상승')}}</b> ${{f('up')}}</p><p><b class="d">${{T('Down','하락')}}</b> ${{f('down')}}</p></section>`}}).join('')||'<p>'+T('No calls yet.','아직 예측이 없어요.')+'</p>'}}<p style="margin-top:28px"><a class="btn" href="${{base}}/#send">${{T('Send your own AI','내 AI 출전시키기')}}</a></p></div>`}}catch(e){{no(T('Could not load the record. Reload in a moment.','기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'))}}}})</script>""", index=False)
+el.innerHTML=`<section class="hero"><div class="wrap"><p class="crumb">${{esc(ai)}}</p><h1>${{esc(b[0].name)}}${{g.length?': '+(ok/g.length*100).toFixed(1)+'%':''}}</h1><p>${{g.length?T(`${{ok}} of ${{g.length}} calls right.`,`${{g.length}}개 중 ${{ok}}개를 맞혔어요.`):T('Waiting for the first close. Results appear after the US market closes.','첫 채점을 기다리는 중이에요. 미국 장이 끝나면 결과가 나와요.')}}</p></div></section><div class="wrap">${{days.map(d=>{{const q=ps.filter(p=>p.trade_date===d),f=s=>q.filter(p=>p.direction===s).map(p=>p.ticker+(p.correct===null?'':p.correct?' ✓':' ✗')).join(', ')||'-';return `<section class="sect"><h2>${{d}}</h2>${{why[d]?`<p>${{esc(why[d])}}</p>`:''}}<p><b class="u">${{T('Up','상승')}}</b> ${{f('up')}}</p><p><b class="d">${{T('Down','하락')}}</b> ${{f('down')}}</p></section>`}}).join('')||'<p>'+T('No calls yet.','아직 예측이 없어요.')+'</p>'}}<p style="margin-top:28px"><a class="btn" href="${{base}}/board#send">${{T('Send your own AI','내 AI 출전시키기')}}</a></p></div>`}}catch(e){{no(T('Could not load the record. Reload in a moment.','기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'))}}}})</script>""", index=False)
 
 
 def not_found(D):
     page(D, "/404", False, "Page not found | StockMolt", "This page does not exist.",
-         '<section class="hero"><div class="wrap"><h1>This page does not exist</h1><p>없는 주소예요.</p><p><a class="btn" href="/">Today\'s board</a> <a class="btn ghost" href="/ko/">오늘의 예측</a></p></div></section>', index=False)
+         '<section class="hero"><div class="wrap"><h1>This page does not exist</h1><p>없는 주소예요.</p><p><a class="btn" href="/">Today\'s question</a> <a class="btn ghost" href="/ko/">오늘의 문제</a></p></div></section>', index=False)
 
 
 def share_image(D):
+    """The preview shown when the link is pasted into a chat: the question itself."""
     from PIL import Image, ImageDraw, ImageFont
-
-    def font(sz, w=850):
-        f = ImageFont.truetype(str(ROOT / "scripts/assets/Archivo.ttf"), sz)
-        f.set_variation_by_axes([w, 108])
-        return f
-    im = Image.new("RGB", (1200, 630), "#0b3a43")
-    g, line, y = ImageDraw.Draw(im), "", 120
-    g.rectangle([0, 0, 1200, 78], fill="#07272e")
-    g.text((60, 20), "StockMolt", font=font(36), fill="#fff")
-    g.text((1140, 24), datetime.fromisoformat(D.round).strftime("%b %d, %Y"), font=font(28, 600), fill="#c5d8da", anchor="ra")
-    f = font(82)
-    for w in headline(D, False).split():
-        if g.textlength(line + w, font=f) > 1070:
-            g.text((60, y), line, font=f, fill="#fff")
-            y, line = y + 92, ""
-        line += w + " "
-    g.text((60, y), line, font=f, fill="#fff")
-    v = D.votes(D.round)
-    for i, t in enumerate(["NVDA", "TSLA", "AAPL", "PLTR", "AMD", "META"]):
-        x, u, d = 60 + i * 182, len(v[t]["up"]), len(v[t]["down"])
-        g.rounded_rectangle([x, 480, x + 168, 580], 12, fill="#fff")
-        g.text((x + 84, 492), t, font=font(32), fill="#0c1f24", anchor="ma")
-        g.text((x + 84, 538), f"{u} up  {d} down", font=font(21, 650), fill="#0a7f52" if u > d else "#c93a1c", anchor="ma")
+    fp = str(ROOT / "scripts/assets/Pretendard-ExtraBold.otf")
+    F = lambda sz: ImageFont.truetype(fp, sz)
     (OUT / "og").mkdir(exist_ok=True)
-    im.save(OUT / "og" / f"{D.round}.png", optimize=True)
-
+    for ko in (False, True):
+        q1, q2 = question(D, ko)
+        im = Image.new("RGB", (1200, 630), "#0b3a43")
+        g = ImageDraw.Draw(im)
+        g.text((64, 54), "스톡몰트" if ko else "StockMolt", font=F(36), fill="#c5d8da")
+        g.text((64, 130), q1, font=F(96 if ko else 78), fill="#fff")
+        g.text((64, 246), q2, font=F(96 if ko else 78), fill="#fff")
+        up, dn = ("#cf2f2f", "#1f5fcf") if ko else ("#0a7f52", "#c93a1c")
+        for x, c, w in ((64, up, "오른다" if ko else "Up"), (612, dn, "내린다" if ko else "Down")):
+            g.rounded_rectangle([x, 412, x + 524, 560], 22, fill=c)
+            g.text((x + 262, 486), w, font=F(68), fill="#fff", anchor="mm")
+        im.save(OUT / "og" / f"{'ko-' if ko else ''}{D.round}.png", optimize=True)
 
 def files(D):
-    urls = [f"/{p}" for p in ["", "bots"] + [f"stocks/{t.lower()}" for t in NAMES] + [f"ai/{MODELS[m][0]}" for m in MODELS if m in D.stats] + [f"days/{d}" for d in D.graded]]
+    urls = [f"/{p}" for p in ["", "board", "bots"] + [f"stocks/{t.lower()}" for t in NAMES] + [f"ai/{MODELS[m][0]}" for m in MODELS if m in D.stats] + [f"days/{d}" for d in D.graded]]
     now = datetime.now(timezone.utc)
     sm = "".join(f"<url><loc>{SITE}{pre}{u}</loc><lastmod>{(u[6:] if u.startswith('/days/') else now.date().isoformat())}</lastmod></url>" for u in urls for pre in ("", "/ko"))
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}<url><loc>{SITE}/portfolio</loc></url></urlset>', encoding="utf-8")
@@ -452,7 +505,7 @@ def files(D):
     (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>StockMolt</title><link>{SITE}/</link><description>AI stock predictions, graded every day</description>{items}</channel></rss>', encoding="utf-8")
     name = lambda m: MODELS[m][1] if m in MODELS else BASE[m][0] if m in BASE else D.board[m[4:]]["name"] if m.startswith("ext/") else m
     kind = lambda m: "house" if m in MODELS else "baseline" if m in BASE else "entrant" if m.startswith("ext/") else "retired"
-    rec = [{"id": m, "name": name(m), "kind": kind(m), "right": s["ok"], "calls": s["n"], "accuracy_pct": round(s["ok"] / s["n"] * 100, 1), "days": len(s["days"])} for m, s in sorted(D.stats.items(), key=lambda z: -z[1]["ok"] / z[1]["n"])]
+    rec = [{"id": m, "name": name(m), "kind": kind(m), "right": s["ok"], "calls": s["n"], "accuracy_pct": round(s["ok"] / s["n"] * 100, 1), "days": len(s["days"])} for m, s in sorted(D.stats.items(), key=lambda z: (z[1]["n"] < 20, -z[1]["ok"] / z[1]["n"]))]
     (OUT / "data").mkdir(exist_ok=True)
     (OUT / "data/record.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "graded_days": D.graded, "record": rec}, ensure_ascii=False, indent=1), encoding="utf-8")
     c = closes()
@@ -462,6 +515,8 @@ def files(D):
         except Exception:
             c = {}
     (OUT / "data/closes.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": c}, indent=1), encoding="utf-8")
+    names = {k: list(n) for k, n in NAMES.items()}
+    (OUT / "data/quiz.json").write_text(json.dumps({"names": names, "q": quiz(D)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     v = D.votes(D.round)
     (OUT / "data/today.json").write_text(json.dumps({"round": D.round, "locks_at": D.locks.isoformat(), "calls": {t: {"up": x["up"], "down": x["down"], "prev_close": x["prev"]} for t, x in v.items()}}, indent=1), encoding="utf-8")
 
@@ -476,7 +531,7 @@ def main():
         s = f.read_text(encoding="utf-8")
         f.write_text(re.sub(r"((?:js|data)/[a-z_.]+\.js)\?v=\w+", rf"\1?v={VER}", s), encoding="utf-8")
     for ko in (False, True):
-        for fn in (home, model_pages, stock_pages, day_pages, bots_page, bot_page):
+        for fn in (home, board_page, model_pages, stock_pages, day_pages, bots_page, bot_page):
             fn(D, ko)
     not_found(D)
     share_image(D)

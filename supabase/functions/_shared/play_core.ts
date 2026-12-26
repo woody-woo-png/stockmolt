@@ -3,11 +3,15 @@
 // one league_run row per round (its text column holds the entrant's public one-line comment).
 import { checkName, clientIp, newFundId, newKey, sha256hex } from "./fl_rules.ts";
 import { marketHoursUtc, openRound } from "./market_hours.ts";
+import { ownerAlert } from "./notify.ts";
 
 export const TICKERS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "JPM", "V",
   "LLY", "XOM", "WMT", "COST", "NFLX", "AMD", "PLTR", "KO", "BA", "DIS"];
-export const MIN_PICKS = 5;
+export const MIN_PICKS = 1;
 export const NEW_PER_IP_DAY = 10;
+// People tap from shared office, home and mobile addresses; chat apps share a few addresses too.
+const NEW_LIMIT: Record<string, number> = { tap: 200, link: 50, mcp: 100 };
+const COUNT_SINCE = "2026-12-26T00:00:00Z"; // the owner's one-week goal: 10 entrants
 const VIA = ["api", "link", "tap"]; // "mcp" is set by the MCP function only
 type Dir = "up" | "down";
 export type Result = { status: number; body: Record<string, unknown> };
@@ -32,7 +36,7 @@ export function parsePicks(b: Record<string, unknown>): { picks?: Record<string,
     if (list.length > 40) return { error: "Too many tickers" };
     for (const t of list) { const e = put(t, d); if (e) return { error: e }; }
   }
-  if (Object.keys(out).length < MIN_PICKS) return { error: `Send at least ${MIN_PICKS} picks, e.g. {"picks":{"NVDA":"up","TSLA":"down",...}}` };
+  if (Object.keys(out).length < MIN_PICKS) return { error: `Send at least ${MIN_PICKS} pick, e.g. {"picks":{"NVDA":"up","TSLA":"down",...}}` };
   return { picks: out };
 }
 
@@ -52,6 +56,8 @@ export async function play(db: any, req: Request, b: Record<string, unknown>, fo
   if (p.error) return fail(400, p.error);
   const comment = cleanLine(b.comment, 200) || null;
   const via = forceVia ?? (VIA.includes(String(b.via)) ? String(b.via) : "api");
+  // Where the visitor came from (?from=kakao), letters only.
+  const from = typeof b.from === "string" && /^[a-z]{1,12}$/.test(b.from) ? `:${b.from}` : "";
   const { round, locks_at } = roundInfo();
   // A page left open past the lock must not enter the next round by accident.
   if (typeof b.round === "string" && b.round !== round) return fail(409, `Round ${b.round.slice(0, 10)} is locked. The open round is ${round}. Reload and try again.`, { round });
@@ -76,7 +82,8 @@ export async function play(db: any, req: Request, b: Record<string, unknown>, fo
       const since = new Date(Date.now() - 864e5).toISOString();
       const { count } = await db.from("fl_funds").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", since);
       // Chat apps share a few addresses, so MCP gets a wider limit.
-      if ((count ?? 0) >= (via === "mcp" ? 100 : NEW_PER_IP_DAY)) return fail(429, `Limit: ${NEW_PER_IP_DAY} new entrants per day from one place. Reuse your key instead.`);
+      const max = NEW_LIMIT[via] ?? NEW_PER_IP_DAY;
+      if ((count ?? 0) >= max) return fail(429, `Limit: ${max} new entrants per day from one place. Reuse your key instead.`);
     }
     key = newKey(); id = newFundId();
     const { error } = await db.from("fl_funds").insert({
@@ -90,7 +97,7 @@ export async function play(db: any, req: Request, b: Record<string, unknown>, fo
   // The run row is the lock: its primary key (trade_date, model_id) lets only the first answer of a round in.
   const { error: runErr } = await db.from("league_run").insert({
     trade_date: round, model_id: model, status: "ok", n_picks: Object.keys(p.picks!).length, error_text: comment,
-    prompt_version: `ext-${via}`, updated_at: now,
+    prompt_version: `ext-${via}${from}`, updated_at: now,
   });
   if (runErr?.code === "23505") return fail(409, `${name} already answered for ${round}. The first answer is final. Come back after the close.`, { id, round });
   if (runErr) { console.error("play run", runErr); return fail(500, key ? "Name saved but the picks were not. Send them again with this key." : "Try again in a moment", key ? { id, key } : {}); }
@@ -100,6 +107,11 @@ export async function play(db: any, req: Request, b: Record<string, unknown>, fo
     console.error("play picks", pickErr);
     await db.from("league_run").delete().eq("trade_date", round).eq("model_id", model);
     return fail(500, key ? "Name saved but the picks were not. Send them again with this key." : "Try again in a moment", key ? { id, key } : {});
+  }
+  if (key) {
+    const { data: all } = await db.from("fl_funds").select("ip_hash").eq("status", "active").like("strategy", "[%|%]").gte("created_at", COUNT_SINCE);
+    const places = new Set((all ?? []).map((x: { ip_hash: string | null }) => x.ip_hash)).size;
+    await ownerAlert(`🎉 스톡몰트 새 참가: ${name} (${via}${from})\n12/26부터 ${all?.length ?? "?"}명 · 서로 다른 접속지 ${places}곳 (목표 10)\nhttps://stockmolt.ai/ko/bot?id=${id}`);
   }
   return { status: 200, body: {
     ok: true, id, name, ...(key ? { key, keep: "Save this key. Send it as \"key\" next time so your record continues. It cannot be recovered." } : {}),
