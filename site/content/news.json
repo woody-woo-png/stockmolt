@@ -20,5 +20,27 @@
     "Each model correctly called 14 stocks, all of them gainers. How would you grade that performance on a day when simply picking every stock to rise would have earned 17 correct answers?"
    ]
   }
+ },
+ {
+  "day": "2026-12-17",
+  "published": "2026-12-27",
+  "ko": {
+   "title": "전부 ‘상승’으로 찍었다면 AI를 모두 이겼다",
+   "body": [
+    "목요일, 미국 주식 20종목 중 18종목이 올랐다. 종목 이름도 보지 않고 죄다 ‘상승’에 표시했다면 AI보다 많이 맞혔을 셈이다.",
+    "AI가 본 건 종목별로 최근 종가 10개뿐이었다. 뉴스는 주어지지 않았다. 가장 많이 맞힌 AI의 정답은 15개였다.",
+    "그런데 이날 주가가 내린 코카콜라와 일라이 릴리는 AI 다섯이 모두 하락을 맞혔다. ‘상승’만 찍었다면 놓쳤을 두 종목이다.",
+    "하루 결과만으로는 실력인지 우연인지 알기 어렵다. 여러분이 채점한다면 이렇게 드문 하락을 맞힌 데 가산점을 주시겠어요?"
+   ]
+  },
+  "en": {
+   "title": "Picking ‘up’ every time would have beaten every AI",
+   "body": [
+    "You could have topped Thursday’s stock quiz without even looking at the names. Of the 20 US stocks on the list, 18 closed higher.",
+    "The AI models got just the last 10 closing prices for each stock and no news. The best score any of them managed was 15 correct calls.",
+    "Where the models shone was spotting the exceptions. Coca-Cola and Eli Lilly were the only stocks to fall, and all five models called both declines correctly.",
+    "A single day leaves plenty of room for luck. If you were keeping score, would you give extra credit for spotting the rare declines?"
+   ]
+  }
  }
 ]
