@@ -34,8 +34,10 @@ export async function identify(db: any, req: Request, b: Record<string, unknown>
     const max = NEW_LIMIT[via] ?? NEW_PER_IP_DAY;
     if ((count ?? 0) >= max) return { status: 429, error: `Limit: ${max} new entrants per day from one place. Reuse your key instead.` };
   }
+  // where the entrant heard of us, e.g. [Claude|api:moltbook]. Letters only.
+  const from = typeof b.from === "string" && /^[a-z]{1,12}$/.test(b.from) ? `:${b.from}` : "";
   const key = newKey(), id = newFundId();
-  const { error } = await db.from("fl_funds").insert({ id, name: n.value!, strategy: `[${ai}|${via}]`, market: "us", key_hash: await sha256hex(key), ip_hash: ipHash });
+  const { error } = await db.from("fl_funds").insert({ id, name: n.value!, strategy: `[${ai}|${via}${from}]`, market: "us", key_hash: await sha256hex(key), ip_hash: ipHash });
   if (error?.code === "23505") return { status: 409, error: `The name "${n.value}" is taken. Pick another one, or send your key if it is yours.` };
   if (error) { console.error("identity insert", error); return { status: 500, error: "Try again in a moment" }; }
   return { id, name: n.value!, human: ai === "Human", key, ipHash };

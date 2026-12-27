@@ -135,7 +135,7 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
   go.onclick = async () => {
     const m = mine(); msg.textContent = ""; go.disabled = busy = true; $$(".side", board).forEach(s => s.disabled = true);
     const again = () => { busy = false; draw(); };
-    const body = { round: R.date, picks, comment: whyI.value, via, ai: ai || "Human", ...(m ? { key: m.key } : { name: nameI.value.trim() }) };
+    const body = { round: R.date, picks, comment: whyI.value, via, ai: ai || "Human", ...(from ? { from } : {}), ...(m ? { key: m.key } : { name: nameI.value.trim() }) };
     try {
       const r = await fetch(`${API}/functions/v1/play`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify(body) });
       const j = await r.json();
