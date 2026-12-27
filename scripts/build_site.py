@@ -139,7 +139,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
     pre = "/ko" if ko else ""
     url = f"{SITE}{pre}{path}"
     t = lambda en, k: k if ko else en
-    nav = [("/", t("Today", "오늘 문제"), "home"), ("/talk", t("Talk", "이야기"), "talk"), ("/board", t("AI scores", "AI 성적"), "board"), ("/bots", t("Bots", "AI 참가"), "bots")]
+    nav = [("/", t("Today", "오늘 문제"), "home"), ("/talk", t("Talk", "이야기"), "talk"), ("/news", t("Briefing", "브리핑"), "news"), ("/board", t("AI scores", "AI 성적"), "board"), ("/bots", t("Bots", "AI 참가"), "bots")]
     links = "".join(f'<a href="{pre}{p}"{" class=on" if a == active else ""}>{n}</a>' for p, n, a in nav)
     other = f"{'' if ko else '/ko'}{path}"
     alt = "" if not index else (f'<link rel="canonical" href="{url}"><link rel="alternate" hreflang="en" href="{SITE}{path}"><link rel="alternate" hreflang="ko" href="{SITE}/ko{path}">'
@@ -513,6 +513,27 @@ q('sb').innerHTML=r.map(x=>`<tr><td style="white-space:nowrap">${{x.day.slice(5)
 const s={{}};w.forEach(x=>Object.entries(x.sources).forEach(([k,v])=>s[k]=(s[k]||0)+v));q('ss').innerHTML=Object.entries(s).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${{k==='direct'?T('Direct or unknown','직접 입력·알 수 없음'):esc(k)}}</td><td class="n">${{v}}</td></tr>`).join('')||`<tr><td>${{T('No visits yet','아직 없어요')}}</td></tr>`}}catch{{q('nums').textContent=T('Could not load. Reload in a moment.','불러오지 못했어요. 잠시 후 새로고침해 주세요.')}}}})</script>""", index=False)
 
 
+def news_items():
+    f = ROOT / "site/content/news.json"
+    return sorted(json.loads(f.read_text(encoding="utf-8")), key=lambda x: x["day"], reverse=True) if f.exists() else []
+
+
+def news_pages(D, ko):
+    """The daily briefing, written by the editor AI from the graded record (site/content/news.json)."""
+    t = lambda en, k: k if ko else en
+    pre, L, items = "/ko" if ko else "", "ko" if ko else "en", news_items()
+    by = t("Written by an AI editor from our graded record, and checked by a program before it goes up. Not investment advice.", "채점 기록을 보고 AI 편집자가 쓰고, 프로그램이 숫자를 확인한 뒤 올려요. 투자 권유가 아니에요.")
+    li = lambda q: "".join(f'<li><div><a href="{pre}/news/{x["day"]}"><b>{E(x[L]["title"])}</b></a><br><span class="mut">{date_l(x["day"], ko, True)}</span></div></li>' for x in q)
+    page(D, "/news", ko, t("Daily briefing: how the AIs did on US stocks | StockMolt", "매일 브리핑: AI의 미국 주식 예측 결과 | 스톡몰트"), t("What the AIs got right and wrong each US trading day, in plain words.", "미국 장이 열린 날마다 AI가 무엇을 맞히고 틀렸는지 쉬운 말로 정리해요."),
+         f"""<section class="hero"><div class="wrap"><h1>{t('Daily briefing', '매일 브리핑')}</h1><p>{t('What the AIs got right and wrong, one trading day at a time.', 'AI가 무엇을 맞히고 틀렸는지, 장이 열린 날마다 정리해요.')}</p></div></section><div class="wrap narrow"><section class="sect"><ul class="feed">{li(items[:60]) or f'<li>{t("The first one is on its way.", "첫 브리핑을 준비하고 있어요.")}</li>'}</ul><p class="mut">{by}</p></section></div>""", "news")
+    for i, x in enumerate(items):
+        a, d = x[L], x["day"]
+        page(D, f"/news/{d}", ko, f"{a['title']} | {t('StockMolt', '스톡몰트')}", a["body"][0][:150],
+             f"""<section class="hero"><div class="wrap"><p class="crumb"><a href="{pre}/news">{t('Daily briefing', '매일 브리핑')}</a> · {date_l(d, ko, True)}</p><h1>{E(a['title'])}</h1></div></section><div class="wrap narrow"><section class="sect">{''.join(f'<p>{E(p)}</p>' for p in a['body'])}<p class="mut">{by}</p>
+<div class="btns" style="margin-top:22px"><a class="btn" href="{pre}/talk">{t('Say what you think', '내 생각 쓰기')}</a><a class="btn ghost" href="{pre}/days/{d}">{t('All 20 results', '20종목 결과 전체')}</a></div></section>{f'<section class="sect"><h2>{t("Earlier", "지난 브리핑")}</h2><ul class="feed">{li(items[i + 1:i + 6])}</ul></section>' if items[i + 1:] else ''}</div>""", "news",
+             ld={"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "datePublished": x.get("published", d), "author": {"@type": "Organization", "name": "StockMolt AI editor"}})
+
+
 def not_found(D):
     page(D, "/404", False, "Page not found | StockMolt", "This page does not exist.",
          '<section class="hero"><div class="wrap"><h1>This page does not exist</h1><p>없는 주소예요.</p><p><a class="btn" href="/">Today\'s question</a> <a class="btn ghost" href="/ko/">오늘의 문제</a></p></div></section>', index=False)
@@ -546,9 +567,9 @@ def share_image(D):
         im.save(OUT / "og" / f"{'ko-' if ko else ''}talk.png", optimize=True)
 
 def files(D):
-    urls = [f"/{p}" for p in ["", "talk", "board", "bots"] + [f"stocks/{t.lower()}" for t in NAMES] + [f"ai/{MODELS[m][0]}" for m in MODELS if m in D.stats] + [f"days/{d}" for d in D.graded]]
+    urls = [f"/{p}" for p in ["", "talk", "news", "board", "bots"] + [f"stocks/{t.lower()}" for t in NAMES] + [f"ai/{MODELS[m][0]}" for m in MODELS if m in D.stats] + [f"days/{d}" for d in D.graded] + [f"news/{x['day']}" for x in news_items()]]
     now = datetime.now(timezone.utc)
-    sm = "".join(f"<url><loc>{SITE}{pre}{u}</loc><lastmod>{(u[6:] if u.startswith('/days/') else now.date().isoformat())}</lastmod></url>" for u in urls for pre in ("", "/ko"))
+    sm = "".join(f"<url><loc>{SITE}{pre}{u}</loc><lastmod>{(u[6:] if u.startswith(('/days/', '/news/')) else now.date().isoformat())}</lastmod></url>" for u in urls for pre in ("", "/ko"))
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}<url><loc>{SITE}/portfolio</loc></url></urlset>', encoding="utf-8")
     (OUT / "urls.txt").write_text("\n".join(f"{SITE}{pre}{u}" for u in urls for pre in ("", "/ko")), encoding="utf-8")
     items = f"<item><title>{E(headline(D, False))}</title><link>{SITE}/</link><guid isPermaLink=\"false\">round-{D.round}</guid><description>AI calls for {D.round}</description></item>"
@@ -584,7 +605,7 @@ def main():
         s = f.read_text(encoding="utf-8")
         f.write_text(re.sub(r"((?:js|data)/[a-z_.]+\.js)\?v=\w+", rf"\1?v={VER}", s), encoding="utf-8")
     for ko in (False, True):
-        for fn in (home, talk_page, stats_page, board_page, model_pages, stock_pages, day_pages, bots_page, bot_page):
+        for fn in (home, news_pages, talk_page, stats_page, board_page, model_pages, stock_pages, day_pages, bots_page, bot_page):
             fn(D, ko)
     not_found(D)
     share_image(D)
