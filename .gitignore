@@ -42,3 +42,5 @@ deno.lock
 # built pages
 dist/
 !site/content/news.json
+
+!site/content/reports.json
