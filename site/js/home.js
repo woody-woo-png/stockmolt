@@ -53,6 +53,15 @@
 
   const send = async b => (await fetch(`${API}/functions/v1/play`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify(b) })).json();
   const bs = [...document.querySelectorAll("[data-d]")];
+  const hint = [...document.querySelectorAll("#ask p, #ask .mut, #ask .when")].find(el => KO ? el.textContent.includes("누르면 AI의 답이 보여요.") : /(?:tap|click|pick).*AI/i.test(el.textContent));
+  const guide = [...document.querySelectorAll("h2, h3, summary")].reverse().find(el => !el.closest("#ask") && /(?:내 AI|나의 AI|AI 참가|your AI|my AI|bring an AI)/i.test(el.textContent));
+  if (hint && guide) {
+    if (!guide.id) guide.id = "join-ai";
+    const a = document.createElement("a");
+    a.href = `#${guide.id}`;
+    a.textContent = T("Let my AI join too", "내 AI도 참가시키기");
+    hint.after(a);
+  }
   bs.forEach(b => b.onclick = async () => {
     const d = b.dataset.d, m = $("#qm"); m.textContent = ""; bs.forEach(x => x.disabled = true); b.classList.add("on");
     ga("pick_start");
