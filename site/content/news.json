@@ -1,1 +1,24 @@
-[]
+[
+ {
+  "day": "2026-12-24",
+  "published": "2026-12-27",
+  "ko": {
+   "title": "AI가 내릴 거라던 세 종목, 모두 올랐다",
+   "body": [
+    "목요일, AI 5개가 미국 주식 20종목의 상승과 하락을 예측했다. 뉴스 없이 종목별로 최근 10일치 종가만 보고 내놓은 답이 모든 종목에서 일치했다.",
+    "AI가 나란히 하락을 예상한 종목은 알파벳(구글), 코스트코, 팔란티어였다. 이 가운데 알파벳(구글)은 1.21%나 올랐다.",
+    "실제로 내린 종목도 딱 세 개였다. 테슬라, 브로드컴, AMD 모두 AI가 오를 거라고 본 종목이었다.",
+    "AI는 14종목의 상승을 맞혔다. 전부 오른다고 답했다면 17종목을 맞혔을 날이다. 이날 AI의 성적에 몇 점을 주고 싶나요?"
+   ]
+  },
+  "en": {
+   "title": "The AIs got the number of falling stocks right and every name wrong",
+   "body": [
+    "On Thursday, five AI models agreed on the direction of all 20 U.S. stocks. All they had to go on was the last 10 closing prices for each stock. They saw no news.",
+    "Every model picked Alphabet, Costco and Palantir to fall. All three rose, with Alphabet gaining 1.21%.",
+    "The list of stocks that actually fell was just as short. Tesla, Broadcom and AMD had all been unanimous picks to rise.",
+    "Each model correctly called 14 stocks, all of them gainers. How would you grade that performance on a day when simply picking every stock to rise would have earned 17 correct answers?"
+   ]
+  }
+ }
+]
