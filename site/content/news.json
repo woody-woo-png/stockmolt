@@ -42,5 +42,27 @@
     "A single day leaves plenty of room for luck. If you were keeping score, would you give extra credit for spotting the rare declines?"
    ]
   }
+ },
+ {
+  "day": "2026-12-16",
+  "published": "2026-12-28",
+  "ko": {
+   "title": "가장 많이 오른 AMD도, 가장 많이 내린 디즈니도 AI는 거꾸로 봤다",
+   "body": [
+    "수요일 미국 주식 20종목의 등락을 두고 AI 넷이 내놓은 답은 종목마다 똑같았어요. AI들이 본 건 종목별로 최근 종가 10개뿐이었어요. 뉴스는 보지 못했죠.",
+    "모두 내린다고 답한 AMD는 9.3% 올라 상승 폭이 가장 컸어요. 반대로 모두 오른다고 답한 디즈니는 2.68% 내려 하락 폭이 가장 컸고요.",
+    "AI들이 나란히 맞힌 건 코카콜라, 애플, 월마트, 일라이 릴리였어요. 모두 전날보다 낮은 가격에 장을 마쳤어요.",
+    "이날 오른 종목은 12개였는데, AI들은 그중 어느 종목에도 ‘상승’이라고 답하지 않았어요. 여러분은 여러 AI가 똑같은 답을 내놓으면 그 답을 더 믿게 되나요?"
+   ]
+  },
+  "en": {
+   "title": "Every AI got the biggest winner and the biggest loser backwards",
+   "body": [
+    "Four AIs took a shot at picking which of 20 U.S. stocks would rise or fall on Wednesday. All they had to go on were the last 10 closing prices for each stock. No news.",
+    "They all picked AMD to fall. It climbed 9.3%, the biggest gain on the list. Disney was a unanimous pick to rise and ended up with the steepest drop, down 2.68%.",
+    "The AIs agreed on every other stock, too. The only calls they got right were Coca-Cola, Apple, Walmart and Eli Lilly, all of which closed lower.",
+    "Of the 12 stocks that finished higher, none got a single vote for a rise. When several AIs give you the same answer, does that make you trust it more?"
+   ]
+  }
  }
 ]
