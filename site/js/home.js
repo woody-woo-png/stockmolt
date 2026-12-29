@@ -63,7 +63,7 @@
       once: ['<path d="M30 0l10 14L50 0" stroke="#1f5fcf" stroke-width="6" fill="none"/><circle cx="40" cy="16" r="9" fill="#ffd34d" stroke="#0c1f24" stroke-width="2.5"/><path d="M38 13l3-2v10" stroke="#0c1f24" stroke-width="2.5" fill="none"/>', w("M22 43q6-8 12 0M46 43q6-8 12 0") + '<path d="M28 51h24q-2 12-12 12T28 51z" fill="#fff"/>'],
       digit: [ant + '<rect x="33" y="1" width="14" height="10" rx="3" fill="#7fe0b2"/>', '<rect x="15" y="31" width="50" height="22" rx="5" fill="#0c1f24"/>' + tx("73.82", 48, 17).replace("#fff", "#7fe0b2") + w("M34 61h12")],
       story: ['<path d="M40-4l20 27H20z" fill="#ffd34d"/><circle cx="37" cy="13" r="2.5" fill="#3b2a8c"/><circle cx="45" cy="18" r="2" fill="#3b2a8c"/>', ["27", "53"].map(x => `<path transform="translate(${x} 41)" d="M0-8l2.5 5.5L8 0 2.500 2.500 0 8-2.500 2.500-8 0-2.500-2.500z" fill="#ffd34d"/>`).join("") + '<ellipse cx="40" cy="57" rx="7" ry="5" fill="#fff"/>'],
-      cram: ['', '<path d="M8 27h64v9H8z" fill="#fff"/><circle cx="40" cy="31.500" r="4" fill="#cf2f2f"/><path d="M72 29l8-5v14z" fill="#fff"/>' + w("M22 45l11 5-11 5M58 45l-11 5 11 5") + w("M35 61h10")]
+      cram: ['<path d="M50 24L60 2l8 5-9 17z" fill="#ffd34d" stroke="#0c1f24" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 2l8 5 1-9z" fill="#0c1f24"/>', '<path d="M8 28h64v8H8z" fill="#ffd34d"/>' + w("M22 45l11 5-11 5M58 45l-11 5 11 5") + w("M35 61h10")]
     };
   })();
   const robot = (b, off) => `<svg class="rb${off ? " off" : ""}" viewBox="0 -6 80 78" aria-hidden="true">${PART[b.id][0]}<rect x="8" y="20" width="64" height="48" rx="16" fill="${b.c}"/>${off ? "" : PART[b.id][1]}</svg>`;
@@ -79,7 +79,7 @@
     let C = { n: 0, dup: 0, got: {}, gave: {} }, busy = false;
     try { const s = JSON.parse(localStorage.getItem("sm_caps")); if (s && s.got && s.gave) C = { ...C, ...s }; } catch { /* first visit */ }
     const keep = () => { try { localStorage.setItem("sm_caps", JSON.stringify(C)); } catch { /* private mode */ } };
-    const idle = () => { $("#cap").innerHTML = C.n ? `<button class="egg" id="egg" type="button"><i></i><b>${T(`Open a capsule (${C.n})`, `캡슐 열기 (${C.n}개)`)}</b></button>` : `<p class="mut">${C.gave.find || C.gave.tap ? T("No capsules left. New ones come with the next question.", "캡슐을 다 열었어요. 다음 문제가 나오면 또 받을 수 있어요.") : T("Finish the puzzle above to get your first capsule.", "위의 AI 오답 찾기를 끝내면 첫 캡슐을 드려요.")}</p>`; if (C.n) $("#egg").onclick = open; };
+    const idle = () => { $("#cap").innerHTML = C.n ? `<button class="egg" id="egg" type="button"><i>?</i><b>${T(`Open a capsule (${C.n})`, `캡슐 열기 (${C.n}개)`)}</b></button>` : `<p class="mut">${C.gave.find || C.gave.tap ? T("No capsules left. New ones come with the next question.", "캡슐을 다 열었어요. 다음 문제가 나오면 또 받을 수 있어요.") : T("Finish the puzzle above to get your first capsule.", "위의 AI 오답 찾기를 끝내면 첫 캡슐을 드려요.")}</p>`; if (C.n) $("#egg").onclick = open; };
     const list = () => {
       const have = BOTS.filter(b => C.got[b.id]).length;
       $("#dexn").textContent = `${have} / ${BOTS.length}`;
