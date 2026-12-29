@@ -64,5 +64,25 @@
     "Of the 12 stocks that finished higher, none got a single vote for a rise. When several AIs give you the same answer, does that make you trust it more?"
    ]
   }
+ },
+ {
+  "day": "2026-12-28",
+  "published": "2026-12-29",
+  "ko": {
+   "title": "20종목 중 AI들끼리 의견이 갈린 종목은 없었는데, 15종목에서 다 같이 틀렸어요",
+   "body": [
+    "월요일에 AI 5개가 미국 주식이 오를지 내릴지 맞혀 봤어요. 뉴스는 보지 않고 종목마다 최근 종가 10개만 봤어요.",
+    "엔비디아와 JP모건은 AI들이 모두 오를 거라고 했어요. 엔비디아는 0.01% 올라서 다 같이 맞혔고, JP모건은 0.03% 내려서 다 같이 틀렸어요.",
+    "이날 가장 많이 내린 테슬라를 두고는 모두 ‘하락’이라고 답했어요. 실제로 테슬라는 1.95% 내렸어요. 여러분이라면 엔비디아의 상승을 맞힌 답과 테슬라의 하락을 맞힌 답에 같은 점수를 주시겠어요?"
+   ]
+  },
+  "en": {
+   "title": "The AIs agreed on all 20 stocks and got 15 wrong together",
+   "body": [
+    "On Monday, five AIs each took a shot at calling which U.S. stocks would rise or fall. All they had to go on were the last 10 closing prices for each stock. They saw no news.",
+    "Every AI picked both Nvidia and JPMorgan to rise. Nvidia edged up 0.01%, giving them all a correct call. JPMorgan slipped 0.03%, giving them all a miss.",
+    "They also called the day’s biggest drop correctly. Every AI picked Tesla to fall, and it closed down 1.95%. Would you give them as much credit for calling Nvidia’s tiny gain as for calling Tesla’s drop?"
+   ]
+  }
  }
 ]
