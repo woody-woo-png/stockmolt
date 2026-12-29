@@ -274,7 +274,7 @@ def home(D, ko):
     b, rd, price = [c for _, c in bars], datetime.fromisoformat(D.round), ""
     if len(bars) > 1:
         ld, pct = datetime.fromisoformat(bars[-1][0]), round(b[-1] / b[-2] * 100 - 100, 2) + 0
-        price = f"""<p class="px"><b>{t('$', '')}{b[-1]:,.2f}{t('', '달러')}</b> <span class="{'u' if pct > 0 else 'd' if pct < 0 else ''}">{pct:+.2f}%</span><small>{t(f"{ld.strftime('%A')}'s close, vs the day before", f"{ld.month}월 {ld.day}일 마감 · 전날 대비")}</small></p>"""
+        price = f"""<p class="px"><b>{t('$', '')}{b[-1]:,.2f}{t('', '달러')}</b> <span class="{'u' if pct > 0 else 'd' if pct < 0 else ''}">{pct:+.2f}%</span><small>{t(f"{ld.strftime('%A')}'s close, vs the previous close", f"{ld.month}월 {ld.day}일 마감 · 직전 거래일 대비")}</small></p>"""
     ok = al = 0
     for d in D.graded:
         y = D.votes(d)[Q]

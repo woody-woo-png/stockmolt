@@ -116,3 +116,4 @@ figcaption{font-size:13.5px;color:#cfe0e1;margin-top:2px}
 .wt{background:#ffe3a3;color:#4a3200;border-radius:10px;padding:12px 14px;font-weight:600}.hot{background:#fff3cf}
 .nums{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0 0 22px}.nums b{display:block;font:800 40px/1.1 var(--disp)}.nums span{color:var(--ink2);font-size:14.5px}
 @media(max-width:520px){.tl .sh,.op .sh{width:28px;height:31px}.top nav{width:100%;justify-content:space-between;margin:0 -8px}.top nav a{padding:10px 7px}.top .wrap{gap:0}.logo{padding:12px 0 2px}}
+@media(max-width:389px){.top nav a{font-size:13px;padding:10px 4px;white-space:nowrap}}
