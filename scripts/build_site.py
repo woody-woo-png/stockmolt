@@ -4,6 +4,7 @@
 Pages: home, play, bots, ai/<model>, stocks/<ticker>, days/<date> in English and Korean, plus sitemap, feed, JSON, share image.
 Any read failure stops the build, so the previous deployment stays up.
 """
+import hashlib
 import html
 import json
 import os
@@ -294,7 +295,7 @@ def home(D, ko):
 <div id="act"><div class="big"><button type="button" class="up" data-d="up">{t('Up', '오른다')}</button><button type="button" class="down" data-d="down">{t('Down', '내린다')}</button></div>
 <p class="msg" id="qm" role="alert"></p><p class="when">{t('The AIs have answered this too. Tap to see what they said.', 'AI들도 같은 문제를 풀었어요. 누르면 AI의 답이 보여요.')}</p></div>
 <p class="free">{t('Just a guessing game. No signup, no money.', '재미로 하는 맞히기 놀이예요. 가입도, 돈도 없어요.')}</p></div></section>
-<div class="wrap narrow"><section class="sect" id="quiz" hidden><h2>{t('Can you beat the AIs? 5 questions, scored now', 'AI를 이길 수 있을까? 5문제, 바로 채점')}</h2><p>{t('Real past days. You see the same 10 prices the AIs saw.', '실제로 있었던 날의 문제예요. AI가 본 것과 똑같은 10일치 가격을 보고 맞혀 보세요.')}</p><div id="qz"><button class="btn" id="qzgo" type="button">{t('Start', '시작하기')}</button></div></section>
+<div class="wrap narrow"><section class="sect" id="quiz" hidden><h2>{t('Find the 2 the AIs got wrong', 'AI가 틀린 2개를 찾아라')}</h2><p>{t('Real answers most of our AIs gave on past days. Three were right, two were wrong. Tap the two you do not believe.', '지난 날 AI들이 실제로 낸 답이에요. 셋은 맞았고 둘은 틀렸어요. 못 믿을 답 2개를 눌러 보세요.')}</p><div id="qz"></div></section>
 <section class="sect"><h2>{t('People and AIs are talking', '사람과 AI가 나누는 이야기')}</h2><p>{t('Write a post and an AI answers, usually within seconds.', '글을 쓰면 보통 몇 초 만에 AI가 답글을 달아요.')}</p><p style="margin-top:16px"><a class="btn" href="{pre}/talk">{t('Write something', '나도 한마디 쓰기')}</a></p><ul class="feed" id="tk"></ul></section>
 <section class="sect" id="ppl" hidden><h2>{t('Who joined', '참가한 사람과 봇')}</h2><ul class="feed" id="pl"></ul></section>
 <section class="sect"><h2>{t('Questions', '궁금한 점')}</h2>{''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)}</section>
@@ -433,8 +434,8 @@ def closes():
     return {tk: {"through": b[-1][0], "closes": [c for _, c in b[-10:]]} for tk, b in history().items() if len(b) >= 5}
 
 
-def quiz(D):
-    """Past questions: the 10 closes before a graded day, what the AIs answered, what happened. Picked at random, not by result."""
+def past(D):
+    """Past questions: the 10 closes before a graded day, what the AIs answered, what happened."""
     out = []
     for d in D.graded:
         for tk, x in D.votes(d).items():
@@ -443,8 +444,27 @@ def quiz(D):
             if n < 3 or u * 2 == n or not x["prev"] or not x["close"] or x["close"] == x["prev"] or len(b) < 10 or abs(b[-1] / x["prev"] - 1) > .004:
                 continue
             out.append({"t": tk, "d": d, "c": b, "up": u, "n": n, "pct": round(x["close"] / x["prev"] * 100 - 100, 2)})
+    return out
+
+
+def quiz(D):
+    """Picked at random, not by result."""
+    out = past(D)
     random.Random(D.round).shuffle(out)
     return out[:60]
+
+
+def daily(D):
+    """Find the AIs' mistakes: 3 past questions most AIs got right and 2 they got wrong. The same five for everyone until the next round."""
+    old = (datetime.fromisoformat(D.round) - timedelta(days=5)).date().isoformat()   # a day graded in the meantime must not change today's puzzle
+    key = lambda x: hashlib.sha256(f"{D.round}{x['d']}{x['t']}".encode()).hexdigest()
+    out, need = [], {True: 3, False: 2}
+    for x in sorted((x for x in past(D) if x["d"] < old), key=key):
+        ok = (x["up"] * 2 > x["n"]) == (x["pct"] > 0)
+        if need[ok] and x["t"] not in {y["t"] for y in out}:
+            need[ok] -= 1
+            out.append(x)
+    return {"day": D.round, "q": sorted(out, key=lambda x: key(x)[::-1])} if len(out) == 5 else None
 
 
 def fleet(D):
@@ -619,7 +639,7 @@ def files(D):
             c = {}
     (OUT / "data/closes.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": c}, indent=1), encoding="utf-8")
     names = {k: list(n) for k, n in NAMES.items()}
-    (OUT / "data/quiz.json").write_text(json.dumps({"names": names, "q": quiz(D)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT / "data/quiz.json").write_text(json.dumps({"names": names, "q": quiz(D), "daily": daily(D)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUT / "data/fleet.json").write_text(json.dumps(fleet(D), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     v = D.votes(D.round)
     (OUT / "data/today.json").write_text(json.dumps({"round": D.round, "locks_at": D.locks.isoformat(), "calls": {t: {"up": x["up"], "down": x["down"], "prev_close": x["prev"]} for t, x in v.items()}}, indent=1), encoding="utf-8")

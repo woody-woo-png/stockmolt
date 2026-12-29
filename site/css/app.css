@@ -117,3 +117,12 @@ figcaption{font-size:13.5px;color:#cfe0e1;margin-top:2px}
 .nums{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0 0 22px}.nums b{display:block;font:800 40px/1.1 var(--disp)}.nums span{color:var(--ink2);font-size:14.5px}
 @media(max-width:520px){.tl .sh,.op .sh{width:28px;height:31px}.top nav{width:100%;justify-content:space-between;margin:0 -8px}.top nav a{padding:10px 7px}.top .wrap{gap:0}.logo{padding:12px 0 2px}}
 @media(max-width:389px){.top nav a{font-size:13px;padding:10px 4px;white-space:nowrap}}
+/* find the AIs' mistakes */
+.talkbox{display:flex;align-items:center;gap:14px;margin-bottom:14px}.talkbox p{margin:0;background:var(--field);border-radius:14px;padding:12px 15px;font-weight:700;font-size:17px;flex:1}.bot{width:64px;height:60px;display:block;color:var(--deep)}.bot.worry{animation:shake .35s}.bot.lost{transform:rotate(-9deg)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@keyframes stamp{from{transform:scale(1.9) rotate(-8deg);opacity:0}}
+.find{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}.find button{width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:68px;cursor:pointer;color:var(--ink);position:relative}
+.find button[aria-pressed=true]{border-color:var(--accent);background:#fff1ec}.find button:disabled{cursor:default}.find .good{border-color:var(--line)}.find button.bad{border-color:var(--ink)}.find button.got{background:#ffe3a3;border-color:var(--ink)}
+.spark{width:84px;height:40px;flex:none}.spark polyline{fill:none;stroke:var(--deep);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.ft{display:grid;gap:1px;min-width:0;flex:1}.ft>span{font-size:15px;color:var(--ink2)}.ft small{font-size:14px;white-space:nowrap}.ft .u{color:var(--up)}.ft .d{color:var(--down)}.mark{font-style:normal;font-weight:800;font-size:15px;white-space:nowrap}.mark:not(:empty){animation:stamp .25s}
+#fe h3{font-size:25px}#fe p{margin:6px 0 14px}
+@media(prefers-reduced-motion:reduce){.bot,.mark{animation:none!important}}
