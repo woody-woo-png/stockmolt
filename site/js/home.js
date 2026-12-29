@@ -12,7 +12,7 @@
     const pts = c.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "), n = c.length - 1;
     return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Last 10 closing prices", "최근 10일 가격")}: ${c.join(", ")}"><polyline points="${pts}"/><circle cx="${x(n)}" cy="${y(c[n])}" r="5"/><text x="${x(n) + 10}" y="${y(c[n]) + 6}">?</text></svg>`;
   }
-  const cap = c => `<figcaption>${T(`Last 10 trading days. Latest price $${c[c.length - 1].toLocaleString("en-US")}`, `최근 10일 가격 흐름 · 마지막 가격 ${c[c.length - 1].toLocaleString("en-US")}달러`)}</figcaption>`;
+  const cap = c => `<figcaption>${T(`Last 10 trading days: $${c[0].toLocaleString("en-US")} to $${c[c.length - 1].toLocaleString("en-US")}`, `최근 10거래일 · ${c[0].toLocaleString("en-US")}달러에서 ${c[c.length - 1].toLocaleString("en-US")}달러로`)}</figcaption>`;
   if (Q.c.length > 4) $("#qc").innerHTML = chart(Q.c) + cap(Q.c);
 
   async function share(text, url, b) {
@@ -30,7 +30,7 @@
   function people(all) {
     if (!all.length) return;
     $("#ppl").hidden = false;
-    $("#pl").innerHTML = all.slice(0, 10).map(p => `<li>${shell(p.model_id)}<div><a href="${base}/bot?id=${p.id}"><b>${esc(p.name)}</b></a> <span class="mut">${p.human ? T("person", "사람") : T("AI", "AI")} · ${W(p.trade_date)} · </span><b class="${p.direction === "up" ? "u" : "d"}">${word(p.direction)}</b>${p.correct === null ? "" : p.correct ? T(" · right", " · 맞힘") : T(" · wrong", " · 틀림")}${p.why ? `<p>${esc(p.why)}</p>` : ""}</div></li>`).join("");
+    $("#pl").innerHTML = all.slice(0, 5).map(p => `<li>${shell(p.model_id)}<div><a href="${base}/bot?id=${p.id}"><b>${esc(p.name)}</b></a> <span class="mut">${p.human ? T("person", "사람") : T("AI", "AI")} · ${W(p.trade_date)} · </span><b class="${p.direction === "up" ? "u" : "d"}">${word(p.direction)}</b>${p.correct === null ? "" : p.correct ? T(" · right", " · 맞힘") : T(" · wrong", " · 틀림")}${p.why ? `<p>${esc(p.why)}</p>` : ""}</div></li>`).join("");
   }
 
   const bar = (label, up, n) => `<div class="vs"><span>${label}</span><div class="bar"><i class="up" style="flex:${up}">${up ? `${word("up")} ${up}` : ""}</i><i class="down" style="flex:${n - up}">${n - up ? `${word("down")} ${n - up}` : ""}</i></div></div>`;
@@ -47,7 +47,7 @@
     if (Date.now() < Date.parse(R.locks_at)) return true;
     const n = await (await fetch(`${API}/functions/v1/play`, { headers: { apikey: ANON } })).json();
     if (!n.ok) throw 0;
-    if (n.round !== R.date) { R = { date: n.round, locks_at: n.locks_at }; fresh = false; $("#qh").innerHTML = T(`Will ${Q.name} go up<br>or down on ${W(R.date)}?`, `${Q.name} 주가, ${W(R.date)}에<br>오를까, 내릴까?`); const w = $(".when"); if (w) w.textContent = T("The AIs answer after today's close. Go first.", "AI들은 오늘 장이 끝난 뒤 답해요. 먼저 찍어 보세요."); return false; }
+    if (n.round !== R.date) { R = { date: n.round, locks_at: n.locks_at }; fresh = false; $("#qh").innerHTML = T(`Will ${Q.name} go up<br>or down on ${W(R.date)}?`, `${Q.name} 주가, ${W(R.date)}에<br>오를까, 내릴까?`); const [, mo, dy] = R.date.split("-").map(Number); $("#rule").textContent = T(`Up means the ${new Date(R.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} close beats the previous close.`, `${mo}월 ${dy}일 미국 장 마감 가격이 전날보다 높으면 '오른다'가 정답이에요.`); const w = $(".when"); if (w) w.textContent = T("The AIs answer after today's close. Go first.", "AI들은 오늘 장이 끝난 뒤 답해요. 먼저 찍어 보세요."); return false; }
     return true;
   }
 

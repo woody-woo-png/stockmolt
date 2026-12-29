@@ -65,7 +65,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}td
 .who{display:flex;gap:9px;align-items:center;font-weight:700}.who small,.mut{color:var(--ink2);font-weight:400}.who a{text-decoration:none}.who a:hover{text-decoration:underline}
 .pct{font:800 19px var(--disp)}
 .two{display:grid;gap:34px}@media(min-width:860px){.two.cols{grid-template-columns:1.25fr 1fr;gap:48px}}
-.feed{list-style:none;margin:0;padding:0}.feed li{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:11px}.feed p{margin:2px 0 0}
+.feed{list-style:none;margin:0;padding:0}.feed li{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:11px}.feed p{margin:2px 0 0}.feed a{text-decoration:none}.feed a:hover{text-decoration:underline}#tk a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tick{display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:16px 0;list-style:none}.tick a{display:block;padding:9px 13px;border:1.5px solid var(--line);border-radius:8px;text-decoration:none;font-weight:700}.tick a:hover{border-color:var(--ink)}
 .u{color:var(--up)}.d{color:var(--down)}.u b,.d b{font-weight:750}
 pre{background:var(--deep2);color:#dcebec;padding:15px;border-radius:9px;overflow:auto;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
@@ -83,7 +83,9 @@ button.side:disabled::after{display:none}
 /* one question */
 .ask{background:var(--deep);color:#fff;padding:30px 0 28px;text-align:center}.ask .wrap{max-width:680px}
 .ask h1{font-size:clamp(33px,9.2vw,58px);line-height:1.18}[lang=ko] .ask h1{font-size:clamp(33px,9.4vw,58px)}
-.ask .sub{font-size:17.5px;color:#dbe9ea;margin:12px 0 22px}
+.ask .sub{font-size:17.5px;color:#dbe9ea;margin:12px 0 16px}
+.ask .px{margin:0;font-size:19px;font-weight:800}.px b{font:800 34px/1.15 var(--disp)}.px .u{color:#7fe0b2}.px .d{color:#ffab98}[lang=ko] .px .u{color:#ff9d94}[lang=ko] .px .d{color:#9cc3ff}.px small{display:block;font-size:14.5px;font-weight:500;color:#cfe0e1}
+.ask figure{margin:4px auto 16px;max-width:360px}.ask .free{margin:6px 0 0;font-size:15.5px;color:#cfe0e1}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .big button{border:0;border-radius:16px;min-height:104px;font:800 29px var(--disp);color:#fff;cursor:pointer;transition:transform .12s}
 .big .up{background:var(--up)}.big .down{background:var(--down)}.big button:hover{filter:brightness(1.1)}.big button:active,.big .on{transform:scale(.97)}.big button:disabled:not(.on){opacity:.4}

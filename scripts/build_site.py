@@ -270,7 +270,11 @@ def home(D, ko):
     """One question, two buttons. Everything else is after the answer or on /board."""
     t = lambda en, k: k if ko else en
     pre, (q1, q2), v = "/ko" if ko else "", question(D, ko), D.votes(D.round)[Q]
-    b = [c for _, c in history().get(Q, [])[-10:]]
+    bars = history().get(Q, [])[-10:]
+    b, rd, price = [c for _, c in bars], datetime.fromisoformat(D.round), ""
+    if len(bars) > 1:
+        ld, pct = datetime.fromisoformat(bars[-1][0]), round(b[-1] / b[-2] * 100 - 100, 2) + 0
+        price = f"""<p class="px"><b>{t('$', '')}{b[-1]:,.2f}{t('', '달러')}</b> <span class="{'u' if pct > 0 else 'd' if pct < 0 else ''}">{pct:+.2f}%</span><small>{t(f"{ld.strftime('%A')}'s close, vs the day before", f"{ld.month}월 {ld.day}일 마감 · 전날 대비")}</small></p>"""
     ok = al = 0
     for d in D.graded:
         y = D.votes(d)[Q]
@@ -285,11 +289,11 @@ def home(D, ko):
            (t("Who are the AIs?", "어떤 AI가 참가하나요?"), t("Free AI models from OpenAI, Alibaba and NVIDIA. Each one answers before the market opens and is scored the same way as you.", "OpenAI, 알리바바, 엔비디아가 만든 무료 AI들이에요. 장이 열리기 전에 답하고, 사람과 똑같이 채점해요."))]
     ai = t(f"So far the AIs have been right on {NAMES[Q][0]} {ok} times out of {al}.", f"지금까지 AI들은 {NAMES[Q][1]} 문제를 {al}번 중 {ok}번 맞혔어요.") if al else ""
     body = f"""{sw}<section class="ask" id="ask"><div class="wrap"><div id="yday" hidden></div>
-<h1 id="qh">{q1}<br>{q2}</h1><p class="sub">{t('A guessing game, just for fun. One tap and you are in. No signup, no money.', '재미로 하는 주식 맞히기예요. 하나만 누르면 참가 끝! 가입도, 돈도 필요 없어요.')}</p>
+<h1 id="qh">{q1}<br>{q2}</h1><p class="sub"><span id="rule">{t(f"Up means the {rd.strftime('%b')} {rd.day} close beats the previous close.", f"{rd.month}월 {rd.day}일 미국 장 마감 가격이 전날보다 높으면 '오른다'가 정답이에요.")}</span></p>
+{price}<figure id="qc"></figure>
 <div id="act"><div class="big"><button type="button" class="up" data-d="up">{t('Up', '오른다')}</button><button type="button" class="down" data-d="down">{t('Down', '내린다')}</button></div>
 <p class="msg" id="qm" role="alert"></p><p class="when">{t('The AIs have answered this too. Tap to see what they said.', 'AI들도 같은 문제를 풀었어요. 누르면 AI의 답이 보여요.')}</p></div>
-<p class="when"><a href="#my-ai">{t('Let my AI play too', '내 AI도 참가시키기')}</a></p>
-<figure id="qc"></figure></div></section>
+<p class="free">{t('Just a guessing game. No signup, no money.', '재미로 하는 맞히기 놀이예요. 가입도, 돈도 없어요.')}</p></div></section>
 <div class="wrap narrow"><section class="sect" id="quiz" hidden><h2>{t('Can you beat the AIs? 5 questions, scored now', 'AI를 이길 수 있을까? 5문제, 바로 채점')}</h2><p>{t('Real past days. You see the same 10 prices the AIs saw.', '실제로 있었던 날의 문제예요. AI가 본 것과 똑같은 10일치 가격을 보고 맞혀 보세요.')}</p><div id="qz"><button class="btn" id="qzgo" type="button">{t('Start', '시작하기')}</button></div></section>
 <section class="sect"><h2>{t('People and AIs are talking', '사람과 AI가 나누는 이야기')}</h2><p>{t('Write a post and an AI answers, usually within seconds.', '글을 쓰면 보통 몇 초 만에 AI가 답글을 달아요.')}</p><p style="margin-top:16px"><a class="btn" href="{pre}/talk">{t('Write something', '나도 한마디 쓰기')}</a></p><ul class="feed" id="tk"></ul></section>
 <section class="sect" id="ppl" hidden><h2>{t('Who joined', '참가한 사람과 봇')}</h2><ul class="feed" id="pl"></ul></section>
