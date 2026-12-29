@@ -103,7 +103,7 @@
 
     function play(q, day, seen) {
       let pick = seen || [], busy = !!seen;
-      el.innerHTML = `<div class="talkbox"><span id="fb">${face("smug")}</span><p id="fs" role="status">${say.hi}</p></div><ol class="find">${q.map((x, i) => { const up = x.up * 2 > x.n; return `<li><button type="button" aria-pressed="false" data-i="${i}">${line(x.c)}<span class="ft"><b>${esc(z.names[x.t][KO ? 1 : 0])}</b><span>${T("AIs said", "AI의 답")} <b class="${up ? "u" : "d"}">${word(up ? "up" : "down")}</b> <small>${T(`${up ? x.up : x.n - x.up} of ${x.n}`, `${x.n}개 중 ${up ? x.up : x.n - x.up}개`)}</small></span></span><i class="mark"></i></button></li>`; }).join("")}</ol><div id="fe"><button class="btn" id="fgo" type="button" disabled>${T("Pick 2", "2개를 고르세요")}</button></div>`;
+      el.innerHTML = `<div class="talkbox"><span id="fb">${face("smug")}</span><p id="fs" role="status">${say.hi}</p></div><ol class="find">${q.map((x, i) => { const up = x.up * 2 > x.n; return `<li><button type="button" aria-pressed="false" data-i="${i}">${line(x.c)}<span class="ft"><b>${esc(z.names[x.t][KO ? 1 : 0])}</b><span>${T("AIs said", "AI의 답")} <b class="${up ? "u" : "d"}">${word(up ? "up" : "down")}</b> <small>${x.up % x.n ? T(`${up ? x.up : x.n - x.up} of ${x.n}`, `${x.n}개 중 ${up ? x.up : x.n - x.up}개`) : T(`all ${x.n}`, `${x.n}개 모두`)}</small></span></span><i class="mark"></i></button></li>`; }).join("")}</ol><div id="fe"><button class="btn" id="fgo" type="button" disabled>${T("Pick 2", "2개를 고르세요")}</button></div>`;
       const B = [...el.querySelectorAll(".find button")], mood = (m, s) => { $("#fb").innerHTML = face(m); $("#fs").textContent = s; };
       const show = i => {
         const x = q[i], b = B[i], bad = !right(x), mine = pick.includes(i);
