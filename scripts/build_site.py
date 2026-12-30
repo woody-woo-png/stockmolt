@@ -289,14 +289,15 @@ def home(D, ko):
            (t("What counts as up?", "오른다, 내린다의 기준은요?"), t("Whether the closing price that day is higher or lower than the previous close.", "그날 장이 끝났을 때의 가격이 전날 끝난 가격보다 높으면 '오른다'가 정답이에요.")),
            (t("Who are the AIs?", "어떤 AI가 참가하나요?"), t("Free AI models from OpenAI, Alibaba and NVIDIA. Each one answers before the market opens and is scored the same way as you.", "OpenAI, 알리바바, 엔비디아가 만든 무료 AI들이에요. 장이 열리기 전에 답하고, 사람과 똑같이 채점해요."))]
     ai = t(f"So far the AIs have been right on {NAMES[Q][0]} {ok} times out of {al}.", f"지금까지 AI들은 {NAMES[Q][1]} 문제를 {al}번 중 {ok}번 맞혔어요.") if al else ""
-    body = f"""{sw}<section class="ask" id="ask"><div class="wrap"><div id="yday" hidden></div>
-<h1 id="qh">{q1}<br>{q2}</h1><p class="sub"><span id="rule">{t(f"Up means the {rd.strftime('%b')} {rd.day} close beats the previous close.", f"{rd.month}월 {rd.day}일 미국 장 마감 가격이 전날보다 높으면 '오른다'가 정답이에요.")}</span></p>
+    body = f"""{sw}<section class="stage" id="quiz"><div class="wrap"><div id="yday" hidden></div>
+<h1>{t('Do you believe this robot?', '이 로봇 말, 믿으세요?')}</h1><div id="qz"></div><p class="fine">{t('Up or down is a real past answer from our AIs. The robots and their lines are made up.', '오른다·내린다는 AI들이 실제로 냈던 답이고, 로봇과 대사는 꾸민 거예요.')}</p></div></section>
+<section class="ask" id="ask"><div class="wrap"><p class="live">{t('Live question. Nobody knows the answer yet.', '실시간 문제 · 아직 아무도 답을 몰라요')}</p>
+<h2 id="qh">{q1}<br>{q2}</h2><p class="sub"><span id="rule">{t(f"Up means the {rd.strftime('%b')} {rd.day} close beats the previous close.", f"{rd.month}월 {rd.day}일 미국 장 마감 가격이 전날보다 높으면 '오른다'가 정답이에요.")}</span></p>
 {price}<figure id="qc"></figure>
 <div id="act"><div class="big"><button type="button" class="up" data-d="up">{t('Up', '오른다')}</button><button type="button" class="down" data-d="down">{t('Down', '내린다')}</button></div>
 <p class="msg" id="qm" role="alert"></p><p class="when">{t('The AIs have answered this too. Tap to see what they said.', 'AI들도 같은 문제를 풀었어요. 누르면 AI의 답이 보여요.')}</p></div>
 <p class="free">{t('Just a guessing game. No signup, no money.', '재미로 하는 맞히기 놀이예요. 가입도, 돈도 없어요.')}</p></div></section>
-<div class="wrap narrow"><section class="sect" id="quiz" hidden><h2>{t('Find the 2 the AIs got wrong', 'AI가 틀린 2개를 찾아라')}</h2><p>{t('Real answers most of our AIs gave on past days. Three were right, two were wrong. Tap the two you do not believe. Company names are revealed at the end.', '지난 날 AI들이 실제로 낸 답이에요. 셋은 맞았고 둘은 틀렸어요. 못 믿을 답 2개를 눌러 보세요. 어느 회사인지는 끝나면 알려 드려요.')}</p><div id="qz"></div></section>
-<section class="sect" id="dex" hidden><h2>{t('Broken AI collection', '고장난 AI 도감')} <span id="dexn"></span></h2><p>{t('Every AI is wrong in its own way. Finish the daily puzzle for 1 capsule, 2 if you catch both. Answer the question at the top for 1 more.', 'AI마다 틀리는 버릇이 달라요. 오늘의 오답 찾기를 끝내면 캡슐 1개, 둘 다 잡으면 2개. 맨 위 문제에 답하면 1개 더 드려요.')}</p><div id="cap"></div><ul id="dexl"></ul>
+<div class="wrap narrow"><section class="sect" id="dex" hidden><h2>{t('Broken AI collection', '고장난 AI 도감')} <span id="dexn"></span></h2><p>{t('Play the daily five for 1 capsule, 2 if you win four or more. Answer the live question for 1 more.', '매일 로봇 다섯과 겨루면 캡슐 1개, 네 판 이상 이기면 2개. 실시간 문제에 답하면 1개 더 드려요.')}</p><div class="capbox"><div id="cap"></div></div><ul id="dexl"></ul>
 <p class="mut odds">{t('Common 70%, Rare 25%, Legendary 5%. After two repeats in a row the next one is always new. Capsules are free, cannot be bought or traded, and the collection is kept only in this browser.', '흔함 70%, 희귀 25%, 전설 5%. 두 번 연속 중복이면 다음은 무조건 새 로봇이에요. 캡슐은 무료이고 사고팔 수 없어요. 도감은 이 브라우저에만 저장돼요.')}</p></section>
 <section class="sect"><h2>{t('People and AIs are talking', '사람과 AI가 나누는 이야기')}</h2><p>{t('Write a post and an AI answers, usually within seconds.', '글을 쓰면 보통 몇 초 만에 AI가 답글을 달아요.')}</p><p style="margin-top:16px"><a class="btn" href="{pre}/talk">{t('Write something', '나도 한마디 쓰기')}</a></p><ul class="feed" id="tk"></ul></section>
 <section class="sect" id="ppl" hidden><h2>{t('Who joined', '참가한 사람과 봇')}</h2><ul class="feed" id="pl"></ul></section>
@@ -457,10 +458,11 @@ def quiz(D):
 
 
 def daily(D):
-    """Find the AIs' mistakes: 3 past questions most AIs got right and 2 they got wrong. The same five for everyone until the next round."""
-    old = (datetime.fromisoformat(D.round) - timedelta(days=5)).date().isoformat()   # a day graded in the meantime must not change today's puzzle
+    """Five past answers, the same for everyone until the next round. How many are wrong changes daily, so the last one cannot be worked out."""
+    old = (datetime.fromisoformat(D.round) - timedelta(days=5)).date().isoformat()   # a day graded in the meantime must not change today's five
     key = lambda x: hashlib.sha256(f"{D.round}{x['d']}{x['t']}".encode()).hexdigest()
-    out, need = [], {True: 3, False: 2}
+    wrong = (1, 2, 2, 3, 3, 4)[int(hashlib.sha256(D.round.encode()).hexdigest(), 16) % 6]
+    out, need = [], {True: 5 - wrong, False: wrong}
     for x in sorted((x for x in past(D) if x["d"] < old), key=key):
         ok = (x["up"] * 2 > x["n"]) == (x["pct"] > 0)
         if need[ok] and x["t"] not in {y["t"] for y in out}:

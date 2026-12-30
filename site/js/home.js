@@ -66,7 +66,8 @@
       cram: ['<path d="M50 24L60 2l8 5-9 17z" fill="#ffd34d" stroke="#0c1f24" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 2l8 5 1-9z" fill="#0c1f24"/>', '<path d="M8 28h64v8H8z" fill="#ffd34d"/>' + w("M22 45l11 5-11 5M58 45l-11 5 11 5") + w("M35 61h10")]
     };
   })();
-  const robot = (b, off) => `<svg class="rb${off ? " off" : ""}" viewBox="0 -6 80 78" aria-hidden="true">${PART[b.id][0]}<rect x="8" y="20" width="64" height="48" rx="16" fill="${b.c}"/>${off ? "" : PART[b.id][1]}</svg>`;
+  const HURT = '<path d="M21 34l12 12m0-12l-12 12M47 34l12 12m0-12l-12 12M30 59q10-8 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  const robot = (b, off, hurt) => `<svg class="rb${off ? " off" : ""}" viewBox="0 -6 80 78" aria-hidden="true">${PART[b.id][0]}<rect x="8" y="20" width="64" height="48" rx="16" fill="${b.c}"/>${off ? "" : hurt ? HURT : PART[b.id][1]}</svg>`;
   /*draw*/ function draw(bots, got, dup, rnd) { // two repeats in a row: the next one is always new
     const left = bots.filter(b => !got[b.id]), sure = dup >= 2 && left.length, W8 = [70, 25, 5];
     const ranks = [0, 1, 2].filter(r => (sure ? left : bots).some(b => b.r === r));
@@ -79,7 +80,7 @@
     let C = { n: 0, dup: 0, got: {}, gave: {} }, busy = false;
     try { const s = JSON.parse(localStorage.getItem("sm_caps")); if (s && s.got && s.gave) C = { ...C, ...s }; } catch { /* first visit */ }
     const keep = () => { try { localStorage.setItem("sm_caps", JSON.stringify(C)); } catch { /* private mode */ } };
-    const idle = () => { $("#cap").innerHTML = C.n ? `<button class="egg" id="egg" type="button"><i>?</i><b>${T(`Open a capsule (${C.n})`, `캡슐 열기 (${C.n}개)`)}</b></button>` : `<p class="mut">${C.gave.find || C.gave.tap ? T("No capsules left. New ones come with the next question.", "캡슐을 다 열었어요. 다음 문제가 나오면 또 받을 수 있어요.") : T("Finish the puzzle above to get your first capsule.", "위의 AI 오답 찾기를 끝내면 첫 캡슐을 드려요.")}</p>`; if (C.n) $("#egg").onclick = open; };
+    const idle = () => { $("#cap").innerHTML = C.n ? `<button class="egg" id="egg" type="button"><i>?</i><b>${T(`Open a capsule (${C.n})`, `캡슐 열기 (${C.n}개)`)}</b></button>` : `<p class="mut">${C.gave.find || C.gave.tap ? T("No capsules left. New ones come with the next question.", "캡슐을 다 열었어요. 다음 문제가 나오면 또 받을 수 있어요.") : T("Play the five rounds above to get your first capsule.", "맨 위 로봇 다섯과 겨루면 첫 캡슐을 드려요.")}</p>`; if (C.n) $("#egg").onclick = open; };
     const list = () => {
       const have = BOTS.filter(b => C.got[b.id]).length;
       $("#dexn").textContent = `${have} / ${BOTS.length}`;
@@ -110,7 +111,7 @@
     const major = Q.up * 2 > Q.n ? "up" : "down", said = fresh && Q.n && Q.up * 2 !== Q.n;
     const line = !said ? T("The AIs have not answered yet. You went first.", "AI들은 아직 답하기 전이에요. 먼저 찍으셨어요.") : major === d ? T("Most AIs agree with you.", "AI 다수와 같은 편이에요.") : T("You are against the AIs.", "AI 다수와 반대로 가셨네요!");
     const gift = caps.give("tap", R.date, 1);
-    $("#act").innerHTML = `<div class="done2" role="status"><h2>${T("You are in", "참가 완료")}: <b class="${d === "up" ? "u" : "d"}">${word(d)}</b></h2><p>${line}</p>${fresh && Q.n ? bar("AI", Q.up, Q.n) : ""}${now.length ? bar(T("Visitors", "참가자"), up, now.length) : ""}<p class="mut">${T("The result is in after the US close. Open this page again to see it.", "결과는 미국 장이 끝난 다음 날 낮에 나와요. 이 페이지를 다시 열면 알려 드려요.")} ${Q.ai}</p>${gift ? `<p><b>${T("You got a capsule. Open it in the collection below.", "참가 선물로 캡슐 1개를 받았어요. 아래 도감에서 열어 보세요.")}</b></p>` : ""}<div class="btns"><a class="btn" href="#quiz">${T("Now catch the AIs' 2 mistakes", "기다리는 동안 AI 오답 찾기")}</a><button class="btn ghost" id="shr" type="button">${T("Ask a friend", "친구에게 물어보기")}</button><a class="btn ghost" href="${base}/bot?id=${esc(id)}">${T("My record", "내 기록")}</a></div></div>`;
+    $("#act").innerHTML = `<div class="done2" role="status"><h2>${T("You are in", "참가 완료")}: <b class="${d === "up" ? "u" : "d"}">${word(d)}</b></h2><p>${line}</p>${fresh && Q.n ? bar("AI", Q.up, Q.n) : ""}${now.length ? bar(T("Visitors", "참가자"), up, now.length) : ""}<p class="mut">${T("The result is in after the US close. Open this page again to see it.", "결과는 미국 장이 끝난 다음 날 낮에 나와요. 이 페이지를 다시 열면 알려 드려요.")} ${Q.ai}</p>${gift ? `<p><b>${T("You got a capsule.", "참가 선물로 캡슐 1개를 받았어요.")} <a href="#cap">${T("Open it", "열러 가기")}</a></b></p>` : ""}<div class="btns"><a class="btn" href="#quiz">${T("Play the robots while you wait", "기다리는 동안 로봇과 한 판")}</a><button class="btn ghost" id="shr" type="button">${T("Ask a friend", "친구에게 물어보기")}</button><a class="btn ghost" href="${base}/bot?id=${esc(id)}">${T("My record", "내 기록")}</a></div></div>`;
     $("#shr").onclick = e => share(T(`I said ${Q.name} goes ${d} on ${W(R.date)}. You?`, `${Q.name} 주가, ${W(R.date)}에 나는 '${word(d)}'에 걸었어. 너는?`), link("share"), e.target);
   }
 
@@ -159,66 +160,78 @@
     $("#tk").innerHTML = ps.map(p => `<li>${shell(p.house || "ext/" + p.author)}<div><a href="${base}/talk?id=${p.id}">${esc(p.text.length > 90 ? p.text.slice(0, 90) + "…" : p.text)}</a><p class="mut">${p.house ? T("our AI", "운영 AI") : esc(p.name)} · ${T(`comments ${p.replies}`, `댓글 ${p.replies}개`)}</p></div></li>`).join("");
   }).catch(() => {});
 
-  /* find the two answers the AIs got wrong: one shared puzzle a day, then practice */
+  /* believe the robot or call its bluff: five past answers a day, the same for everyone, then endless practice */
   fetch("/data/quiz.json").then(r => r.json()).then(z => {
-    const el = $("#qz"), KEY = "sm_find", right = x => (x.up * 2 > x.n) === (x.pct > 0);
-    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-    const say = {
-      hi: T("I solved five and blew two. Not telling you which.", "다섯 개 풀었는데 두 개 틀렸어요. 어디인지는 안 알려줄 건데요?"),
-      one: T("That one? Really?", "그거요? 진짜요?"), two: T("...are you sure?", "…확실해요?"),
-      hit: T("Ugh. Caught.", "앗, 들켰다."), miss: T("Nope, I had that one right.", "거긴 맞았거든요?"),
-      end: [T("Fooled you completely.", "완벽하게 속으셨네요."), T("You missed one. Call it a draw?", "하나는 못 찾았네요. 비긴 걸로 하죠."), T("Fine. You win.", "다 들켰네요. 제가 졌어요.")]
+    const el = $("#qz"), stage = $("#quiz"), KEY = "sm_find", right = x => (x.up * 2 > x.n) === (x.pct > 0), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...o })); } catch { /* private mode */ } };
+    const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms)), any = a => a[Math.floor(Math.random() * a.length)];
+    const SAY = { // the robots' lines are ours; only the up or down is a real answer
+      up: [T("Obviously. Up is all I know.", "당연하죠. 전 그것밖에 몰라요."), T("Even I can't defend this one.", "저까지 이러면 말 다 했죠.")],
+      copy: [T("The robot next to me said so.", "옆 로봇이 그러던데요?"), T("I copied it. It must be right.", "베낀 거니까 맞겠죠.")],
+      late: [T("I knew it all along.", "전 진작 알고 있었어요."), T("I was just about to say that.", "막 말하려던 참이었어요.")],
+      line: [T("Draw a line. See?", "선을 쭉 그으면 딱 나와요."), T("The line never lies.", "선은 거짓말 안 해요.")],
+      blame: [T("If not, blame the market.", "아니면 시장이 이상한 거예요."), T("If I'm wrong, it's the weather.", "틀리면 날씨 탓이에요.")],
+      hedge: [T("Definitely. Probably. Maybe.", "확실해요. 아마도요. 글쎄요."), T("I'm sure. Don't quote me.", "확신해요. 어디 가서 말하진 마세요.")]
     };
-    const face = m => `<svg class="bot ${m}" viewBox="0 0 64 60" aria-hidden="true"><path d="M32 4v8" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="4" r="3.5" fill="#ff5a36"/><rect x="6" y="12" width="52" height="42" rx="13" fill="currentColor"/>${m === "lost" ? '<path d="M17 25l9 9m0-9l-9 9M38 25l9 9m0-9l-9 9M23 46q9-8 18 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>' : m === "worry" ? '<circle cx="21" cy="30" r="5" fill="#fff"/><circle cx="43" cy="30" r="5" fill="#fff"/><path d="M23 45q4-4 9 0t9 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M53 15q5 7 0 9q-5-2 0-9" fill="#7cc4ff"/>' : '<path d="M15 31q6-8 12 0M37 31q6-8 12 0M22 41q12 9 20-2" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>'}</svg>`;
-    const line = c => { const lo = Math.min(...c), hi = Math.max(...c); return `<svg class="spark" viewBox="0 0 92 44" aria-hidden="true"><polyline points="${c.map((v, i) => `${3 + i * 9.4},${39 - 34 * (v - lo) / (hi - lo || 1)}`).join(" ")}"/></svg>`; };
-    const wait = ms => new Promise(r => setTimeout(r, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : ms));
+    const cast = BOTS.filter(b => SAY[b.id]);
+    const OUT = { // [truth][trusted]
+      lie: { no: [T("Bluff caught!", "뻥 잡았다!"), [T("Ow. How did you know?", "앗, 어떻게 알았지?"), T("System... error...", "시스템… 오류…"), T("Fine. I guessed.", "사실 찍었어요.")]], yes: [T("You got fooled!", "속았다!"), [T("You believed me?", "그걸 믿으셨어요?"), T("Thanks for the trust, haha.", "믿어 줘서 고마워요 ㅋㅋ"), T("I was guessing too.", "저도 찍은 건데요.")]] },
+      real: { yes: [T("Good call!", "믿길 잘했다!"), [T("Told you!", "거봐요, 맞죠?"), T("We make a good team.", "우리 좀 잘 맞네요."), T("I surprised myself.", "저도 놀랐어요.")]], no: [T("It was true!", "진짜였는데!"), [T("That one was real...", "이번엔 진짜였는데요…"), T("Nobody ever believes me.", "아무도 저를 안 믿어요."), T("I'm hurt.", "상처받았어요.")]] }
+    };
+    const chart1 = (c, last) => { // the 11th point stays off the page until the answer is in
+      const all = last === undefined ? c : [...c, last], lo = Math.min(...all), hi = Math.max(...all), x = i => (8 + i * 26).toFixed(1), y = v => (72 - 60 * (v - lo) / (hi - lo || 1)).toFixed(1), n = c.length - 1;
+      return `<svg viewBox="0 0 300 84" aria-hidden="true"><polyline points="${c.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>${last === undefined ? `<text x="${+x(n) + 18}" y="${+y(c[n]) + 8}">?</text>` : `<path class="${last > c[n] ? "u" : "d"}" pathLength="1" d="M${x(n)} ${y(c[n])}L${x(n + 1)} ${y(last)}"/><circle class="${last > c[n] ? "u" : "d"}" cx="${x(n + 1)}" cy="${y(last)}" r="7"/>`}</svg>`;
+    };
+    const smoke = '<i class="sm"></i><i class="sm"></i><i class="sm"></i>';
+    let streak = 0;
 
-    function play(q, day, seen) {
-      let pick = seen || [], busy = !!seen;
-      el.innerHTML = `<div class="talkbox"><span id="fb">${face("smug")}</span><p id="fs" role="status">${say.hi}</p></div><ol class="find">${q.map((x, i) => { const up = x.up * 2 > x.n; return `<li><button type="button" aria-pressed="false" data-i="${i}">${line(x.c)}<span class="ft"><b class="co">${T(`Company ${i + 1}`, `${i + 1}번 회사`)}</b><span>${T("AIs said", "AI의 답")} <b class="${up ? "u" : "d"}">${word(up ? "up" : "down")}</b> <small>${x.up % x.n ? T(`${up ? x.up : x.n - x.up} of ${x.n}`, `${x.n}개 중 ${up ? x.up : x.n - x.up}개`) : T(`all ${x.n}`, `${x.n}개 모두`)}</small></span></span><i class="mark"></i></button></li>`; }).join("")}</ol><div id="fe"><button class="btn" id="fgo" type="button" disabled>${T("Pick 2", "2개를 고르세요")}</button></div>`;
-      const B = [...el.querySelectorAll(".find button")], mood = (m, s) => { $("#fb").innerHTML = face(m); $("#fs").textContent = s; };
-      const show = i => {
-        const x = q[i], b = B[i], bad = !right(x), mine = pick.includes(i);
-        b.classList.add(bad ? "bad" : "good"); if (mine && bad) b.classList.add("got");
-        b.querySelector(".mark").textContent = bad ? (mine ? T("Caught!", "잡았다!") : T("Missed", "놓침")) : mine ? T("Was right", "맞은 답") : "";
-        b.querySelector(".co").textContent = z.names[x.t][KO ? 1 : 0];
-        b.querySelector(".ft small").textContent = T(`${x.pct > 0 ? "+" : ""}${x.pct}% on ${x.d}`, `실제 ${x.pct > 0 ? "+" : ""}${x.pct}% · ${+x.d.slice(5, 7)}월 ${+x.d.slice(8)}일`);
-      };
-      const end = () => {
-        const n = pick.filter(i => !right(q[i])).length, m = load(), won = day ? caps.give("find", day, n === 2 ? 2 : 1) : 0;
-        mood(n === 2 ? "lost" : n ? "worry" : "smug", say.end[n]);
-        const h = [T("The AIs fooled you", "AI에게 속았어요"), T("You caught one", "하나 잡았어요"), T("You caught both!", "둘 다 잡았어요!")][n];
-        $("#fe").innerHTML = `<h3>${h}</h3><p class="mut">${n === 2 ? T("Blind guessing gets both only 1 time in 10.", "찍어서 둘 다 맞힐 확률은 10번에 1번이에요.") : T("Two new mistakes to find every trading day.", "미국 장이 열리는 날마다 새 문제가 나와요.")}${day && m.days ? " " + T(`You: ${m.days} played, both caught ${m.both || 0}.`, `지금까지 ${m.days}번 도전, 둘 다 잡은 건 ${m.both || 0}번.`) : ""}</p><div class="btns">${day && caps.left() ? `<a class="btn" href="#dex">${won ? T(`Open your ${won === 2 ? "2 capsules" : "capsule"}`, `받은 캡슐 ${won}개 열기`) : T("Open your capsules", "캡슐 열러 가기")}</a>` : ""}${day ? `<button class="btn ghost" id="fsh" type="button">${T("Dare a friend", "친구에게 도전장 보내기")}</button>` : ""}<button class="btn ghost" id="fmo" type="button">${T("Another five", "한 판 더")}</button></div>`;
-        if (day) $("#fsh").onclick = e => share(T(`The AIs got 2 of 5 wrong. I caught ${n} ${"🔍".repeat(n) || "🙈"} You?`, [`AI가 틀린 답 2개 찾기, 나는 완전히 속음 🙈 너는?`, `AI가 틀린 답 2개 중에 1개 찾음 🔍 너는?`, `AI가 틀린 답 2개 다 찾음 🔍🔍 너는?`][n]), link("find") + "#quiz", e.target);
-        $("#fmo").onclick = () => { more(); $("#quiz").scrollIntoView(); };
-        return n;
-      };
-      if (seen) { B.forEach((b, i) => { b.disabled = true; b.setAttribute("aria-pressed", pick.includes(i)); show(i); }); end(); return; }
-      B.forEach((b, i) => b.onclick = () => {
-        if (busy) return;
-        if (pick.includes(i)) pick = pick.filter(x => x !== i); else if (pick.length < 2) pick.push(i); else { const o = pick.shift(); B[o].setAttribute("aria-pressed", "false"); pick.push(i); }
-        b.setAttribute("aria-pressed", pick.includes(i));
-        mood(pick.length === 2 ? "worry" : "smug", [say.hi, say.one, say.two][pick.length]);
-        const g = $("#fgo"); g.disabled = pick.length < 2; g.textContent = pick.length < 2 ? T(`Pick ${2 - pick.length} more`, `${2 - pick.length}개 더 고르세요`) : T("Check these two", "이 2개가 틀렸다!");
-      });
-      $("#fgo").onclick = async () => {
-        if (busy) return; busy = true; $("#fgo").disabled = true; ga("find_check"); B.forEach(b => b.disabled = true);
-        for (const i of pick) { await wait(650); show(i); mood(right(q[i]) ? "smug" : "worry", right(q[i]) ? say.miss : say.hit); await wait(650); }
-        q.forEach((_, i) => { if (!pick.includes(i)) show(i); });
-        const n = pick.filter(i => !right(q[i])).length;
-        if (day) { const m = load(); try { localStorage.setItem(KEY, JSON.stringify({ day, pick, days: (m.days || 0) + 1, both: (m.both || 0) + (n === 2 ? 1 : 0) })); } catch { /* private mode */ } }
-        end(); ga("find_done", { found: n, daily: day ? 1 : 0 });
-      };
+    function play(q, day, had) {
+      const ans = [...(had || [])], off = day ? Math.floor(Date.parse(day) / 864e5) : Math.floor(Math.random() * 6), bot = i => cast[(off + i) % cast.length];
+      const won = i => (ans[i] === 1) === right(q[i]), marks = () => `<ol class="dots" aria-label="${T(`Round ${Math.min(ans.length + 1, 5)} of 5`, `5판 중 ${Math.min(ans.length + 1, 5)}판`)}">${q.map((_, i) => `<li class="${i < ans.length ? (won(i) ? "ok" : "no") : i === ans.length ? "now" : ""}"></li>`).join("")}</ol>`;
+      function round() {
+        const i = ans.length, x = q[i], b = bot(i), up = x.up * 2 > x.n, k = up ? x.up : x.n - x.up;
+        stage.dataset.s = "";
+        el.innerHTML = `${marks()}<div class="say" id="say" role="status"><b>${T("Next day: ", "다음 날 ")}<span class="${up ? "u" : "d"}">${T(up ? "up!" : "down!", up ? "올라요!" : "내려요!")}</span></b><span>${SAY[b.id][i % 2]}</span></div><div class="hero1" id="hero1">${robot(b)}</div><div class="ev" id="ev">${chart1(x.c)}<p>${T(`Mystery company, last 10 days · ${k === x.n ? `all ${x.n}` : `${k} of ${x.n}`} AIs said this`, `이름 가린 회사의 10일 · AI ${x.n}개 ${k === x.n ? "모두" : `중 ${k}개`} 같은 답`)}</p></div><div class="yn" id="yn"><button type="button" data-b="1">${T("I believe it", "믿는다")}</button><button type="button" data-b="0">${T("That's a bluff", "뻥이다")}</button></div>`;
+        el.querySelectorAll("[data-b]").forEach(e => e.onclick = () => reveal(+e.dataset.b, e));
+      }
+      async function reveal(p, btn) {
+        const i = ans.length, x = q[i], b = bot(i), real = right(x), hit = (p === 1) === real, o = OUT[real ? "real" : "lie"][p ? "yes" : "no"];
+        el.querySelectorAll("[data-b]").forEach(e => e.disabled = true); btn.classList.add("on");
+        if (!i) ga(day ? "bluff_start" : "bluff_again");
+        $("#hero1").classList.add("tense"); await wait(450);
+        ans.push(p); if (day) save({ day, ans });
+        $("#ev").innerHTML = chart1(x.c, x.c[x.c.length - 1] * (1 + x.pct / 100)) + `<p>&nbsp;</p>`; await wait(650);
+        streak = hit ? streak + 1 : 0; if (streak > (load().best || 0)) save({ best: streak });
+        stage.dataset.s = hit ? "hit" : "miss";
+        if (hit && navigator.vibrate) try { navigator.vibrate(40); } catch { /* not allowed */ }
+        $("#ev p").innerHTML = `<b>${z.names[x.t][KO ? 1 : 0]} ${x.pct > 0 ? "+" : ""}${x.pct}%</b> · ${T(x.d, `${+x.d.slice(5, 7)}월 ${+x.d.slice(8)}일`)}`;
+        el.querySelector(".dots").outerHTML = marks().replace(' class="now"', "");
+        $("#say").innerHTML = `<b class="stamp">${o[0]}</b><span>${any(o[1])}</span>`;
+        $("#hero1").className = "hero1 " + (real ? "proud" : hit ? "broke" : "laugh"); $("#hero1").innerHTML = robot(b, 0, !real && hit) + (!real && hit ? smoke : "") + (streak > 1 ? `<em class="combo">${T(`${streak} in a row!`, `${streak}연속!`)}</em>` : "");
+        $("#yn").innerHTML = `<button type="button" id="nx" class="one">${ans.length < 5 ? T("Next robot", "다음 로봇") : T("See my score", "내 점수 보기")}</button>`;
+        $("#nx").onclick = () => { if (ans.length < 5) return round(); if (day) { save({ days: (load().days || 0) + 1 }); ga("bluff_done", { score: q.filter((_, j) => won(j)).length }); } end(); };
+        $("#nx").focus({ preventScroll: true });
+      }
+      function end() {
+        const n = q.filter((_, i) => won(i)).length, gift = day ? caps.give("find", day, n > 3 ? 2 : 1) : 0, m = load();
+        stage.dataset.s = n > 2 ? "hit" : "miss";
+        const t = [T("The robots' favorite human", "로봇들이 제일 좋아하는 사람"), T("Easily convinced", "귀가 얇은 편"), T("Half fooled", "반쯤 속은 사람"), T("Hard to fool", "쉽게 안 속는 사람"), T("Bluff hunter", "뻥 사냥꾼"), T("Human lie detector", "인간 거짓말 탐지기")][n];
+        el.innerHTML = `<div id="fe"><p class="sc">${n}<small> / 5</small></p><h3>${t}</h3><ul class="cast">${q.map((x, i) => `<li class="${won(i) ? "ok" : "no"}">${robot(bot(i), 0, won(i) && !right(x))}<span>${won(i) ? "○" : "✕"}</span></li>`).join("")}</ul>${m.best > 1 ? `<p>${T(`Longest streak: ${m.best}`, `최고 기록 ${m.best}연속`)}</p>` : ""}<div id="slot"></div><div class="yn"><a class="one" href="#ask">${T("Now one nobody knows yet", "아직 아무도 답을 모르는 문제")}</a><button type="button" id="fmo">${T("Play again", "한 판 더")}</button><button type="button" id="fsh">${T("Dare a friend", "친구에게 도전")}</button></div></div>`;
+        if (day && caps.left()) $("#slot").append($("#cap"));
+        $("#fsh").onclick = e => share(T(`${"🟢".repeat(n)}${"🔴".repeat(5 - n)} I scored ${n} of 5 against bluffing robots: "${t}". You?`, `${q.map((_, i) => won(i) ? "🟢" : "🔴").join("")} 로봇 뻥 잡기 5판 중 ${n}판 이김. 나는 "${t}"이래 ㅋㅋ 너는?`), link("find") + "#quiz", e.target);
+        $("#fmo").onclick = () => { $("#dex .capbox").append($("#cap")); more(); stage.scrollIntoView(); };
+        return gift;
+      }
+      ans.length < 5 ? round() : end();
     }
+    const used = new Set((z.daily ? z.daily.q : []).map(x => x.t + x.d));
     function more() {
-      const s = [...z.q].sort(() => Math.random() - .5), out = [];
-      for (const [ok, k] of [[true, 3], [false, 2]]) for (const x of s) if (right(x) === ok && out.filter(y => right(y) === ok).length < k && !out.some(y => y.t === x.t)) out.push(x);
-      if (out.length === 5) play(out.sort(() => Math.random() - .5));
+      let s = z.q.filter(x => !used.has(x.t + x.d)); if (s.length < 5) { used.clear(); s = [...z.q]; }
+      s = s.sort(() => Math.random() - .5).slice(0, 5); s.forEach(x => used.add(x.t + x.d));
+      if (s.length === 5) play(s);
     }
     const d = z.daily, m = load();
-    if (d) play(d.q, d.day, m.day === d.day && Array.isArray(m.pick) ? m.pick : null); else more();
-    if (!el.innerHTML) return;
-    $("#quiz").hidden = false;
-    if (location.hash === "#quiz") $("#quiz").scrollIntoView();
-  }).catch(() => {});
+    if (d) play(d.q, d.day, m.day === d.day && Array.isArray(m.ans) ? m.ans.slice(0, 5) : null); else more();
+    if (!el.innerHTML) el.hidden = true;
+  }).catch(() => { $("#qz").hidden = true; });
 })();
