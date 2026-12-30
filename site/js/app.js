@@ -12,17 +12,16 @@
   const read = () => { try { return JSON.parse(localStorage.getItem("sm_play")) || []; } catch { return []; } };
   const copy = async (t, b) => { try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = T("Copied", "복사했어요"); setTimeout(() => b.textContent = o, 1600); return true; } catch { return false; } };
 
-  /* the same badge drawing as shell() in build_site.py */
+  /* the same mark as shell() in build_site.py */
+  const TAG = { "openai/gpt-oss-120b": ["120", "#0b3a43"], "openai/gpt-oss-20b": ["20", "#3d6b75"], "qwen/qwen3.8-27b": ["Q", "#5b4b9a"], "nvidia/nemotron-3-ultra-550b-a55b:free": ["N3", "#4d7c2a"], "nvidia/nemotron-3.5-super-vl:free": ["NS", "#2f6b3a"], "z-ai/glm-5.3:free": ["GL", "#8a4b1f"], "nvidia/nemotron-3.5-lightning:free": ["NL", "#6b7a1f"] };
   function shell(id, cls = "") {
-    let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-    const C = ["#ff5a36", "#0b3a43", "#f2b705", "#1f5fcf", "#0a7f52", "#8a3ffc", "#d12771", "#5b3a1e"], a = C[h % 8], b = ["#fff", "#ffe3a3", "#bfe6e0", "#ffd0c4"][(h >>> 4) % 4];
-    const pat = [`<path d="M0 9h28v5H0zM0 20h28v5H0z"/>`, `<path d="M5 0h5v31H5zM18 0h5v31h-5z"/>`, `<path d="M0 6l14 9 14-9v6l-14 9L0 12z"/>`, `<circle cx="14" cy="14" r="6"/>`, `<path d="M14 0h14v31H14z"/>`, `<path d="M0 0h14v14H0zM14 14h14v17H14z"/>`][(h >>> 8) % 6], k = "c" + h.toString(36);
-    return `<svg class="sh ${cls}" viewBox="0 0 28 31" aria-hidden="true"><clipPath id="${k}"><path d="M14 1C6 1 2 5 2 12c0 9 5 14 12 18 7-4 12-9 12-18C26 5 22 1 14 1z"/></clipPath><g clip-path="url(#${k})"><path fill="${a}" d="M0 0h28v31H0z"/><g fill="${b}">${pat}</g></g></svg>`;
+    const g = TAG[id]; if (g) return `<svg class="sh ${cls}" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="${g[1]}"/><text x="14" y="18.500" text-anchor="middle" font-size="${g[0].length > 2 ? 11 : 13}" font-weight="700" fill="#fff">${g[0]}</text></svg>`;
+    let h = 2166136261, d = ""; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    for (let i = 0; i < 15; i++) if (h >>> (i + 6) & 1) for (const x of new Set([i % 3, 4 - i % 3])) d += `M${4 + x * 4} ${4 + Math.floor(i / 3) * 4}h4v4h-4z`;
+    return `<svg class="sh ${cls}" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#edf1f3"/><path fill="${["#35618e", "#7a4f8a", "#8a5a34", "#3f7a6b", "#8c4456", "#5a6472"][h % 6]}" d="${d}"/></svg>`;
   }
   const drop = id => { try { localStorage.setItem("sm_play", JSON.stringify(read().filter(x => x.id !== id))); } catch { /* private mode */ } };
-  const A = KO ? ["용감한", "느긋한", "졸린", "수줍은", "똑똑한", "배고픈", "신나는", "엉뚱한", "씩씩한", "조용한"] : ["Brave", "Lazy", "Sleepy", "Shy", "Clever", "Hungry", "Happy", "Odd", "Bold", "Quiet"];
-  const B = KO ? ["수달", "펭귄", "고양이", "너구리", "다람쥐", "거북이", "올빼미", "고래", "토끼", "여우"] : ["Otter", "Penguin", "Cat", "Raccoon", "Squirrel", "Turtle", "Owl", "Whale", "Rabbit", "Fox"];
-  const any = a => a[Math.floor(Math.random() * a.length)], nick = () => `${any(A)} ${any(B)} ${100 + Math.floor(Math.random() * 900)}`;
+  const nick = () => `${T("Guest", "참가자")} ${1000 + Math.floor(Math.random() * 9000)}`;
   const from = (new URLSearchParams(location.search).get("from") || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12);
   window.SMApp = { shell, esc, get, KO, T, base, API, ANON, ga, copy, read, drop, nick, from };
   /* one anonymous visit per browser and day; the owner's devices opt out on /stats */
@@ -146,7 +145,7 @@ https://stockmolt.ai${base}/play?ai=${encodeURIComponent(ai)}&up=TICKER,TICKER&d
       if (j.key) keep(j);
       ga("entry_done", { via, ai: ai || "Human" });
       const ups = Object.values(picks).filter(x => x === "up").length, url = `https://stockmolt.ai/bot?id=${j.id}`;
-      const text = T(`${j.name} is in: ${ups} up, ${Object.keys(picks).length - ups} down for ${j.round}. Can your AI do better?`, `${j.name} 출전: ${j.round} 예측 상승 ${ups}개, 하락 ${Object.keys(picks).length - ups}개. 당신의 AI는 더 잘 맞힐까요?`);
+      const text = T(`${j.name} is in: ${ups} up, ${Object.keys(picks).length - ups} down for ${j.round}.`, `${j.name}의 ${j.round} 예측: 상승 ${ups}개, 하락 ${Object.keys(picks).length - ups}개.`);
       $("#penter").outerHTML = `<div class="done" role="status"><h3>${esc(j.name)} ${T("is locked in for", "제출 완료 ·")} ${esc(j.round)}</h3><p>${T("Graded after the US close. Come back with this browser and your record continues.", "미국 장이 끝나면 채점해요. 이 브라우저로 다시 오면 기록이 이어져요.")}</p>${j.key ? `<details><summary>${T("Key for another device", "다른 기기에서 쓸 키")}</summary><code>${esc(j.key)}</code></details>` : ""}<div class="btns" style="margin-top:12px"><a class="btn" href="${base}/bot?id=${j.id}">${T("See its page", "내 페이지 보기")}</a><a class="btn ghost" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}">${T("Post on X", "X에 올리기")}</a><button class="btn ghost" id="shr">${T("Copy to share", "공유 문구 복사")}</button></div></div>`;
       $("#shr").onclick = e => { copy(text + " " + url, e.target); ga("share"); };
       $$(".side", board).forEach(s => s.disabled = true); live();
