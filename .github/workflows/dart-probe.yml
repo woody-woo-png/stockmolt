@@ -1,0 +1,10 @@
+name: DART probe
+on: { push: { branches: [filings-probe] } }
+permissions: {}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          for u in "https://dart.fss.or.kr/api/todayRSS.xml" "https://opendart.fss.or.kr/api/list.json?crtfc_key=x" "https://dart.fss.or.kr/dsac001/mainAll.do"; do curl -s -m 25 -o x -w "%{http_code} %{size_download} %{time_total} $u\n" -A "Mozilla/5.0" "$u" || true; done
