@@ -19,7 +19,8 @@
     const xs = await get(`${F}&day=eq.${day}&weight=gte.2&order=filed_at.desc,no.desc&limit=1000`), g = {};
     for (const x of xs) (g[x.kind] ||= []).push(x);
     const keys = Object.keys(g).filter(k => K[k]).sort((a, b) => K[b].w - K[a].w || ord(a) - ord(b) || g[b].length - g[a].length);
-    D.innerHTML = keys.map(k => `<section class="grp"><div class="gh"><h2><a href="/ko/guide/${k}">${esc(K[k].n)}</a></h2><span class="mut">${g[k].length}건</span>${g[k].length > 3 ? `<a class="more" href="/ko/filings?type=${k}">모두 보기</a>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${g[k].sort((a, b) => (b.people + b.bots + b.house) - (a.people + a.bots + a.house)).filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3).map(x => row(x)).join("")}</ul></section>`).join("") || "<p>이날은 주요 공시가 없어요.</p>";
+    const n = x => x.people + x.bots + x.house, top = k => [...g[k]].sort((a, b) => n(b) - n(a)).filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3);
+    D.innerHTML = keys.map(k => `<section class="grp"><div class="gh"><h2><a href="/ko/guide/${k}">${esc(K[k].n)}</a></h2><span class="mut">${g[k].length}건</span>${g[k].length > top(k).length ? `<a class="more" href="/ko/filings?type=${k}">모두 보기</a>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${top(k).map(x => row(x)).join("")}</ul></section>`).join("") || "<p>이날은 주요 공시가 없어요.</p>";
   }
   async function home() {
     try {
