@@ -2,7 +2,7 @@
 (() => {
   const { shell, esc, get, KO, T, base, API, ANON, ga, copy, read } = window.SMApp;
   const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), K = Object.fromEntries((window.PAGE?.kinds || []).map(k => [k.k, k]));
-  const F = "filing_feed?select=no,corp,name,market,title,kind,weight,state,filed_at,day,people,bots,house";
+  const F = "filing_feed?select=no,corp,name,market,title,kind,weight,state,filed_at,day,people,bots,house,facts";
   const WD = "일월화수목금토", dl = d => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}월 ${x.getUTCDate()}일(${WD[x.getUTCDay()]})`; };
   const kst = s => new Date(Date.parse(s) + 324e5).toISOString(), hm = s => kst(s).slice(11, 16), md = s => { const k = kst(s); return `${+k.slice(5, 7)}/${+k.slice(8, 10)} ${k.slice(11, 16)}`; };
   /* "[기재정정]주요사항보고서(전환사채권발행결정)" reads better as "전환사채권발행결정" */
@@ -10,7 +10,7 @@
   const brief = t => { const s = t.replace(/^(\[[^\]]+\]\s*)+/, ""), m = s.match(/^주요사항보고서\s*\((.+)\)$/); return SPACE.reduce((a, [r, b]) => a.replace(r, b), m ? m[1] : s).trim(); };
   const st = x => x.state === "amended" ? '<span class="st">정정</span>' : x.state === "cancelled" ? '<span class="st">취소·철회</span>' : "";
   const ops = x => x.people + x.bots ? `의견 ${x.people + x.bots}` : x.house ? "AI 의견" : "";
-  const row = (x, full) => `<li><a class="fr" href="/ko/filing?no=${x.no}"><time>${full ? md(x.filed_at) : hm(x.filed_at)}</time><b>${esc(x.name)}</b><span class="t">${st(x)}${full && K[x.kind] && K[x.kind].w ? `${esc(K[x.kind].n)} · ` : ""}${esc(brief(x.title))}</span><span class="op1">${ops(x)}</span></a></li>`;
+  const row = (x, full) => `<li><a class="fr" href="/ko/filing?no=${x.no}"><time>${full ? md(x.filed_at) : hm(x.filed_at)}</time><b>${esc(x.name)}</b><span class="t">${st(x)}${full && K[x.kind] && K[x.kind].w ? `${esc(K[x.kind].n)} · ` : ""}${esc(brief(x.title))}${x.facts?.sum ? `<em>${esc(x.facts.sum)}</em>` : ""}</span><span class="op1">${ops(x)}</span></a></li>`;
   const updated = async () => { try { const [s] = await get("filing_status?select=ok_at,today"); if (s?.ok_at) $("#upd").textContent = `마지막 확인 ${md(s.ok_at)} · 출처 DART`; } catch { /* the list says enough */ } };
 
   /* ---- home: one day, the companies with several filings first, then every type ---- */
@@ -23,13 +23,13 @@
     const keys = Object.keys(g).sort((a, b) => K[b].w - K[a].w || ord(a) - ord(b) || g[b].length - g[a].length);
     $("#dh").textContent = `${dl(day)} 공시`; $("#dn").textContent = `주요 공시 ${xs.length}건, ${Object.keys(co).length}개 회사. 쉬운 말로 풀고, 공시마다 의견을 남길 수 있어요.`;
     /* companies with two or more different types on the day */
-    const uniq = v => v.filter((x, i, a) => a.findIndex(y => y.kind === x.kind) === i), pts = v => uniq(v).reduce((s, x) => s + K[x.kind].w, 0);
+    const figs1 = v => [...v].sort((a, b) => !!b.facts - !!a.facts), uniq = v => { const f = figs1(v); return v.filter(x => f.find(y => y.kind === x.kind) === x); }, pts = v => uniq(v).reduce((s, x) => s + K[x.kind].w, 0);
     const top = Object.values(co).filter(v => uniq(v).length > 1).sort((a, b) => pts(b) - pts(a) || b.length - a.length).slice(0, 3);
-    $("#multi").hidden = top.length < 2; $("#mc").innerHTML = top.map(v => `<article><h3><a href="/ko/filings?q=${encodeURIComponent(v[0].name)}">${esc(v[0].name)}</a> <span class="mut">${M[v[0].market]}</span></h3><ul>${uniq(v).slice(0, 4).map(x => `<li><a href="/ko/filing?no=${x.no}"><time>${hm(x.filed_at)}</time><span><b>${esc(K[x.kind].n)}</b>${st(x)}<small>${esc(K[x.kind].line)}</small></span></a></li>`).join("")}</ul></article>`).join("");
+    $("#multi").hidden = top.length < 2; $("#mc").innerHTML = top.map(v => `<article><h3><a href="/ko/filings?q=${encodeURIComponent(v[0].name)}">${esc(v[0].name)}</a> <span class="mut">${M[v[0].market]}</span></h3><ul>${uniq(v).slice(0, 4).map(x => `<li><a href="/ko/filing?no=${x.no}"><time>${hm(x.filed_at)}</time><span><b>${esc(K[x.kind].n)}</b>${st(x)}<small>${esc(x.facts?.sum || K[x.kind].line)}</small></span></a></li>`).join("")}</ul></article>`).join("");
     const I = $("#idx"), D = $("#digest");
     const draw = only => {
       I.innerHTML = `<button type="button" data-k="" aria-pressed="${!only}">전체 유형 <span>${xs.length}</span></button>` + keys.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === only}">${esc(K[k].n)} <span>${g[k].length}</span></button>`).join("");
-      D.innerHTML = (only ? [only] : keys).map(k => { const v = [...g[k]].sort((a, b) => said(b) - said(a)), s = only ? v : v.filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3); return `<section class="grp"><div class="gh"><h2>${esc(K[k].n)}</h2><span class="mut">${v.length}건</span>${only ? `<a class="more" href="/ko/guide/${k}">유형 해설</a>` : v.length > s.length ? `<button class="more" type="button" data-k="${k}">${v.length}건 모두 보기</button>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${s.map(x => row(x)).join("")}</ul></section>`; }).join("") || "<p>이날은 주요 공시가 없어요.</p>";
+      D.innerHTML = (only ? [only] : keys).map(k => { const v = [...g[k]].sort((a, b) => said(b) - said(a) || !!b.facts - !!a.facts), s = only ? v : v.filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3); return `<section class="grp"><div class="gh"><h2>${esc(K[k].n)}</h2><span class="mut">${v.length}건</span>${only ? `<a class="more" href="/ko/guide/${k}">유형 해설</a>` : v.length > s.length ? `<button class="more" type="button" data-k="${k}">${v.length}건 모두 보기</button>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${s.map(x => row(x)).join("")}</ul></section>`; }).join("") || "<p>이날은 주요 공시가 없어요.</p>";
     };
     draw("");
     I.onclick = D.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b) return; draw(b.dataset.k); ga("filing_type", { type: b.dataset.k || "all" }); const y = $(".desk").getBoundingClientRect().top; if (y < 0) scrollBy(0, y - 8); };
@@ -74,7 +74,7 @@
     document.title = `${x.name} ${k.n} 공시 | 스톡몰트`;
     D.className = "fd"; D.innerHTML = `<p class="mut">${M[x.market]} · ${md(x.filed_at)} 접수</p><h1>${esc(x.name)}: ${esc(brief(x.title))}</h1><p>${st(x)}<a href="/ko/guide/${k.k}">${esc(k.n)}</a> 유형</p>
 ${x.state === "amended" ? "<p class=\"expl\">앞서 낸 공시를 고친 것이에요. 원문 앞부분의 정정 내용에서 무엇이 바뀌었는지 먼저 보세요.</p>" : x.state === "cancelled" ? "<p class=\"expl\">앞서 알린 내용을 취소하거나 철회한 공시예요. 아래 풀이는 원래 공시 유형에 대한 설명이에요.</p>" : ""}
-<h2>이런 공시예요</h2><p class="big1">${esc(k.line)}</p><h2>원문에서 확인할 것</h2><ul class="chk1">${k.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul><h2>오해하기 쉬운 점</h2><p>${esc(k.note)}</p><div class="btns"><a class="btn" href="${src}" target="_blank" rel="noopener" id="src">DART에서 원문 보기</a><button class="btn ghost" type="button" id="cp">주소 복사</button></div><p class="mut">풀이는 공시 유형에 대한 일반 설명이에요. 금액과 조건은 원문에 있어요.</p>`;
+${x.facts ? `<h2>이 공시의 숫자</h2><dl class="fig">${x.facts.rows.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl><p class="mut">금융감독원 OpenDART 자료예요. "약"은 반올림한 값이고, 정확한 조건은 원문을 기준으로 하세요.</p>` : ""}<h2>이런 공시예요</h2><p class="big1">${esc(k.line)}</p><h2>원문에서 확인할 것</h2><ul class="chk1">${k.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul><h2>오해하기 쉬운 점</h2><p>${esc(k.note)}</p><div class="btns"><a class="btn" href="${src}" target="_blank" rel="noopener" id="src">DART에서 원문 보기</a><button class="btn ghost" type="button" id="cp">주소 복사</button></div><p class="mut">풀이는 공시 유형에 대한 일반 설명이에요. ${x.facts ? "여기 없는 조건은" : "금액과 조건은"} 원문에 있어요.</p>`;
     if (!k.w) D.querySelector("a[href^='/ko/guide/']").removeAttribute("href");
     $("#src").onclick = () => ga("filing_source"); $("#cp").onclick = e => copy(`https://stockmolt.ai/ko/filing?no=${no}`, e.target);
     $("#fq").textContent = k.ask; $("#fnum").textContent = `"filing": "${no}"`; $("#talk").hidden = false;

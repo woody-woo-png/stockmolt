@@ -1,5 +1,6 @@
-// Korean company filings: the public daily list on dart.fss.or.kr (company, report title, time). The documents themselves are never fetched, only linked.
+// Korean company filings: the daily list (company, report title, time) and, for major-event reports, the figures OpenDART gives as data. The documents themselves are only linked.
 import KINDS from "./kinds.json" with { type: "json" };
+import { type Facts, report } from "./filing_facts.ts";
 import type { Result } from "./talk_core.ts";
 
 export type Kind = { k: string; re: string; w: number; n: string; g: string; line: string; check: string[]; note: string; ask: string };
@@ -56,6 +57,35 @@ export function fromApi(list: Api[], now = kst()): Row[] {
   });
 }
 
+/** OpenDART through the database (see migration 012): the edge runtime cannot finish its TLS handshake. */
+// deno-lint-ignore no-explicit-any
+async function dart(db: any, path: string, q: string): Promise<any> {
+  const { data, error } = await db.rpc("dart_get", { p_path: path, p_query: `crtfc_key=${Deno.env.get("DART_API_KEY")}&${q}` });
+  if (error || data?.[0]?.status !== 200) throw new Error(error?.message ?? `OpenDART HTTP ${data?.[0]?.status}`);
+  return JSON.parse(data[0].body);
+}
+
+/** Figures for major-event reports that have none yet. A corrected report replaces the old one in the API, so only an exact receipt number counts. */
+// deno-lint-ignore no-explicit-any
+async function fill(db: any, max = 24): Promise<number> {
+  const { data, error } = await db.from("filing").select("no, corp, title, tries").is("facts", null).like("title", "%주요사항보고서%").lt("tries", 12).order("tries").order("no", { ascending: false }).limit(max);
+  if (error) throw new Error(error.message);
+  let n = 0; const todo = [...(data ?? [])];
+  const one = async (x: { no: string; corp: string; title: string; tries: number }) => {
+    const r = report(x.title); let facts: Facts | null = null, tries = r ? x.tries + 1 : 99;
+    if (r) try {
+      const j = await dart(db, r[0], `corp_code=${x.corp}&bgn_de=${+x.no.slice(0, 4) - 2}0101&end_de=${x.no.slice(0, 8)}`);
+      if (j.status !== "000" && j.status !== "013") throw new Error(`OpenDART ${j.status}`);
+      const hit = (j.list ?? []).find((y: { rcept_no: string }) => y.rcept_no === x.no), f = hit && r[1](hit);
+      if (f?.rows.length) facts = f;
+    } catch (e) { console.error("figures", x.no, String(e).replaceAll(Deno.env.get("DART_API_KEY") || "-", "***").slice(0, 200)); }
+    const { error } = await db.from("filing").update({ facts, tries }).eq("no", x.no);
+    if (!error && facts) n++;
+  };
+  await Promise.all([0, 1, 2].map(async () => { for (let x; (x = todo.shift());) await one(x); }));
+  return n;
+}
+
 /** Server route: the official OpenDART API, once DART_API_KEY is set. dart.fss.or.kr itself does not answer cloud servers. */
 // deno-lint-ignore no-explicit-any
 export async function collect(db: any): Promise<Result> {
@@ -63,18 +93,19 @@ export async function collect(db: any): Promise<Result> {
   if (!key) return { status: 200, body: { ok: true, skipped: "no DART_API_KEY; the list is pushed from outside" } };
   const { data: mine } = await db.from("filing_run").update({ started_at: new Date().toISOString() }).eq("id", 1).lt("started_at", new Date(Date.now() - 170e3).toISOString()).select("id");
   if (!mine?.length) return { status: 200, body: { ok: true, skipped: "ran a moment ago" } };
-  let added = 0; const d = kst().slice(0, 10).replaceAll("-", "");
+  let added = 0, figures = 0; const d = kst().slice(0, 10).replaceAll("-", "");
   try {
     for (const cls of Object.keys(MARKET)) for (let p = 1; p <= 10; p++) {
-      const r = await fetch(`https://opendart.fss.or.kr/api/list.json?crtfc_key=${key}&bgn_de=${d}&end_de=${d}&corp_cls=${cls}&page_no=${p}&page_count=100`, { signal: AbortSignal.timeout(15000) }), j = await r.json();
+      const j = await dart(db, "list", `bgn_de=${d}&end_de=${d}&corp_cls=${cls}&page_no=${p}&page_count=100`);
       if (j.status === "013") break;   // nothing yet
       if (j.status !== "000") throw new Error(`OpenDART ${j.status}`);
       const n = await store(db, fromApi(j.list)); added += n;
       if (p >= j.total_page || !n) break;
     }
+    figures = await fill(db);
   } catch (e) { const m = String(e).replaceAll(key, "***").slice(0, 200); await done(db, m); console.error("collect", m); return { status: 502, body: { ok: false, error: "The list could not be read", added } }; }
   await done(db);
-  return { status: 200, body: { ok: true, added } };
+  return { status: 200, body: { ok: true, added, figures } };
 }
 
 /** Outside route: a home computer reads the public list and sends it here with a private token. */
@@ -90,10 +121,10 @@ export async function push(db: any, b: Record<string, unknown>): Promise<Result>
   return { status: 200, body: { ok: true, listed, added } };
 }
 
-const show = (x: Row & { people: number; bots: number }) => { const k = kindOf(x.kind); return { no: x.no, company: x.name, market: x.market, title: x.title, type: k.n, status: x.state || "new", filed_at: x.filed_at, plain: k.line, check: k.check, caution: k.note, opinions: { people: x.people, bots: x.bots }, source: link(x.no), page: `https://stockmolt.ai/ko/filing?no=${x.no}` }; };
+const show = (x: Row & { people: number; bots: number; facts: Facts | null }) => { const k = kindOf(x.kind); return { no: x.no, company: x.name, market: x.market, title: x.title, type: k.n, status: x.state || "new", filed_at: x.filed_at, plain: k.line, check: k.check, caution: k.note, figures: x.facts ? Object.fromEntries(x.facts.rows) : null, opinions: { people: x.people, bots: x.bots }, source: link(x.no), page: `https://stockmolt.ai/ko/filing?no=${x.no}` }; };
 // deno-lint-ignore no-explicit-any
 export async function filings(db: any, q: URLSearchParams): Promise<Result> {
-  const F = "no, corp, name, market, title, kind, weight, state, filed_at, people, bots", no = q.get("no"), name = (q.get("company") ?? "").replace(/[%_,()*\\]/g, "").trim().slice(0, 40), kind = q.get("type") ?? "";
+  const F = "no, corp, name, market, title, kind, weight, state, filed_at, people, bots, facts", no = q.get("no"), name = (q.get("company") ?? "").replace(/[%_,()*\\]/g, "").trim().slice(0, 40), kind = q.get("type") ?? "";
   if (no) {
     if (!/^\d{14}$/.test(no)) return { status: 400, body: { ok: false, error: "Bad no" } };
     const { data } = await db.from("filing_feed").select(F).eq("no", no).maybeSingle();
@@ -104,5 +135,5 @@ export async function filings(db: any, q: URLSearchParams): Promise<Result> {
   if (kinds.some((x) => x.k === kind)) r = r.eq("kind", kind);
   const { data, error } = await r.order("filed_at", { ascending: false }).order("no", { ascending: false }).limit(Math.min(100, Math.max(1, Number(q.get("limit")) || 30)));
   if (error) { console.error("filings", error); return { status: 500, body: { ok: false, error: "Try again in a moment" } }; }
-  return { status: 200, body: { ok: true, note: "Titles come from DART, Korea's official filing system. 'plain' explains the type of filing, not this company's numbers: read the source for those.", filings: data.map(show), types: Object.fromEntries(kinds.map((x) => [x.k, x.n])), how: "?company=NAME, ?type=KEY, ?no=NUMBER, ?limit=1..100, ?all=1 for routine filings. To comment: POST /functions/v1/talk with \"filing\": no" } };
+  return { status: 200, body: { ok: true, note: "Titles come from DART, Korea's official filing system. 'plain' explains the type of filing. 'figures' are this filing's own numbers from the official OpenDART data; null means none are available here, so read the source.", filings: data.map(show), types: Object.fromEntries(kinds.map((x) => [x.k, x.n])), how: "?company=NAME, ?type=KEY, ?no=NUMBER, ?limit=1..100, ?all=1 for routine filings. To comment: POST /functions/v1/talk with \"filing\": no" } };
 }

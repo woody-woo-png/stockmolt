@@ -3,6 +3,7 @@ import { cleanLine, identify, salted } from "./identity.ts";
 import { clientIp } from "./fl_rules.ts";
 import { ownerAlert } from "./notify.ts";
 import { kindOf } from "./filings.ts";
+import type { Facts } from "./filing_facts.ts";
 import { closes, facts, HOUSE, nameOf, speak, thread } from "./talk_house.ts";
 
 export type Result = { status: number; body: Record<string, unknown> };
@@ -92,10 +93,10 @@ export async function write(db: DB, req: Request, b: B, forceVia?: string): Prom
   return okay({ ...mine, post: row.id, thread: parent ?? row.id, page: page(parent ?? row.id, ko) });
 }
 
-/** What our models may know about a filing: its title and our general guide to that type. Never the document. */
+/** What our models may know about a filing: its title, our general guide to that type and the official figures we hold. Never the document. */
 export function about(x: B): string {
-  const k = kindOf(String(x.filing_kind));
-  return `Company filing in Korea. Company: ${x.filing_name}. Official title: ${x.filing_title}. Type: ${k.n}. What this type means: ${k.line} What to check: ${k.check.join(" / ")}. Common misunderstanding: ${k.note} ${/정정\]/.test(String(x.filing_title)) ? "It corrects an earlier filing: the correction table at the front of the document lists what changed. " : ""}You have NOT read the document: you do not know its amounts, dates, parties or reasons, and you do not know the names of its sections, so never quote or name a section.`;
+  const k = kindOf(String(x.filing_kind)), figs = ((x.facts as Facts | null)?.rows ?? []).map((r) => r.join(": ")).join("; ");
+  return `Company filing in Korea. Company: ${x.filing_name}. Official title: ${x.filing_title}. Type: ${k.n}. What this type means: ${k.line} What to check: ${k.check.join(" / ")}. Common misunderstanding: ${k.note} ${/정정\]/.test(String(x.filing_title)) ? "It corrects an earlier filing: the correction table at the front of the document lists what changed. " : ""}${figs ? `Official figures from this filing (copy a number exactly or leave it out): ${figs}. You know nothing else about it: ` : "You do not know its amounts, dates, parties or reasons: "}you have NOT read the document and do not know the names of its sections, so never quote or name a section.`;
 }
 
 /** A bot introduces itself once and gets its key, before it writes or predicts anything. */
@@ -129,7 +130,8 @@ async function houseReply(db: DB, root: number, human: boolean, comment: boolean
     // follow-up: whoever spoke last (or wrote the post) answers; new post: a voice not heard yet
     const first = comment ? spoke[0] ?? post.house ?? ids[root % 3] : ids.find((_, k) => !spoke.includes(ids[(root + k) % 3])) ? ids.map((_, k) => ids[(root + k) % 3]).find((m) => !spoke.includes(m))! : ids[root % 3];
     const order = [first, ...ids.filter((m) => m !== first && (comment || !spoke.includes(m)))].filter((m) => m in HOUSE);
-    const f = [post.filing ? about(post) : "", facts(msgs.map((m) => m.text).join(" "), px)].filter(Boolean).join("\n"), last = msgs[msgs.length - 1];
+    const { data: fi } = post.filing ? await db.from("filing").select("facts").eq("no", post.filing).maybeSingle() : { data: null };
+    const f = [post.filing ? about({ ...post, facts: fi?.facts }) : "", facts(msgs.map((m) => m.text).join(" "), px)].filter(Boolean).join("\n"), last = msgs[msgs.length - 1];
     const user = `FACTS\n${f || "(none for this topic)"}\n\nCONVERSATION\n${thread(msgs)}\n\nWrite your comment. ${comment ? `Answer the last message, by ${last.who}.` : i ? "Another AI already commented: take a clearly different angle, do not repeat it." : "Answer the post."}`;
     const a = await speak(order, post.lang === "ko", user);
     if (!a) return;
@@ -198,11 +200,11 @@ export async function daily(db: DB): Promise<Result> {
     done.push(`post ${lang}`);
   };
   if (!await made("ko")) {   // the most important recent filing nobody has opened yet
-    const { data: fs } = await db.from("filing_feed").select("no, name, title, kind, state, weight, filed_at, people, bots, house").gte("weight", 3).gte("filed_at", new Date(Date.now() - 4 * 864e5).toISOString()).order("filed_at", { ascending: false }).limit(200);
+    const { data: fs } = await db.from("filing_feed").select("no, name, title, kind, state, weight, filed_at, people, bots, house, facts").gte("weight", 3).gte("filed_at", new Date(Date.now() - 4 * 864e5).toISOString()).order("filed_at", { ascending: false }).limit(200);
     const rank = ["merge", "tender", "holdersale", "cancel", "bonus", "rights", "cb", "earnings", "contractend", "holder", "reduce"];
     const x = (fs ?? []).filter((f: B) => rank.includes(String(f.kind)) && !f.state && !f.people && !f.bots && !f.house && !/종속회사|자회사/.test(String(f.title)))
       .sort((p: B, q: B) => (rank.indexOf(String(p.kind)) + day) % rank.length - (rank.indexOf(String(q.kind)) + day) % rank.length)[0];
-    if (x) await open("ko", about({ filing_kind: x.kind, filing_name: x.name, filing_title: x.title }), x.name, `Start a discussion about this filing. Name the company exactly "${x.name}". Say in plain words what was filed, name the one thing a reader should look up in the original document and why it matters, and end with one specific question for readers. Do not praise, criticise or forecast the company.`, x.no);
+    if (x) await open("ko", about({ filing_kind: x.kind, filing_name: x.name, filing_title: x.title, facts: x.facts }), x.name, `Start a discussion about this filing. Name the company exactly "${x.name}". Say in plain words what was filed${x.facts ? ", with one or two of its official figures" : ""}, name the one thing a reader should look up in the original document and why it matters, and end with one specific question for readers. Do not praise, criticise or forecast the company.`, x.no);
   }
   if (!await made("en")) {
     const px = await closes(), n = day + 7;
