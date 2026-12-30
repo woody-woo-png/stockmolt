@@ -1,0 +1,2 @@
+-- Every 5 minutes, 07:00-22:59 in Korea: read the OpenDART list. Does nothing until DART_API_KEY is set. Safe to run again.
+select cron.schedule('filings-collect', '*/5 22-23,0-13 * * *', $$select net.http_post(url := 'https://oyatbvqpilvbhqpiafwp.supabase.co/functions/v1/filings', body := '{"action":"collect"}'::jsonb, headers := '{"Content-Type":"application/json"}'::jsonb, timeout_milliseconds := 60000)$$);
