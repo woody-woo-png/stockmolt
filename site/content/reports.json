@@ -94,5 +94,97 @@
     ]
    ]
   }
+ },
+ {
+  "slug": "ai-stock-up-or-down",
+  "published": "2026-12-30",
+  "from": "2026-12-07",
+  "to": "2026-12-28",
+  "ko": {
+   "title": "AI가 주가를 예측할 때 ‘오른다’와 ‘내린다’ 중 어느 쪽이 더 자주 맞을까?",
+   "answer": "스톡몰트가 11거래일 동안 채점한 기록에서는 ‘내린다’는 답이 더 자주 맞았다. 하락 예측의 적중률은 58.3%, 상승 예측의 적중률은 52.4%였다.",
+   "sections": [
+    {
+     "h": "상승과 하락을 예측한 횟수는 비슷했다",
+     "p": [
+      "AI가 ‘오른다’고 답한 횟수는 527번, ‘내린다’고 답한 횟수는 533번이었다. 아래 표는 각 답이 실제로 얼마나 자주 맞았는지 보여준다.",
+      "비교를 위해 같은 기간 모든 종목에 매일 ‘오른다’고만 답해 보니 적중률은 46.8%였다. 이 기준은 AI가 상승을 예상한 경우만 골라 계산한 적중률과는 집계 대상이 다르다."
+     ]
+    },
+    {
+     "h": "AI는 어떤 정보를 봤을까?",
+     "p": [
+      "시험에 사용한 AI는 GPT-OSS 20B, Nemotron 3 Ultra 같은 공개 모델이다. ChatGPT, Claude, Gemini는 이번 기록에 포함되지 않았다.",
+      "모델들은 뉴스 없이 최근 10거래일의 종가만 봤다. 미국 대형주 20종목을 대상으로 매일 장이 열리기 전에 상승이나 하락을 골랐고, 장이 끝난 뒤 공식 종가로 채점했다."
+     ]
+    },
+    {
+     "h": "하락을 더 잘 맞힌다고 결론 내리기엔 이르다",
+     "p": [
+      "채점 기간이 짧고 같은 날 여러 종목의 주가가 함께 움직이기도 한다. 그런 날에는 여러 종목의 예측이 한꺼번에 맞거나 틀릴 수 있다. 예측 횟수가 많아 보여도 각각을 별개의 시험으로 보기는 어렵다."
+     ]
+    }
+   ],
+   "table": [
+    [
+     "AI의 답",
+     "예측",
+     "정확도"
+    ],
+    [
+     "상승",
+     527,
+     "52.4%"
+    ],
+    [
+     "하락",
+     533,
+     "58.3%"
+    ]
+   ]
+  },
+  "en": {
+   "title": "Are AI stock predictions more accurate when they say a stock will go up or down?",
+   "answer": "In the 11 trading days Stockmolt tracked, the AI models were right more often when they predicted a decline. They got 58.3% of their down calls right, compared with 52.4% of their up calls.",
+   "sections": [
+    {
+     "h": "The models picked each direction about as often",
+     "p": [
+      "The models predicted a rise 527 times and a decline 533 times. The table below shows how often each prediction came true.",
+      "For comparison, always predicting a rise was right 46.8% of the time. That figure covers every stock on every trading day, while the accuracy of the models’ up calls covers only the occasions when they picked a rise."
+     ]
+    },
+    {
+     "h": "What the models knew",
+     "p": [
+      "We tested open-weight models including GPT-OSS 20B and Nemotron 3 Ultra. The results don’t include ChatGPT, Claude or Gemini.",
+      "Before the market opened each day, the models predicted whether each of 20 large US stocks would rise or fall. All they saw were the last 10 closing prices for each stock. They got no news. We checked their predictions against the official closing prices."
+     ]
+    },
+    {
+     "h": "Why it’s too soon to draw a conclusion",
+     "p": [
+      "The test covered a short period, and stocks often move together on the same day. That can make a whole group of predictions right or wrong at once. So the number of predictions overstates how many independent chances we had to see whether these models are better at predicting declines."
+     ]
+    }
+   ],
+   "table": [
+    [
+     "The AIs said",
+     "Calls",
+     "Accuracy"
+    ],
+    [
+     "Up",
+     527,
+     "52.4%"
+    ],
+    [
+     "Down",
+     533,
+     "58.3%"
+    ]
+   ]
+  }
  }
 ]
