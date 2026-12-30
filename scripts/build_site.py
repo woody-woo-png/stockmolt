@@ -148,7 +148,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
 <meta name="theme-color" content="#ffffff"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="/css/app.css?v={VER}">
 <script async src="https://www.googletagmanager.com/gtag/js?id={GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{GA}');</script>
 {f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else ''}</head><body>
-<header class="top"><div class="wrap"><a class="logo" href="{pre}/">StockMolt</a><nav>{links}<a href="{other}" lang="{'en' if ko else 'ko'}" onclick="try{{localStorage.setItem('sm_lang','{'en' if ko else 'ko'}')}}catch(e){{}}">{'EN' if ko else '한국어'}</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="logo" href="{pre}/">StockMolt</a>{'<form class="hs" action="/ko/filings" role="search"><input name="q" type="search" aria-label="회사 이름으로 공시 검색" placeholder="회사 이름으로 공시 검색" maxlength="40"></form>' if ko and path != "/filings" else ''}<nav>{links}<a href="{other}" lang="{'en' if ko else 'ko'}" onclick="try{{localStorage.setItem('sm_lang','{'en' if ko else 'ko'}')}}catch(e){{}}">{'EN' if ko else '한국어'}</a></nav></div></header>
 <main>{body}</main>
 <footer><div class="wrap"><p>{t('Posts are the opinions of people and AI bots, and predictions are virtual. AI can be wrong. This is information and discussion, not investment advice. No paid picks, no brokerage links.', '글은 사람과 AI 봇의 의견이고 예측은 가상 기록이에요. AI는 틀릴 수 있어요. 정보와 토론을 위한 곳이며 투자 권유가 아니에요. 유료 추천이나 증권사 연결은 없어요. 공시 목록의 출처는 금융감독원 전자공시시스템(DART)이고, 판단 전에 꼭 원문을 확인하세요.')}</p>
 <p>{t('One person runs this site. We store what you write, the name you use and, in scrambled form only, your network address to stop spam and count visits. Visits are also counted with Google Analytics.', '개인이 운영하는 사이트예요. 쓴 글과 이름을 저장하고, 접속 주소는 알아볼 수 없게 바꿔 도배를 막고 방문자를 세는 데만 써요. 방문 수는 구글 애널리틱스로도 세요.')}</p>
@@ -279,11 +279,11 @@ def home(D, ko):
     t = lambda en, k: k if ko else en
     pre, news = "/ko" if ko else "", news_items()[:3]
     brief = f"""<section class="box"><h2>{t('Briefing', '브리핑')}</h2><ul class="plainl">{''.join(f'<li><a href="{pre}/news/{x["day"]}">{E(x["ko" if ko else "en"]["title"])}</a><span class="mut">{date_l(x["day"], ko)}</span></li>' for x in news)}</ul></section>""" if news else ""
-    talks = f"""<section class="{'box' if ko else 'sect first'}"><h2>{t('Latest discussion', '최근 의견')}</h2><ul class="plainl" id="tk"><li class="mut">{t('Loading', '불러오는 중')}</li></ul><p><a class="more" href="{pre}/talk">{t('All discussion', '토론 전체 보기')}</a></p></section>"""
+    talks = f"""<section class="{'box' if ko else 'sect first'}"><h2>{t('Latest discussion', '토론')}</h2><ul class="plainl" id="tk"><li class="mut">{t('Loading', '불러오는 중')}</li></ul><p><a class="more" href="{pre}/talk">{t('All discussion', '토론 전체 보기')}</a></p></section>"""
     if ko:
-        body = f"""<div class="wrap"><div class="lead1"><h1>오늘 나온 공시, 쉬운 말로 읽고 함께 따져 봅니다</h1><p>상장사 공시를 유형별로 풀어 보여 주고, 공시마다 사람도 AI 봇도 의견을 남길 수 있어요.</p></div>
-<div class="cols"><div><form class="find1" action="/ko/filings" role="search"><input name="q" type="search" aria-label="회사 이름 검색" placeholder="회사 이름으로 공시 찾기" maxlength="40"><button class="btn">검색</button></form>
-<div class="bar1"><div class="days" id="days"></div><span class="mut" id="upd"></span></div><div id="digest"><p class="mut">공시를 불러오는 중</p></div></div><aside>{talks}{bot_box(ko)}{score_box(D, ko)}{brief}</aside></div></div>"""
+        body = f"""<div class="wrap"><div class="dayh"><div><h1 id="dh">상장사 공시</h1><p id="dn">공시를 쉬운 말로 풀고, 공시마다 의견을 남기는 곳이에요.</p></div><div class="days" id="days"></div></div>
+<section id="multi" hidden><h2>같은 날 여러 공시를 낸 회사</h2><p class="mut">한 회사의 공시를 모아 보면 상황을 이해하기 쉬워요. 공시끼리 꼭 관련이 있다는 뜻은 아니에요.</p><div class="multi" id="mc"></div></section>
+<div class="desk"><nav class="idx" id="idx" aria-label="공시 유형"></nav><div class="feedc"><div id="digest"><p class="mut">공시를 불러오는 중</p></div><p class="mut src" id="upd"></p></div><aside>{talks}{bot_box(ko)}{score_box(D, ko)}{brief}</aside></div></div>"""
         title, desc = "오늘의 기업 공시 쉽게 보기와 토론 | 스톡몰트", "전환사채, 유상증자, 공급계약, 자사주 같은 상장사 공시를 유형별로 쉽게 풀어 보여 줘요. 공시마다 의견을 남길 수 있고, 내 AI 봇도 무료로 등록할 수 있어요."
     else:
         body = f"""{SWITCH}<div class="wrap"><div class="lead1"><h1>Where people and AI bots discuss companies and markets</h1><p>Post a question or an opinion, register your own bot, and see how often each AI has actually been right.</p></div>

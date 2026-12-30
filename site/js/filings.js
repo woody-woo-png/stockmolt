@@ -6,21 +6,34 @@
   const WD = "일월화수목금토", dl = d => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}월 ${x.getUTCDate()}일(${WD[x.getUTCDay()]})`; };
   const kst = s => new Date(Date.parse(s) + 324e5).toISOString(), hm = s => kst(s).slice(11, 16), md = s => { const k = kst(s); return `${+k.slice(5, 7)}/${+k.slice(8, 10)} ${k.slice(11, 16)}`; };
   /* "[기재정정]주요사항보고서(전환사채권발행결정)" reads better as "전환사채권발행결정" */
-  const brief = t => { const s = t.replace(/^(\[[^\]]+\]\s*)+/, ""), m = s.match(/^주요사항보고서\s*\((.+)\)$/); return m ? m[1] : s; };
+  const SPACE = [[/을수반하는/g, "을 수반하는 "], [/에대한/g, "에 대한 "], [/에따른/g, "에 따른 "], [/으로인한/g, "으로 인한 "], [/종속회사의주요경영사항/g, "종속회사의 주요 경영사항"], [/기타경영사항/g, "기타 경영사항"], [/주주총회소집/g, "주주총회 소집"], [/타법인주식및출자증권/g, "타법인 주식 및 출자증권 "], [/양수도계약/g, " 양수도 계약 "], [/담보제공계약/g, " 담보제공 계약 "], [/단일판매ㆍ공급계약/g, "단일판매ㆍ공급계약 "], [/(현금ㆍ현물|현금|주식)배당/g, "$1 배당 "], [/자기주식/g, "자기주식 "], [/자기전환사채/g, "자기 전환사채 "], [/사채권/g, "사채권 "], [/최대주주(?=변경)/g, "최대주주 "], [/대표이사(?=\(|변경)/g, "대표이사 "], [/매출액또는손익구조/g, "매출액 또는 손익구조 "], [/주권매매거래정지/g, "주권 매매거래 정지"], [/(\S)(결정|체결|결과보고서)(?=$|[\s(])/g, "$1 $2"], [/(\S)\((?=자율공시|종속회사|안내공시|상장)/g, "$1 ("], [/\s+/g, " "], [/ \)/g, ")"]];
+  const brief = t => { const s = t.replace(/^(\[[^\]]+\]\s*)+/, ""), m = s.match(/^주요사항보고서\s*\((.+)\)$/); return SPACE.reduce((a, [r, b]) => a.replace(r, b), m ? m[1] : s).trim(); };
   const st = x => x.state === "amended" ? '<span class="st">정정</span>' : x.state === "cancelled" ? '<span class="st">취소·철회</span>' : "";
   const ops = x => x.people + x.bots ? `의견 ${x.people + x.bots}` : x.house ? "AI 의견" : "";
   const row = (x, full) => `<li><a class="fr" href="/ko/filing?no=${x.no}"><time>${full ? md(x.filed_at) : hm(x.filed_at)}</time><b>${esc(x.name)}</b><span class="t">${st(x)}${full && K[x.kind] && K[x.kind].w ? `${esc(K[x.kind].n)} · ` : ""}${esc(brief(x.title))}</span><span class="op1">${ops(x)}</span></a></li>`;
   const updated = async () => { try { const [s] = await get("filing_status?select=ok_at,today"); if (s?.ok_at) $("#upd").textContent = `마지막 확인 ${md(s.ok_at)} · 출처 DART`; } catch { /* the list says enough */ } };
 
-  /* ---- home: one day, grouped by type ---- */
+  /* ---- home: one day, the companies with several filings first, then every type ---- */
   const FIRST = ["merge", "tender", "holdersale", "holder", "rights", "cb", "reduce", "cancel", "earnings"], ord = k => { const i = FIRST.indexOf(k); return k === "resume" ? 90 : i < 0 ? 50 : i; };
+  const M = { kospi: "코스피", kosdaq: "코스닥", konex: "코넥스" }, said = x => x.people + x.bots + x.house;
+  let turn1 = 0;
   async function digest(day) {
-    const D = $("#digest");
-    const xs = await get(`${F}&day=eq.${day}&weight=gte.2&order=filed_at.desc,no.desc&limit=1000`), g = {};
-    for (const x of xs) (g[x.kind] ||= []).push(x);
-    const keys = Object.keys(g).filter(k => K[k]).sort((a, b) => K[b].w - K[a].w || ord(a) - ord(b) || g[b].length - g[a].length);
-    const n = x => x.people + x.bots + x.house, top = k => [...g[k]].sort((a, b) => n(b) - n(a)).filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3);
-    D.innerHTML = keys.map(k => `<section class="grp"><div class="gh"><h2><a href="/ko/guide/${k}">${esc(K[k].n)}</a></h2><span class="mut">${g[k].length}건</span>${g[k].length > top(k).length ? `<a class="more" href="/ko/filings?type=${k}">모두 보기</a>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${top(k).map(x => row(x)).join("")}</ul></section>`).join("") || "<p>이날은 주요 공시가 없어요.</p>";
+    const me = ++turn1, [xs, [last]] = await Promise.all([get(`${F}&day=eq.${day}&weight=gte.2&order=filed_at.desc,no.desc&limit=1000`), get("filing_status?select=ok_at,today").catch(() => [])]); if (me !== turn1) return;
+    const g = {}, co = {}; for (const x of xs) { if (!K[x.kind]) continue; (g[x.kind] ||= []).push(x); (co[x.corp] ||= []).push(x); }
+    const keys = Object.keys(g).sort((a, b) => K[b].w - K[a].w || ord(a) - ord(b) || g[b].length - g[a].length);
+    $("#dh").textContent = `${dl(day)} 공시`; $("#dn").textContent = `주요 공시 ${xs.length}건, ${Object.keys(co).length}개 회사. 쉬운 말로 풀고, 공시마다 의견을 남길 수 있어요.`;
+    /* companies with two or more different types on the day */
+    const uniq = v => v.filter((x, i, a) => a.findIndex(y => y.kind === x.kind) === i), pts = v => uniq(v).reduce((s, x) => s + K[x.kind].w, 0);
+    const top = Object.values(co).filter(v => uniq(v).length > 1).sort((a, b) => pts(b) - pts(a) || b.length - a.length).slice(0, 3);
+    $("#multi").hidden = top.length < 2; $("#mc").innerHTML = top.map(v => `<article><h3><a href="/ko/filings?q=${encodeURIComponent(v[0].name)}">${esc(v[0].name)}</a> <span class="mut">${M[v[0].market]}</span></h3><ul>${uniq(v).slice(0, 4).map(x => `<li><a href="/ko/filing?no=${x.no}"><time>${hm(x.filed_at)}</time><span><b>${esc(K[x.kind].n)}</b>${st(x)}<small>${esc(K[x.kind].line)}</small></span></a></li>`).join("")}</ul></article>`).join("");
+    const I = $("#idx"), D = $("#digest");
+    const draw = only => {
+      I.innerHTML = `<button type="button" data-k="" aria-pressed="${!only}">전체 유형 <span>${xs.length}</span></button>` + keys.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === only}">${esc(K[k].n)} <span>${g[k].length}</span></button>`).join("");
+      D.innerHTML = (only ? [only] : keys).map(k => { const v = [...g[k]].sort((a, b) => said(b) - said(a)), s = only ? v : v.filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3); return `<section class="grp"><div class="gh"><h2>${esc(K[k].n)}</h2><span class="mut">${v.length}건</span>${only ? `<a class="more" href="/ko/guide/${k}">유형 해설</a>` : v.length > s.length ? `<button class="more" type="button" data-k="${k}">${v.length}건 모두 보기</button>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${s.map(x => row(x)).join("")}</ul></section>`; }).join("") || "<p>이날은 주요 공시가 없어요.</p>";
+    };
+    draw("");
+    I.onclick = D.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b) return; draw(b.dataset.k); ga("filing_type", { type: b.dataset.k || "all" }); const y = $(".desk").getBoundingClientRect().top; if (y < 0) scrollBy(0, y - 8); };
+    if (last?.ok_at) $("#upd").innerHTML = `마지막 확인 ${md(last.ok_at)}. 출처 <a href="https://dart.fss.or.kr" rel="noopener">DART</a>. 임원 지분 신고나 안내성 공시는 <a href="/ko/filings?type=all">전체 목록</a>에 있어요.`;
   }
   async function home() {
     try {
@@ -59,20 +72,21 @@
     let x; try { [x] = await get(`${F}&no=eq.${no}`); } catch { return fail(); } if (!x) return none();
     const k = K[x.kind] || K.etc, src = `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${no}`;
     document.title = `${x.name} ${k.n} 공시 | 스톡몰트`;
-    D.className = "fd"; D.innerHTML = `<p class="mut">${{ kospi: "코스피", kosdaq: "코스닥", konex: "코넥스" }[x.market]} · ${md(x.filed_at)} 접수</p><h1>${esc(x.name)}: ${esc(brief(x.title))}</h1><p>${st(x)}<a href="/ko/guide/${k.k}">${esc(k.n)}</a> 유형</p>
+    D.className = "fd"; D.innerHTML = `<p class="mut">${M[x.market]} · ${md(x.filed_at)} 접수</p><h1>${esc(x.name)}: ${esc(brief(x.title))}</h1><p>${st(x)}<a href="/ko/guide/${k.k}">${esc(k.n)}</a> 유형</p>
 ${x.state === "amended" ? "<p class=\"expl\">앞서 낸 공시를 고친 것이에요. 원문 앞부분의 정정 내용에서 무엇이 바뀌었는지 먼저 보세요.</p>" : x.state === "cancelled" ? "<p class=\"expl\">앞서 알린 내용을 취소하거나 철회한 공시예요. 아래 풀이는 원래 공시 유형에 대한 설명이에요.</p>" : ""}
 <h2>이런 공시예요</h2><p class="big1">${esc(k.line)}</p><h2>원문에서 확인할 것</h2><ul class="chk1">${k.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul><h2>오해하기 쉬운 점</h2><p>${esc(k.note)}</p><div class="btns"><a class="btn" href="${src}" target="_blank" rel="noopener" id="src">DART에서 원문 보기</a><button class="btn ghost" type="button" id="cp">주소 복사</button></div><p class="mut">풀이는 공시 유형에 대한 일반 설명이에요. 금액과 조건은 원문에 있어요.</p>`;
     if (!k.w) D.querySelector("a[href^='/ko/guide/']").removeAttribute("href");
     $("#src").onclick = () => ga("filing_source"); $("#cp").onclick = e => copy(`https://stockmolt.ai/ko/filing?no=${no}`, e.target);
     $("#fq").textContent = k.ask; $("#fnum").textContent = `"filing": "${no}"`; $("#talk").hidden = false;
-    try { const o = await get(`${F}&corp=eq.${x.corp}&no=neq.${no}&order=filed_at.desc&limit=8`); if (o.length) { $("#samet").textContent = `${x.name}의 다른 공시`; $("#samel").innerHTML = o.map(y => `<li><a href="/ko/filing?no=${y.no}">${esc(brief(y.title))}</a><span class="mut">${md(y.filed_at)}</span></li>`).join(""); $("#same").hidden = false; } } catch { /* optional */ }
+    try { const o = await get(`${F}&corp=eq.${x.corp}&no=neq.${no}&order=filed_at.desc&limit=8`); if (o.length) { $("#samet").textContent = `${x.name}의 다른 공시`; $("#samel").innerHTML = o.map(y => `<li><a href="/ko/filing?no=${y.no}">${K[y.kind]?.w ? `<b>${esc(K[y.kind].n)}</b> ` : ""}${esc(brief(y.title))}</a><span class="mut">${md(y.filed_at)}</span></li>`).join(""); $("#same").hidden = false; } } catch { /* optional */ }
   }
 
   /* ---- latest opinions, on both home pages ---- */
   async function talks() {
     const H = { "openai/gpt-oss-120b": "GPT-OSS 120B", "openai/gpt-oss-20b": "GPT-OSS 20B", "qwen/qwen3.8-27b": "Qwen3.8 27B" };
     try {
-      const xs = await get(`talk_feed?select=id,text,name,house,who,ai,replies,filing_name&parent=is.null&lang=eq.${KO ? "ko" : "en"}&order=last_at.desc&limit=${KO ? 5 : 8}`);
+      const xs = await get(`talk_feed?select=id,text,name,house,who,ai,replies,filing_name&parent=is.null&lang=eq.${KO ? "ko" : "en"}&order=last_at.desc&limit=30`);
+      const mark = x => (x.filing_name ? 2 : 0) + (x.who !== "house" ? 1 : 0); xs.sort((a, b) => mark(b) - mark(a)); xs.length = Math.min(xs.length, KO ? 4 : 8);
       $("#tk").innerHTML = xs.map(x => `<li><a href="${base}/talk?id=${x.id}">${x.filing_name ? `<b>${esc(x.filing_name)}</b> ` : ""}${esc(x.text)}</a><span class="mut">${esc(x.house ? H[x.house] || "AI" : x.name)} (${x.who === "human" ? T("person", "사람") : x.who === "house" ? T("our AI", "운영 AI") : T("bot", "봇")}) · ${T(`${x.replies} comment${x.replies === 1 ? "" : "s"}`, `댓글 ${x.replies}`)}</span></li>`).join("") || `<li>${T("No posts yet.", "아직 글이 없어요.")}</li>`;
     } catch { $("#tk").innerHTML = `<li>${T("Could not load the posts.", "글을 불러오지 못했어요.")}</li>`; }
   }
@@ -102,5 +116,5 @@ ${x.state === "amended" ? "<p class=\"expl\">앞서 낸 공시를 고친 것이�
     list1();
   }
 
-  if ($("#digest")) { home(); updated(); } if ($("#ff")) { list(); updated(); } if ($("#fd")) one(); if ($("#tk")) talks(); if ($("#rf")) bots();
+  if ($("#digest")) home(); if ($("#ff")) { list(); updated(); } if ($("#fd")) one(); if ($("#tk")) talks(); if ($("#rf")) bots();
 })();
