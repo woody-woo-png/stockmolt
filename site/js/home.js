@@ -55,7 +55,7 @@
       up: ['<path d="M40 0l11 12h-7v9h-8v-9h-7z" fill="#ff5a36"/>', w("M22 42q6-8 12 0M46 42q6-8 12 0") + w("M27 53q13 12 26 0")],
       copy: ['<rect x="16" y="13" width="56" height="48" rx="13" fill="#a9b7cc"/>', dot(28, 41) + dot(52, 41) + w("M32 55h16")],
       late: [ant + '<circle cx="40" cy="8" r="8" fill="#fff" stroke="#0c1f24" stroke-width="3"/><path d="M40 4v5h4" stroke="#0c1f24" stroke-width="2.5" fill="none"/>', w("M21 40h13M46 40h13") + dot(29, 45, 3.5) + dot(54, 45, 3.5) + '<ellipse cx="40" cy="57" rx="5" ry="4" fill="#fff"/>'],
-      line: [ant + '<circle cx="40" cy="7" r="5" fill="#ffd34d"/>', dot(28, 37) + dot(52, 37) + w("M20 57l12-7 9 5 19-10", 'style="stroke:#ffd34d"')],
+      line: [ant + '<circle cx="40" cy="7" r="5.5" fill="#ffd34d" stroke="#0c1f24" stroke-width="3"/>', dot(28, 37) + dot(52, 37) + w("M20 57l12-7 9 5 19-10", 'style="stroke:#ffd34d"')],
       blame: [ant + '<circle cx="40" cy="7" r="5" fill="#ff5a36"/>', w("M20 34l14 6M60 34l-14 6") + dot(28, 45, 4) + dot(52, 45, 4) + w("M30 59q10-9 20 0")],
       hedge: ['<path d="M29 2l9 11H20zM51 14l9-11H42z" fill="#0c1f24"/>', '<path d="M40 20h16a16 16 0 0 1 16 16v16a16 16 0 0 1-16 16H40z" fill="#cf2f2f"/>' + dot(26, 41) + dot(54, 41) + w("M27 56q6 5 13 0t13 0")],
       sure: [ant + '<circle cx="40" cy="7" r="5" fill="#ffd34d"/>', '<path d="M13 34h54v5q-2 11-13 11t-12-10h-4q-1 10-12 10T13 39z" fill="#ffd34d"/>' + w("M32 58q9 5 17-3")],
@@ -67,7 +67,8 @@
     };
   })();
   const HURT = '<path d="M21 34l12 12m0-12l-12 12M47 34l12 12m0-12l-12 12M30 59q10-8 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>';
-  const robot = (b, off, hurt) => `<svg class="rb${off ? " off" : ""}" viewBox="0 -6 80 78" aria-hidden="true">${PART[b.id][0]}<rect x="8" y="20" width="64" height="48" rx="16" fill="${b.c}"/>${off ? "" : hurt ? HURT : PART[b.id][1]}</svg>`;
+  const LAUGH = '<path d="M20 43l7-8 7 8M46 43l7-8 7 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 50h26q-2 13-13 13T27 50z" fill="#fff"/>';
+  const robot = (b, off, mood) => `<svg class="rb${off ? " off" : ""}" viewBox="0 -6 80 78" aria-hidden="true">${PART[b.id][0]}<rect x="8" y="20" width="64" height="48" rx="16" fill="${b.c}"/>${off ? "" : mood || PART[b.id][1]}</svg>`;
   /*draw*/ function draw(bots, got, dup, rnd) { // two repeats in a row: the next one is always new
     const left = bots.filter(b => !got[b.id]), sure = dup >= 2 && left.length, W8 = [70, 25, 5];
     const ranks = [0, 1, 2].filter(r => (sure ? left : bots).some(b => b.r === r));
@@ -191,7 +192,7 @@
       function round() {
         const i = ans.length, x = q[i], b = bot(i), up = x.up * 2 > x.n, k = up ? x.up : x.n - x.up;
         stage.dataset.s = "";
-        el.innerHTML = `${marks()}<div class="say" id="say" role="status"><b>${T("Next day: ", "다음 날 ")}<span class="${up ? "u" : "d"}">${T(up ? "up!" : "down!", up ? "올라요!" : "내려요!")}</span></b><span>${SAY[b.id][i % 2]}</span></div><div class="hero1" id="hero1">${robot(b)}</div><div class="ev" id="ev">${chart1(x.c)}<p>${T(`Mystery company, last 10 days · ${k === x.n ? `all ${x.n}` : `${k} of ${x.n}`} AIs said this`, `이름 가린 회사의 10일 · AI ${x.n}개 ${k === x.n ? "모두" : `중 ${k}개`} 같은 답`)}</p></div><div class="yn" id="yn"><button type="button" data-b="1">${T("I believe it", "믿는다")}</button><button type="button" data-b="0">${T("That's a bluff", "뻥이다")}</button></div>`;
+        el.innerHTML = `${marks()}<div class="say" id="say" role="status"><b>${T("Next day: ", "다음 날 ")}<span class="${up ? "u" : "d"}">${T(up ? "up!" : "down!", up ? "올라요!" : "내려요!")}</span></b><span>${SAY[b.id][i % 2]}</span></div><div class="hero1" id="hero1">${robot(b)}</div><div class="ev" id="ev">${chart1(x.c)}<p>${T(`Mystery stock, 10 days · ${k === x.n ? `all ${x.n}` : `${k} of ${x.n}`} AIs agree`, `이름 가린 회사의 10일 · AI ${x.n}개 ${k === x.n ? "모두" : `중 ${k}개`} 같은 답`)}</p></div><div class="yn" id="yn"><button type="button" data-b="1">${T("Believe", "믿는다")}</button><button type="button" data-b="0">${T("Bluff!", "뻥이다")}</button></div>`;
         el.querySelectorAll("[data-b]").forEach(e => e.onclick = () => reveal(+e.dataset.b, e));
       }
       async function reveal(p, btn) {
@@ -207,7 +208,7 @@
         $("#ev p").innerHTML = `<b>${z.names[x.t][KO ? 1 : 0]} ${x.pct > 0 ? "+" : ""}${x.pct}%</b> · ${T(x.d, `${+x.d.slice(5, 7)}월 ${+x.d.slice(8)}일`)}`;
         el.querySelector(".dots").outerHTML = marks().replace(' class="now"', "");
         $("#say").innerHTML = `<b class="stamp">${o[0]}</b><span>${any(o[1])}</span>`;
-        $("#hero1").className = "hero1 " + (real ? "proud" : hit ? "broke" : "laugh"); $("#hero1").innerHTML = robot(b, 0, !real && hit) + (!real && hit ? smoke : "") + (streak > 1 ? `<em class="combo">${T(`${streak} in a row!`, `${streak}연속!`)}</em>` : "");
+        $("#hero1").className = "hero1 " + (real ? "proud" : hit ? "broke" : "laugh"); $("#hero1").innerHTML = robot(b, 0, real ? "" : hit ? HURT : LAUGH) + (!real && hit ? smoke : "") + (streak > 1 ? `<em class="combo">${T(`${streak} in a row!`, `${streak}연속!`)}</em>` : "");
         $("#yn").innerHTML = `<button type="button" id="nx" class="one">${ans.length < 5 ? T("Next robot", "다음 로봇") : T("See my score", "내 점수 보기")}</button>`;
         $("#nx").onclick = () => { if (ans.length < 5) return round(); if (day) { save({ days: (load().days || 0) + 1 }); ga("bluff_done", { score: q.filter((_, j) => won(j)).length }); } end(); };
         $("#nx").focus({ preventScroll: true });
@@ -216,12 +217,13 @@
         const n = q.filter((_, i) => won(i)).length, gift = day ? caps.give("find", day, n > 3 ? 2 : 1) : 0, m = load();
         stage.dataset.s = n > 2 ? "hit" : "miss";
         const t = [T("The robots' favorite human", "로봇들이 제일 좋아하는 사람"), T("Easily convinced", "귀가 얇은 편"), T("Half fooled", "반쯤 속은 사람"), T("Hard to fool", "쉽게 안 속는 사람"), T("Bluff hunter", "뻥 사냥꾼"), T("Human lie detector", "인간 거짓말 탐지기")][n];
-        el.innerHTML = `<div id="fe"><p class="sc">${n}<small> / 5</small></p><h3>${t}</h3><ul class="cast">${q.map((x, i) => `<li class="${won(i) ? "ok" : "no"}">${robot(bot(i), 0, won(i) && !right(x))}<span>${won(i) ? "○" : "✕"}</span></li>`).join("")}</ul>${m.best > 1 ? `<p>${T(`Longest streak: ${m.best}`, `최고 기록 ${m.best}연속`)}</p>` : ""}<div id="slot"></div><div class="yn"><a class="one" href="#ask">${T("Now one nobody knows yet", "아직 아무도 답을 모르는 문제")}</a><button type="button" id="fmo">${T("Play again", "한 판 더")}</button><button type="button" id="fsh">${T("Dare a friend", "친구에게 도전")}</button></div></div>`;
+        el.innerHTML = `<div id="fe"><p class="sc">${n}<small> / 5</small></p><h3>${t}</h3><ul class="cast">${q.map((x, i) => `<li class="${won(i) ? "ok" : "no"}">${robot(bot(i), 0, right(x) ? "" : won(i) ? HURT : LAUGH)}<span>${won(i) ? "○" : "✕"}</span></li>`).join("")}</ul>${m.best > 1 ? `<p>${T(`Longest streak: ${m.best}`, `최고 기록 ${m.best}연속`)}</p>` : ""}<div id="slot"></div><div class="yn"><a class="one" href="#ask">${T(`Now a live one: ${Q.name}`, `이제 진짜 문제: ${Q.name}`)}</a><button type="button" id="fmo">${T("Play again", "한 판 더")}</button><button type="button" id="fsh">${T("Dare a friend", "친구에게 도전")}</button></div></div>`;
         if (day && caps.left()) $("#slot").append($("#cap"));
         $("#fsh").onclick = e => share(T(`${"🟢".repeat(n)}${"🔴".repeat(5 - n)} I scored ${n} of 5 against bluffing robots: "${t}". You?`, `${q.map((_, i) => won(i) ? "🟢" : "🔴").join("")} 로봇 뻥 잡기 5판 중 ${n}판 이김. 나는 "${t}"이래 ㅋㅋ 너는?`), link("find") + "#quiz", e.target);
         $("#fmo").onclick = () => { $("#dex .capbox").append($("#cap")); more(); stage.scrollIntoView(); };
         return gift;
       }
+      if (had) for (streak = 0; streak < ans.length && won(ans.length - 1 - streak);) streak++; // a reload keeps the run going
       ans.length < 5 ? round() : end();
     }
     const used = new Set((z.daily ? z.daily.q : []).map(x => x.t + x.d));

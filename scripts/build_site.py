@@ -290,7 +290,7 @@ def home(D, ko):
            (t("Who are the AIs?", "어떤 AI가 참가하나요?"), t("Free AI models from OpenAI, Alibaba and NVIDIA. Each one answers before the market opens and is scored the same way as you.", "OpenAI, 알리바바, 엔비디아가 만든 무료 AI들이에요. 장이 열리기 전에 답하고, 사람과 똑같이 채점해요."))]
     ai = t(f"So far the AIs have been right on {NAMES[Q][0]} {ok} times out of {al}.", f"지금까지 AI들은 {NAMES[Q][1]} 문제를 {al}번 중 {ok}번 맞혔어요.") if al else ""
     body = f"""{sw}<section class="stage" id="quiz"><div class="wrap"><div id="yday" hidden></div>
-<h1>{t('Do you believe this robot?', '이 로봇 말, 믿으세요?')}</h1><div id="qz"></div><p class="fine">{t('Up or down is a real past answer from our AIs. The robots and their lines are made up.', '오른다·내린다는 AI들이 실제로 냈던 답이고, 로봇과 대사는 꾸민 거예요.')}</p></div></section>
+<h1>{t('Believe this robot?', '이 로봇 말, 믿으세요?')}</h1><div id="qz"></div><p class="fine">{t('Up or down is a real past answer from our AIs. The robots and their lines are made up.', '오른다·내린다는 AI들이 실제로 냈던 답이고, 로봇과 대사는 꾸민 거예요.')}</p></div></section>
 <section class="ask" id="ask"><div class="wrap"><p class="live">{t('Live question. Nobody knows the answer yet.', '실시간 문제 · 아직 아무도 답을 몰라요')}</p>
 <h2 id="qh">{q1}<br>{q2}</h2><p class="sub"><span id="rule">{t(f"Up means the {rd.strftime('%b')} {rd.day} close beats the previous close.", f"{rd.month}월 {rd.day}일 미국 장 마감 가격이 전날보다 높으면 '오른다'가 정답이에요.")}</span></p>
 {price}<figure id="qc"></figure>
