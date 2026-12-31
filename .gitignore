@@ -44,3 +44,6 @@ dist/
 !site/content/news.json
 
 !site/content/reports.json
+
+# wrangler local state
+.wrangler/
