@@ -1,5 +1,6 @@
 // Shared by the page functions: read public filing rows, fill the page built by scripts/build_site.py.
 import "../../site/js/filing-view.js";
+import "../../site/js/filing-chart.js";
 import KINDS from "../../supabase/functions/_shared/kinds.json";
 
 export const V = globalThis.SMFiling, SITE = "https://stockmolt.ai";

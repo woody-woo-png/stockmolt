@@ -3,9 +3,9 @@
   const { shell, esc, get, KO, T, base, API, ANON, ga, copy, read } = window.SMApp;
   const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), K = Object.fromEntries((window.PAGE?.kinds || []).map(k => [k.k, k]));
   const F = "filing_feed?select=no,corp,name,market,title,kind,weight,state,filed_at,day,people,bots,house,facts";
-  const { hm, md, dl, brief, st, M, url, title, body } = globalThis.SMFiling;
+  const { hm, md, dl, brief, st, M, url, title, body, board, peers, mini } = globalThis.SMFiling;
   const ops = x => x.people + x.bots ? `의견 ${x.people + x.bots}` : x.house ? "AI 의견" : "";
-  const row = (x, full) => `<li><a class="fr" href="${url(x.no)}"><time>${full ? md(x.filed_at) : hm(x.filed_at)}</time><b>${esc(x.name)}</b><span class="t">${st(x)}${full && K[x.kind] && K[x.kind].w ? `${esc(K[x.kind].n)} · ` : ""}${esc(brief(x.title))}${x.facts?.sum ? `<em>${esc(x.facts.sum)}</em>` : ""}</span><span class="op1">${ops(x)}</span></a></li>`;
+  const row = (x, full) => `<li><a class="fr" href="${url(x.no)}"><time>${full ? md(x.filed_at) : hm(x.filed_at)}</time><b>${esc(x.name)}</b><span class="t">${st(x)}${full && K[x.kind] && K[x.kind].w ? `${esc(K[x.kind].n)} · ` : ""}${esc(brief(x.title))}${x.facts?.sum ? `<em>${esc(x.facts.sum)}</em>${mini(x)}` : ""}</span><span class="op1">${ops(x)}</span></a></li>`;
   const updated = async () => { try { const [s] = await get("filing_status?select=ok_at,today"); if (s?.ok_at) $("#upd").textContent = `마지막 확인 ${md(s.ok_at)} · 출처 DART`; } catch { /* the list says enough */ } };
 
   /* ---- home: one day, the companies with several filings first, then every type ---- */
@@ -21,8 +21,9 @@
     const figs1 = v => [...v].sort((a, b) => !!b.facts - !!a.facts), uniq = v => { const f = figs1(v); return v.filter(x => f.find(y => y.kind === x.kind) === x); }, pts = v => uniq(v).reduce((s, x) => s + K[x.kind].w, 0);
     const top = Object.values(co).filter(v => uniq(v).length > 1).sort((a, b) => pts(b) - pts(a) || b.length - a.length).slice(0, 3);
     $("#multi").hidden = top.length < 2; $("#mc").innerHTML = top.map(v => `<article><h3><a href="/ko/filings?q=${encodeURIComponent(v[0].name)}">${esc(v[0].name)}</a> <span class="mut">${M[v[0].market]}</span></h3><ul>${uniq(v).slice(0, 4).map(x => `<li><a href="${url(x.no)}"><time>${hm(x.filed_at)}</time><span><b>${esc(K[x.kind].n)}</b>${st(x)}<small>${esc(x.facts?.sum || K[x.kind].line)}</small></span></a></li>`).join("")}</ul></article>`).join("");
-    const I = $("#idx"), D = $("#digest");
+    const I = $("#idx"), D = $("#digest"), B = $("#fmap"); B.innerHTML = board(xs, K); B.hidden = !B.innerHTML;
     const draw = only => {
+      for (const a of B.querySelectorAll(".mg a")) a.classList.toggle("off", !!only && a.dataset.k !== only);
       I.innerHTML = `<button type="button" data-k="" aria-pressed="${!only}">전체 유형 <span>${xs.length}</span></button>` + keys.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === only}">${esc(K[k].n)} <span>${g[k].length}</span></button>`).join("");
       D.innerHTML = (only ? [only] : keys).map(k => { const v = [...g[k]].sort((a, b) => said(b) - said(a) || !!b.facts - !!a.facts), s = only ? v : v.filter((x, i, a) => a.findIndex(y => y.corp === x.corp) === i).slice(0, 3); return `<section class="grp"><div class="gh"><h2>${esc(K[k].n)}</h2><span class="mut">${v.length}건</span>${only ? `<a class="more" href="/ko/guide/${k}">유형 해설</a>` : v.length > s.length ? `<button class="more" type="button" data-k="${k}">${v.length}건 모두 보기</button>` : ""}</div><p>${esc(K[k].line)}</p><ul class="flist">${s.map(x => row(x)).join("")}</ul></section>`; }).join("") || "<p>이날은 주요 공시가 없어요.</p>";
     };
@@ -69,6 +70,7 @@
     document.title = title(x, k); D.className = "fd"; D.innerHTML = body(x, k);
     $("#src").onclick = () => ga("filing_source"); $("#cp").onclick = e => copy(`https://stockmolt.ai${url(no)}`, e.target);
     $("#fq").textContent = k.ask; $("#fnum").textContent = `"filing": "${no}"`; $("#talk").hidden = false;
+    if (x.facts && x.state !== "cancelled") get(`${F}&kind=eq.${x.kind}&facts=not.is.null&corp=neq.${x.corp}&order=filed_at.desc&limit=40`).then(L => { $("#cmp").innerHTML = peers(x, L.filter(y => !/펀드/.test(y.name + y.title)), k); }).catch(() => { /* optional */ });
     try { const o = await get(`${F}&corp=eq.${x.corp}&no=neq.${no}&order=filed_at.desc&limit=8`); if (o.length) { $("#samet").textContent = `${x.name}의 다른 공시`; $("#samel").innerHTML = o.map(y => `<li><a href="${url(y.no)}">${K[y.kind]?.w ? `<b>${esc(K[y.kind].n)}</b> ` : ""}${esc(brief(y.title))}</a><span class="mut">${md(y.filed_at)}</span></li>`).join(""); $("#same").hidden = false; } } catch { /* optional */ }
   }
 
