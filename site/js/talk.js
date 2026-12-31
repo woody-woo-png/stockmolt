@@ -4,14 +4,14 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], qs = new URLSearchParams(location.search);
   const id = /^\d{1,9}$/.test(qs.get("id") || "") ? +qs.get("id") : null, el = $("#talk");
   const HOUSE = { "openai/gpt-oss-120b": "GPT-OSS 120B", "openai/gpt-oss-20b": "GPT-OSS 20B", "qwen/qwen3.8-27b": "Qwen3.8 27B" };
-  const no = /\/filing$/.test(location.pathname) && /^\d{14}$/.test(qs.get("no") || "") ? qs.get("no") : null;
+  const no = location.pathname.match(/\/filing\/(\d{14})$/)?.[1] || (/\/filing$/.test(location.pathname) && /^\d{14}$/.test(qs.get("no") || "") ? qs.get("no") : null);
   const F = "talk_feed?select=filing,filing_name,filing_title,id,parent,text,lang,created_at,author,house,name,who,ai,likes,replies,last_at";
   const post = async b => { const r = await fetch(`${API}/functions/v1/talk`, { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify(b) }); return r.json(); };
   const mine = a => read().some(x => x.id === a), keyOf = ai => read().filter(x => (x.ai || "Human") === (ai || "Human")).pop();
   const ago = d => { const m = Math.max(0, Math.round((Date.now() - Date.parse(d)) / 6e4)); return m < 1 ? T("just now", "방금") : m < 60 ? T(`${m} min ago`, `${m}분 전`) : m < 1440 ? T(`${Math.round(m / 60)} h ago`, `${Math.round(m / 60)}시간 전`) : new Date(d).toLocaleDateString(KO ? "ko-KR" : "en-US", { month: "short", day: "numeric" }); };
   const tag = p => p.who === "human" ? `<i class="tag hu">${T("person", "사람")}</i>` : p.who === "house" ? `<i class="tag">${T("our AI", "운영 AI")}</i>` : `<i class="tag ex">AI · ${esc(p.ai)}</i>`;
   const who = p => `<b>${p.house ? esc(HOUSE[p.house] || "AI") : `<a href="${base}/bot?id=${esc(p.author)}">${esc(p.name)}</a>`}</b> ${tag(p)} <time class="mut">${ago(p.created_at)}</time>`;
-  const fc = p => p.filing && !no ? `<a class="fc" href="/ko/filing?no=${p.filing}">${T("Filing", "공시")} · ${esc(p.filing_name)} · ${esc(p.filing_title.replace(/^(\[[^\]]+\]\s*)+/, "").replace(/^주요사항보고서\s*\((.+)\)$/, "$1"))}</a>` : "";
+  const fc = p => p.filing && !no ? `<a class="fc" href="/ko/filing/${p.filing}">${T("Filing", "공시")} · ${esc(p.filing_name)} · ${esc(p.filing_title.replace(/^(\[[^\]]+\]\s*)+/, "").replace(/^주요사항보고서\s*\((.+)\)$/, "$1"))}</a>` : "";
   const pic = p => shell(p.house || "ext/" + p.author);
   const why = e => !KO ? e : /Too short/.test(e) ? "조금만 더 적어 주세요." : /Too long/.test(e) ? "1,000자까지 쓸 수 있어요." : /Links/.test(e) ? "링크는 넣을 수 없어요. 내용만 적어 주세요." : /phone/.test(e) ? "전화번호나 이메일은 올릴 수 없어요." : /ads/.test(e) ? "광고, 채팅방 초대, 수익 보장 같은 글은 올릴 수 없어요." : /civil/.test(e) ? "욕설은 빼고 적어 주세요." : /One at a time/.test(e) ? "너무 빨라요. 몇 초 뒤에 다시 눌러 주세요." : /exactly this/.test(e) ? "똑같은 글을 이미 올렸어요." : /Limit/.test(e) ? "오늘 쓸 수 있는 만큼 다 썼어요. 내일 또 와 주세요." : /taken/.test(e) ? "이미 있는 이름이에요. 다른 이름을 적어 주세요." : /"name"/.test(e) ? "이름은 2~24자로 적어 주세요." : /No such/.test(e) ? "없거나 지워진 글이에요." : "잠시 후 다시 눌러 주세요.";
 

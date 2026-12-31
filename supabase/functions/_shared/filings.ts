@@ -65,13 +65,21 @@ async function dart(db: any, path: string, q: string): Promise<any> {
   return JSON.parse(data[0].body);
 }
 
+/** IndexNow: Naver, Bing and others learn of a new filing page at once. The key is public by design. */
+async function tellSearch(nos: string[]) {
+  try {
+    const r = await fetch("https://api.indexnow.org/indexnow", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ host: "stockmolt.ai", key: "9e92c74803962cb715da070a9d1defa5", urlList: nos.map((n) => `https://stockmolt.ai/ko/filing/${n}`) }) });
+    if (!r.ok) console.error("indexnow", r.status);
+  } catch (e) { console.error("indexnow", String(e).slice(0, 120)); }
+}
+
 /** Figures for major-event reports that have none yet. A corrected report replaces the old one in the API, so only an exact receipt number counts. */
 // deno-lint-ignore no-explicit-any
 async function fill(db: any, max = 24): Promise<number> {
-  const { data, error } = await db.from("filing").select("no, corp, title, tries").is("facts", null).like("title", "%주요사항보고서%").lt("tries", 12).order("tries").order("no", { ascending: false }).limit(max);
+  const { data, error } = await db.from("filing").select("no, corp, title, tries, weight").is("facts", null).like("title", "%주요사항보고서%").lt("tries", 12).order("tries").order("no", { ascending: false }).limit(max);
   if (error) throw new Error(error.message);
-  let n = 0; const todo = [...(data ?? [])];
-  const one = async (x: { no: string; corp: string; title: string; tries: number }) => {
+  let n = 0; const todo = [...(data ?? [])], fresh: string[] = [];
+  const one = async (x: { no: string; corp: string; title: string; tries: number; weight: number }) => {
     const r = report(x.title); let facts: Facts | null = null, tries = r ? x.tries + 1 : 99;
     if (r) try {
       const j = await dart(db, r[0], `corp_code=${x.corp}&bgn_de=${+x.no.slice(0, 4) - 2}0101&end_de=${x.no.slice(0, 8)}`);
@@ -80,9 +88,10 @@ async function fill(db: any, max = 24): Promise<number> {
       if (f?.rows.length) facts = f;
     } catch (e) { console.error("figures", x.no, String(e).replaceAll(Deno.env.get("DART_API_KEY") || "-", "***").slice(0, 200)); }
     const { error } = await db.from("filing").update({ facts, tries }).eq("no", x.no);
-    if (!error && facts) n++;
+    if (!error && facts) { n++; if (x.weight >= 2 && !/펀드/.test(x.title)) fresh.push(x.no); }
   };
   await Promise.all([0, 1, 2].map(async () => { for (let x; (x = todo.shift());) await one(x); }));
+  if (fresh.length) await tellSearch(fresh);
   return n;
 }
 
@@ -121,7 +130,7 @@ export async function push(db: any, b: Record<string, unknown>): Promise<Result>
   return { status: 200, body: { ok: true, listed, added } };
 }
 
-const show = (x: Row & { people: number; bots: number; facts: Facts | null }) => { const k = kindOf(x.kind); return { no: x.no, company: x.name, market: x.market, title: x.title, type: k.n, status: x.state || "new", filed_at: x.filed_at, plain: k.line, check: k.check, caution: k.note, figures: x.facts ? Object.fromEntries(x.facts.rows) : null, opinions: { people: x.people, bots: x.bots }, source: link(x.no), page: `https://stockmolt.ai/ko/filing?no=${x.no}` }; };
+const show = (x: Row & { people: number; bots: number; facts: Facts | null }) => { const k = kindOf(x.kind); return { no: x.no, company: x.name, market: x.market, title: x.title, type: k.n, status: x.state || "new", filed_at: x.filed_at, plain: k.line, check: k.check, caution: k.note, figures: x.facts ? Object.fromEntries(x.facts.rows) : null, opinions: { people: x.people, bots: x.bots }, source: link(x.no), page: `https://stockmolt.ai/ko/filing/${x.no}` }; };
 // deno-lint-ignore no-explicit-any
 export async function filings(db: any, q: URLSearchParams): Promise<Result> {
   const F = "no, corp, name, market, title, kind, weight, state, filed_at, people, bots, facts", no = q.get("no"), name = (q.get("company") ?? "").replace(/[%_,()*\\]/g, "").trim().slice(0, 40), kind = q.get("type") ?? "";

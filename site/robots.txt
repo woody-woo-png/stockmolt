@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://stockmolt.ai/sitemap.xml
+Sitemap: https://stockmolt.ai/sitemap-filings.xml

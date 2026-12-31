@@ -1,6 +1,7 @@
 /api/play https://oyatbvqpilvbhqpiafwp.supabase.co/functions/v1/play 307
 /mcp https://oyatbvqpilvbhqpiafwp.supabase.co/functions/v1/mcp 307
 /ko/portfolio /portfolio 302
+/s /ko/?from=shorts 302
 /fleet / 302
 /ko/fleet /ko/ 302
 /filings /ko/filings 302

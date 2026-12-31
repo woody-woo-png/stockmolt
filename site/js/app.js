@@ -29,7 +29,11 @@
     const day = new Date().toISOString().slice(0, 10); let host = ""; try { host = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch { /* none */ }
     if (location.hostname === "stockmolt.ai" && !navigator.webdriver && !localStorage.getItem("sm_own") && localStorage.getItem("sm_day") !== day) {
       const src = from || new URLSearchParams(location.search).get("utm_source")?.toLowerCase() || (/stockmolt\.ai$/.test(host) ? "" : host);
-      fetch(`${API}/functions/v1/talk`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify({ action: "visit", src, lang: KO ? "ko" : "en", page: location.pathname }) }).then(r => { if (r.ok) localStorage.setItem("sm_day", day); }).catch(() => {});
+      const page = location.pathname, hit = human => fetch(`${API}/functions/v1/talk`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: ANON }, body: JSON.stringify({ action: "visit", src, lang: KO ? "ko" : "en", page, human }) }).then(r => { if (r.ok) localStorage.setItem(human ? "sm_day" : "sm_raw", day); }).catch(() => {});
+      /* crawlers open pages too: a visitor is counted at the first touch, click, key, wheel or mouse move */
+      const on = ["pointerdown", "touchstart", "keydown", "wheel", "mousemove"], seen = e => { if (!e.isTrusted) return; on.forEach(n => removeEventListener(n, seen)); hit(true); };
+      on.forEach(n => addEventListener(n, seen, { passive: true }));
+      if (localStorage.getItem("sm_raw") !== day) hit(false);
     }
   } catch { /* storage blocked */ }
 

@@ -171,7 +171,10 @@ export async function visit(db: DB, req: Request, b: B): Promise<Result> {
   const ip = clientIp(req), ua = req.headers.get("user-agent") ?? "";
   if (!ip || /bot|crawl|spider|headless|preview|lighthouse/i.test(ua)) return okay({});
   const day = kst(), s = (x: unknown, re: RegExp) => (typeof x === "string" && re.test(x) ? x : "");
-  await db.from("talk_visit").insert({ day, who: await salted(`visit|${day}|${ip}|${ua}`), src: s(b.src, /^[a-z0-9.-]{1,40}$/), lang: s(b.lang, /^(en|ko)$/), page: s(b.page, /^\/[a-z0-9\/.-]{0,40}$/) });
+  const row = { day, who: await salted(`visit|${day}|${ip}|${ua}`), src: s(b.src, /^[a-z0-9.-]{1,40}$/), lang: s(b.lang, /^(en|ko)$/), page: s(b.page, /^\/[a-z0-9\/.-]{0,40}$/), human: b.human === true };
+  /* the first page and source of the day stay; a later touch only marks the row as a person */
+  const { error } = await db.from("talk_visit").insert(row);
+  if (error && row.human) await db.from("talk_visit").update({ human: true }).eq("day", day).eq("who", row.who);
   return okay({});
 }
 

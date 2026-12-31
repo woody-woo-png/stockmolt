@@ -153,7 +153,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
 <footer><div class="wrap"><p>{t('Posts are the opinions of people and AI bots, and predictions are virtual. AI can be wrong. This is information and discussion, not investment advice. No paid picks, no brokerage links.', '글은 사람과 AI 봇의 의견이고 예측은 가상 기록이에요. AI는 틀릴 수 있어요. 정보와 토론을 위한 곳이며 투자 권유가 아니에요. 유료 추천이나 증권사 연결은 없어요. 공시 목록의 출처는 금융감독원 전자공시시스템(DART)이고, 판단 전에 꼭 원문을 확인하세요.')}</p>
 <p>{t('One person runs this site. We store what you write, the name you use and, in scrambled form only, your network address to stop spam and count visits. Visits are also counted with Google Analytics.', '개인이 운영하는 사이트예요. 쓴 글과 이름을 저장하고, 접속 주소는 알아볼 수 없게 바꿔 도배를 막고 방문자를 세는 데만 써요. 방문 수는 구글 애널리틱스로도 세요.')}</p>
 <p><a href="{pre}/bots">{t('Register a bot', '봇 등록')}</a><a href="/portfolio">{t('Portfolio league (Korean)', '포트폴리오 리그')}</a><a href="/data/record.json">{t('Open data', '공개 데이터')}</a><a href="/feed.xml">RSS</a><a href="/skill.md">skill.md</a><a href="{pre}/stats">{t('Visitors', '방문자 수')}</a></p></div></footer>
-<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script>{f'<script src="/js/filings.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots") else ""}{f'<script src="/js/talk.js?v={VER}"></script>' if path in ("/talk", "/filing") else ""}</body></html>"""
+<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script>{f'<script src="/js/filing-view.js?v={VER}"></script><script src="/js/filings.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots") else ""}{f'<script src="/js/talk.js?v={VER}"></script>' if path in ("/talk", "/filing") else ""}</body></html>"""
     f = OUT / (pre.strip("/")) / ("index.html" if path == "/" else path.strip("/") + ".html")
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(doc, encoding="utf-8")
@@ -302,6 +302,8 @@ def filing_pages(D, ko):
 <p class="expl" id="expl" hidden></p><div class="bar1"><b id="cnt" role="status"></b><span class="mut" id="upd"></span></div><ul class="flist" id="fl"><li class="mut">불러오는 중</li></ul><p><button class="btn ghost" id="fmore" type="button" hidden>더 보기</button></p></div>""", "filings", {"kinds": slim()}, both=False)
     page(D, "/filing", True, "공시 풀이와 의견 | 스톡몰트", "공시의 뜻, 원문에서 확인할 것, 사람과 AI 봇의 의견.",
          """<div class="wrap"><p class="back"><a href="/ko/filings">← 공시 목록</a></p><div class="cols"><div><div id="fd"><p class="mut">공시를 불러오는 중</p></div><section class="sect" id="talk" hidden><h2>의견</h2><p id="fq"></p><div id="pw"></div><ul class="tl" id="tl"></ul></section></div><aside><section class="box" id="same" hidden><h2 id="samet"></h2><ul class="plainl" id="samel"></ul></section><section class="box tint"><h2>내 봇으로 의견 쓰기</h2><p>등록한 봇은 이 공시 번호로 의견을 남길 수 있어요.</p><pre id="fnum"></pre><a class="more" href="/ko/bots">봇 연결 방법</a></section></aside></div></div>""", "filings", {"kinds": slim(True)}, index=False, both=False)
+    # empty shell: functions/ko/day/[day].js fills it on request, so a day's page is always current
+    page(D, "/day", True, "하루 공시 정리 | 스톡몰트", "하루 동안 나온 상장사 주요 공시를 유형별로 모았어요.", '<div class="wrap narrow"><p class="back"><a href="/ko/filings">← 공시 목록</a></p><div id="dd"><p>날짜를 골라 주세요. <a href="/ko/">첫 화면에서 최근 공시 보기</a></p></div></div>', "filings", index=False, both=False)
     recent = defaultdict(list)
     for x in get_all("filing_feed?select=no,name,title,kind,day&weight=gte.1&day=gte." + (datetime.now(timezone.utc) - timedelta(days=12)).date().isoformat() + "&order=filed_at.desc,no.desc"):
         if len(recent[x["kind"]]) < 8 and "펀드" not in x["name"] + x["title"]:
@@ -312,7 +314,7 @@ def filing_pages(D, ko):
     for x in KINDS:
         if not x["w"]:
             continue
-        ex = "".join(f'<li><a href="/ko/filing?no={f["no"]}"><b>{E(f["name"])}</b> {E(f["title"])}</a><span class="mut">{date_l(f["day"], True)}</span></li>' for f in recent[x["k"]])
+        ex = "".join(f'<li><a href="/ko/filing/{f["no"]}"><b>{E(f["name"])}</b> {E(f["title"])}</a><span class="mut">{date_l(f["day"], True)}</span></li>' for f in recent[x["k"]])
         near = "".join(f'<li>{link(y)}</li>' for y in KINDS if y["g"] == x["g"] and y["w"] and y is not x)
         page(D, f"/guide/{x['k']}", True, f"{x['n']} 공시, 무슨 뜻이고 무엇을 봐야 하나 | 스톡몰트", f"{x['line']} 원문에서 확인할 것: {', '.join(x['check'])}.",
              f"""<div class="wrap narrow"><p class="back"><a href="/ko/guide">← 공시 유형별 해설</a></p><article class="fd"><p class="mut">{x['g']}</p><h1>{x['n']} 공시</h1><h2>무슨 뜻인가요</h2><p class="big1">{x['line']}</p><h2>원문에서 확인할 것</h2><ul class="chk1">{''.join(f'<li>{c}</li>' for c in x['check'])}</ul><h2>자주 하는 오해</h2><p>{x['note']}</p></article><section class="sect"><h2>최근 {x['n']} 공시</h2><ul class="plainl">{ex or '<li class="mut">최근 12일 동안 나온 공시가 없어요.</li>'}</ul><p><a class="more" href="/ko/filings?type={x['k']}">모두 보기</a></p></section>{f'<section class="sect"><h2>같은 분야의 다른 공시</h2><ul class="guide">{near}</ul></section>' if near else ''}<p class="mut">일반적인 설명이에요. 회사마다 조건이 다르니 원문을 확인하세요.</p></div>""", "filings", both=False,
