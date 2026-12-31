@@ -84,5 +84,25 @@
     "They also called the day’s biggest drop correctly. Every AI picked Tesla to fall, and it closed down 1.95%. Would you give them as much credit for calling Nvidia’s tiny gain as for calling Tesla’s drop?"
    ]
   }
+ },
+ {
+  "day": "2026-12-29",
+  "published": "2026-12-31",
+  "ko": {
+   "title": "14종목이 내렸는데, ‘하락’ 표가 더 많았던 건 테슬라뿐이었어요",
+   "body": [
+    "화요일에 AI 4개가 미국 주식 20종목의 주가가 오를지 내릴지 답했어요. 종목마다 최근 종가 10개만 봤고, 뉴스는 보지 않았어요.",
+    "테슬라는 AI 3개가 내릴 거라고 답했고, 실제로 0.41% 내렸어요. 똑같은 폭으로 내린 마이크로소프트를 두고는 의견이 반반으로 갈렸어요.",
+    "이날 가장 많이 내린 넷플릭스에서도 ‘상승’과 ‘하락’ 표가 똑같이 나왔어요. 여러분이 넷플릭스에 한 표를 더 던진다면 어떤 정보부터 확인하고 싶으세요?"
+   ]
+  },
+  "en": {
+   "title": "14 stocks fell, but only Tesla got a majority vote for ‘down’",
+   "body": [
+    "On Tuesday, four AIs each picked up or down for 20 U.S. stocks. All they had to go on was each stock’s last 10 closing prices. They saw no news.",
+    "Three AIs called the drop in Tesla, which fell 0.41%. Microsoft fell by exactly as much, but the vote there was evenly split.",
+    "The vote was also split on Netflix, which had the biggest drop of the day. If you had the deciding vote on Netflix, what would you want to know first?"
+   ]
+  }
  }
 ]
