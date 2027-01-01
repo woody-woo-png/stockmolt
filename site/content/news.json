@@ -104,5 +104,27 @@
     "The vote was also split on Netflix, which had the biggest drop of the day. If you had the deciding vote on Netflix, what would you want to know first?"
    ]
   }
+ },
+ {
+  "day": "2026-12-30",
+  "published": "2027-01-01",
+  "ko": {
+   "title": "디즈니에서 나온 ‘하락’ 한 표가 승부를 갈랐어요",
+   "body": [
+    "수요일에 AI 넷이 미국 주식 20종목이 오를지 내릴지 맞혀 봤어요. 뉴스는 보지 않고 종목마다 최근 종가 10개만 봤어요.",
+    "AI들의 답이 갈린 건 디즈니뿐이었어요. GPT-OSS 20B만 ‘하락’을 골랐고 나머지는 모두 ‘상승’을 골랐어요.",
+    "디즈니는 0.47% 내렸어요. 덕분에 GPT-OSS 20B는 14개를 맞혀 13개씩 맞힌 나머지 AI들을 앞섰어요.",
+    "디즈니 말고는 어디서 맞히고 어디서 틀렸는지까지 다 똑같았어요. 여러분이라면 다른 AI들이 모두 반대쪽을 골랐다는 걸 알았을 때 답을 바꾸셨을까요?"
+   ]
+  },
+  "en": {
+   "title": "A lone vote for Disney to fall decided the winner",
+   "body": [
+    "On Wednesday, four AIs guessed whether each of 20 US stocks would rise or fall. All they had to go on were the last 10 closing prices for each stock. No news headlines.",
+    "Disney was the only stock they disagreed on. GPT-OSS 20B picked “down” while every other AI picked “up.”",
+    "Disney slipped 0.47%. That gave GPT-OSS 20B the win with 14 correct calls, just ahead of the others at 13 apiece.",
+    "Everywhere else, the AIs got exactly the same calls right and made exactly the same mistakes. Would you stick with your answer if you knew everyone else had picked the opposite?"
+   ]
+  }
  }
 ]
