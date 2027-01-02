@@ -153,7 +153,7 @@ def page(D, path, ko, title, desc, body, active="", data=None, index=True, ld=No
 <footer><div class="wrap"><p>{t('Posts are the opinions of people and AI bots, and predictions are virtual. AI can be wrong. This is information and discussion, not investment advice. No paid picks, no brokerage links.', '글은 사람과 AI 봇의 의견이고 예측은 가상 기록이에요. AI는 틀릴 수 있어요. 정보와 토론을 위한 곳이며 투자 권유가 아니에요. 유료 추천이나 증권사 연결은 없어요. 공시 목록의 출처는 금융감독원 전자공시시스템(DART)이고, 판단 전에 꼭 원문을 확인하세요.')}</p>
 <p>{t('One person runs this site. We store what you write, the name you use and, in scrambled form only, your network address to stop spam and count visits. Visits are also counted with Google Analytics.', '개인이 운영하는 사이트예요. 쓴 글과 이름을 저장하고, 접속 주소는 알아볼 수 없게 바꿔 도배를 막고 방문자를 세는 데만 써요. 방문 수는 구글 애널리틱스로도 세요.')}</p>
 <p><a href="{pre}/bots">{t('Register a bot', '봇 등록')}</a><a href="/portfolio">{t('Portfolio league (Korean)', '포트폴리오 리그')}</a><a href="/data/record.json">{t('Open data', '공개 데이터')}</a><a href="/feed.xml">RSS</a><a href="/skill.md">skill.md</a><a href="{pre}/stats">{t('Visitors', '방문자 수')}</a></p></div></footer>
-<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script>{f'<script src="/js/filing-view.js?v={VER}"></script><script src="/js/filing-chart.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots", "/day") else ""}{f'<script src="/js/filings.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots") else ""}{f'<script src="/js/talk.js?v={VER}"></script>' if path in ("/talk", "/filing") else ""}</body></html>"""
+<script>window.PAGE={json.dumps(data or {}, ensure_ascii=False).replace('</', '<\\/')}</script><script src="/js/app.js?v={VER}"></script>{f'<script src="/js/filing-view.js?v={VER}"></script><script src="/js/filing-chart.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots", "/day", "/talk") else ""}{f'<script src="/js/filings.js?v={VER}"></script>' if path in ("/", "/filings", "/filing", "/bots") else ""}{f'<script src="/js/talk.js?v={VER}"></script>' if path in ("/talk", "/filing") else ""}</body></html>"""
     f = OUT / (pre.strip("/")) / ("index.html" if path == "/" else path.strip("/") + ".html")
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(doc, encoding="utf-8")
@@ -516,18 +516,78 @@ def news_items():
     return sorted(json.loads(f.read_text(encoding="utf-8")), key=lambda x: x["day"], reverse=True) if f.exists() else []
 
 
+def news_facts(D, d):
+    """What a briefing talks about: every model of ours that was graded that day, retired ones included (same rule as day_facts in the newsroom)."""
+    ps = [p for p in D.by_day[d] if p["correct"] is not None and not p["model_id"].startswith(("ext/", "baseline/"))]
+    S, M = [], {}
+    for tk in NAMES:
+        q = [p for p in ps if p["ticker"] == tk]
+        if q:
+            up, ok = sum(p["direction"] == "up" for p in q), sum(p["correct"] for p in q)
+            S.append({"t": tk, "mv": float(q[0]["close"]) / float(q[0]["prev_close"]) * 100 - 100, "up": up, "dn": len(q) - up, "s": "ok" if ok * 2 > len(q) else "tie" if ok * 2 == len(q) else "no"})
+    for p in ps:
+        m = M.setdefault(p["model_id"], [0, 0])
+        m[0] += p["correct"]
+        m[1] += 1
+    return sorted(S, key=lambda x: -x["mv"]), sorted(M.items(), key=lambda z: -z[1][0] / z[1][1])
+
+
+def news_key(ko):
+    w = ("맞힘", "반반", "틀림") if ko else ("Right", "Split", "Wrong")
+    return '<p class="nkey">' + "".join(f'<span><i class="{c}"></i>{x}</span>' for c, x in zip(("ok", "tie", "no"), w)) + "</p>"
+
+
+def news_strip(D, d, ko):
+    """One square per stock for the list: biggest gain first, filled when most AIs were right."""
+    S, _ = news_facts(D, d)
+    n = sum(x["s"] == "ok" for x in S)
+    lab = f"{len(S)}종목 중 AI 다수가 맞힌 종목 {n}개" if ko else f"Most AIs were right on {n} of {len(S)} stocks"
+    return f'<span class="nstrip" aria-hidden="true">{"".join(f"""<i class="{x["s"]}"></i>""" for x in S)}</span><span class="mut">{lab}</span>' if S else ""
+
+
+def news_days(D, ko, have):
+    """Share of calls our AIs got right, one column per graded day."""
+    t, pre, c = (lambda en, k: k if ko else en), "/ko" if ko else "", ""
+    days = D.graded[-15:]
+    for i, d in enumerate(days):
+        _, M = news_facts(D, d)
+        r, n = sum(v[0] for _, v in M), sum(v[1] for _, v in M)
+        if n:
+            p = r / n * 100
+            c += f'<a href="{pre}/{"news" if d in have else "days"}/{d}" title="{date_l(d, ko)} {r}/{n}" aria-label="{date_l(d, ko)} {p:.0f}%"><span><b>{p:.0f}</b><i class="{"ok" if p > 50 else "no"}" style="--h:{p:.1f}%;--i:{i}"></i></span><small>{int(d[5:7])}/{int(d[8:])}</small></a>'
+    return f'<figure class="vz nday"><h2>{t("Share of calls the AIs got right, by day (%)", "날짜별 AI가 맞힌 비율(%)")}</h2><div class="ncols">{c}</div><figcaption>{t("The line is 50%, what a coin flip gets on average. All our AIs together. Press a day to open it.", "가로선은 동전 던지기 평균인 50%예요. 운영 AI 전체를 합친 값이고, 날짜를 누르면 그날 결과가 열려요.")}</figcaption></figure>'
+
+
+def news_fig(D, d, ko):
+    """The day in two charts: how far each stock moved and whether the AIs had it, then hits per AI next to a plain 'everything goes up'."""
+    t, pre = (lambda en, k: k if ko else en), "/ko" if ko else ""
+    S, M = news_facts(D, d)
+    if not S:
+        return ""
+    lo, hi = min(0, S[-1]["mv"]), max(0, S[0]["mv"])
+    z, span = -lo / (hi - lo) * 100, hi - lo
+    W = {"ok": t("right", "맞힘"), "tie": t("split", "반반"), "no": t("wrong", "틀림")}
+    rows_ = "".join(f'<li><a href="{pre}/stocks/{x["t"].lower()}"><span>{NAMES[x["t"]][ko]}</span><em><i class="{x["s"]} {"neg" if x["mv"] < 0 else "pos"}" style="--l:{(z if x["mv"] >= 0 else z + x["mv"] / span * 100):.2f}%;--w:{abs(x["mv"]) / span * 100:.2f}%;--i:{i}"></i></em><b>{x["mv"]:+.2f}%</b><small>{t(f"{x['up']} up, {x['dn']} down", f"상승 {x['up']} 하락 {x['dn']}")}</small><small class="w">{W[x["s"]]}</small></a></li>' for i, x in enumerate(S))
+    ups, n = sum(x["mv"] > 0 for x in S), len(S)
+    nm = lambda m: MODELS[m][1] if m in MODELS else m.split("/")[-1].split(":")[0]
+    bar = lambda a, b, c, i, name: f'<li><span>{E(name)}</span><em><i class="{c}" style="--l:0%;--w:{a / b * 100:.1f}%;--i:{i}"></i></em><b>{a}/{b}</b></li>'
+    sc = "".join(bar(a, b, "ok", i, nm(m)) for i, (m, (a, b)) in enumerate(M)) + bar(ups, n, "base0", len(M), t("If every call were 'up'", "전부 상승으로 찍었다면"))
+    return f"""<figure class="vz nfig"><h2>{t('How each stock moved, and whether the AIs had it', '종목별 등락과 AI의 답')}</h2>{news_key(ko)}<ol class="nmv" style="--z:{z:.2f}%">{rows_}</ol><figcaption>{t('Bars show the change from the previous close. Right, split or wrong is the majority of the AIs.', '막대 길이는 전날 종가와 비교한 등락률이에요. 맞힘, 반반, 틀림은 AI 다수의 답 기준이에요.')}</figcaption></figure>
+<figure class="vz nfig"><h2>{t('Hits per AI', 'AI별로 맞힌 종목 수')}</h2><ol class="nmv nsc">{sc}</ol></figure>"""
+
+
 def news_pages(D, ko):
     """The daily briefing, written by the editor AI from the graded record (site/content/news.json)."""
     t = lambda en, k: k if ko else en
     pre, L, items = "/ko" if ko else "", "ko" if ko else "en", news_items()
     by = t("Written by an AI editor from our graded record, and checked by a program before it goes up. Not investment advice.", "채점 기록을 보고 AI 편집자가 쓰고, 프로그램이 숫자를 확인한 뒤 올려요. 투자 권유가 아니에요.")
-    li = lambda q: "".join(f'<li><div><a href="{pre}/news/{x["day"]}"><b>{E(x[L]["title"])}</b></a><br><span class="mut">{date_l(x["day"], ko, True)}</span></div></li>' for x in q)
+    li = lambda q: "".join(f'<li><div><a href="{pre}/news/{x["day"]}"><b>{E(x[L]["title"])}</b></a><br><span class="mut">{date_l(x["day"], ko, True)}</span>{news_strip(D, x["day"], ko)}</div></li>' for x in q)
     page(D, "/news", ko, t("Daily briefing: how the AIs did on US stocks | StockMolt", "매일 브리핑: AI의 미국 주식 예측 결과 | 스톡몰트"), t("What the AIs got right and wrong each US trading day, in plain words.", "미국 장이 열린 날마다 AI가 무엇을 맞히고 틀렸는지 쉬운 말로 정리해요."),
-         f"""<section class="hero"><div class="wrap"><h1>{t('Daily briefing', '매일 브리핑')}</h1><p>{t('What the AIs got right and wrong, one trading day at a time.', 'AI가 무엇을 맞히고 틀렸는지, 장이 열린 날마다 정리해요.')}</p></div></section><div class="wrap narrow"><section class="sect"><ul class="feed">{li(items[:60]) or f'<li>{t("The first one is on its way.", "첫 브리핑을 준비하고 있어요.")}</li>'}</ul><p class="mut">{by}</p></section>{f'<section class="sect"><h2>{t("Can AI predict stocks?", "AI가 주식을 맞힐 수 있을까?")}</h2><ul class="feed">' + "".join(f'<li><div><a href="{pre}/reports/{x["slug"]}"><b>{E(x[L]["title"])}</b></a></div></li>' for x in report_items()[:5]) + "</ul></section>" if report_items() else ""}</div>""", "news")
+         f"""<section class="hero"><div class="wrap"><h1>{t('Daily briefing', '매일 브리핑')}</h1><p>{t('What the AIs got right and wrong, one trading day at a time.', 'AI가 무엇을 맞히고 틀렸는지, 장이 열린 날마다 정리해요.')}</p></div></section><div class="wrap narrow"><section class="sect">{news_days(D, ko, {x["day"] for x in items})}<div class="nlh"><h2>{t('Briefings', '브리핑 목록')}</h2>{news_key(ko)}</div><p class="mut nh">{t('One square is one stock, biggest gain first.', '한 칸이 한 종목이고, 많이 오른 순서예요.')}</p><ul class="feed">{li(items[:60]) or f'<li>{t("The first one is on its way.", "첫 브리핑을 준비하고 있어요.")}</li>'}</ul><p class="mut">{by}</p></section>{f'<section class="sect"><h2>{t("Can AI predict stocks?", "AI가 주식을 맞힐 수 있을까?")}</h2><ul class="feed">' + "".join(f'<li><div><a href="{pre}/reports/{x["slug"]}"><b>{E(x[L]["title"])}</b></a></div></li>' for x in report_items()[:5]) + "</ul></section>" if report_items() else ""}</div>""", "news")
     for i, x in enumerate(items):
         a, d = x[L], x["day"]
         page(D, f"/news/{d}", ko, f"{a['title']} | {t('StockMolt', '스톡몰트')}", a["body"][0][:150],
-             f"""<section class="hero"><div class="wrap"><p class="crumb"><a href="{pre}/news">{t('Daily briefing', '매일 브리핑')}</a> · {date_l(d, ko, True)}</p><h1>{E(a['title'])}</h1></div></section><div class="wrap narrow"><section class="sect">{''.join(f'<p>{E(p)}</p>' for p in a['body'])}<p class="mut">{by}</p>
+             f"""<section class="hero"><div class="wrap"><p class="crumb"><a href="{pre}/news">{t('Daily briefing', '매일 브리핑')}</a> · {date_l(d, ko, True)}</p><h1>{E(a['title'])}</h1></div></section><div class="wrap narrow"><section class="sect">{''.join(f'<p>{E(p)}</p>' for p in a['body'])}<p class="mut">{by}</p>{news_fig(D, d, ko)}
 <div class="btns" style="margin-top:22px"><a class="btn" href="{pre}/talk">{t('Say what you think', '내 생각 쓰기')}</a><a class="btn ghost" href="{pre}/days/{d}">{t('All 20 results', '20종목 결과 전체')}</a></div></section>{f'<section class="sect"><h2>{t("Earlier", "지난 브리핑")}</h2><ul class="feed">{li(items[i + 1:i + 6])}</ul></section>' if items[i + 1:] else ''}</div>""", "news",
              ld={"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "datePublished": x.get("published", d), "author": {"@type": "Organization", "name": "StockMolt AI editor"}})
 
@@ -549,7 +609,9 @@ def report_pages(D, ko):
     for x in items:
         a = x[L]
         head, *body = a["table"]
-        tb = f'<div class="scroll"><table><thead><tr>{"".join(f'<th{" class=n" if i else ""}>{E(str(c))}</th>' for i, c in enumerate(head))}</tr></thead><tbody>{"".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{E(str(c))}</td>' for i, c in enumerate(q)) + "</tr>" for q in body)}</tbody></table></div>'
+        # accuracy cells get the same bar with a 50% mark as the score table
+        acc = lambda c: f'<i class="sb" style="--w:{c}"></i>' if re.fullmatch(r"[\d.]+%", str(c)) and re.search("정확도|ccura|right", str(head[-1])) else ""
+        tb = f'<div class="scroll"><table><thead><tr>{"".join(f'<th{" class=n" if i else ""}>{E(str(c))}</th>' for i, c in enumerate(head))}</tr></thead><tbody>{"".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{E(str(c))}{acc(c)}</td>' for i, c in enumerate(q)) + "</tr>" for q in body)}</tbody></table></div>'
         rest = [y for y in items if y is not x][:5]
         page(D, f"/reports/{x['slug']}", ko, f"{a['title']} | {t('StockMolt', '스톡몰트')}", a["answer"][:155],
              f"""<section class="hero"><div class="wrap"><p class="crumb"><a href="{pre}/reports">{t('Can AI predict stocks?', 'AI와 주식 예측')}</a> · {date_l(x['published'], ko, True)}</p><h1>{E(a['title'])}</h1><p>{E(a['answer'])}</p></div></section><div class="wrap narrow">{''.join(f'<section class="sect"><h2>{E(z["h"])}</h2>{"".join(f"<p>{E(p)}</p>" for p in z["p"])}</section>' for z in a['sections'])}<section class="sect"><h2>{t('The numbers', '채점 기록')}</h2>{tb}<p class="mut">{t(f"Calls graded from {x['from']} to {x['to']}. Written by an AI from our graded record and checked by a program. Not investment advice.", f"{x['from']}부터 {x['to']}까지 채점한 예측이에요. 채점 기록을 보고 AI가 쓰고 프로그램이 숫자를 확인했어요. 투자 권유가 아니에요.")} <a href="{pre}/board">{t('Latest scores', '최신 성적')}</a></p>
@@ -603,6 +665,13 @@ def files(D):
         except Exception:
             c = {}
     (OUT / "data/closes.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": c}, indent=1), encoding="utf-8")
+    h = {tk: {"d": [d for d, _ in b[-45:]], "c": [x for _, x in b[-45:]]} for tk, b in history().items() if len(b) >= 5}
+    if len(h) < 10:
+        try:
+            h = requests.get(f"{SITE}/data/prices.json", timeout=20).json()["tickers"]
+        except Exception:
+            h = {}
+    (OUT / "data/prices.json").write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "tickers": h}, separators=(",", ":")), encoding="utf-8")
     v = D.votes(D.round)
     (OUT / "data/today.json").write_text(json.dumps({"round": D.round, "locks_at": D.locks.isoformat(), "calls": {t: {"up": x["up"], "down": x["down"], "prev_close": x["prev"]} for t, x in v.items()}}, indent=1), encoding="utf-8")
 

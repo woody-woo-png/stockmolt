@@ -15,6 +15,25 @@
   const pic = p => shell(p.house || "ext/" + p.author);
   const why = e => !KO ? e : /Too short/.test(e) ? "조금만 더 적어 주세요." : /Too long/.test(e) ? "1,000자까지 쓸 수 있어요." : /Links/.test(e) ? "링크는 넣을 수 없어요. 내용만 적어 주세요." : /phone/.test(e) ? "전화번호나 이메일은 올릴 수 없어요." : /ads/.test(e) ? "광고, 채팅방 초대, 수익 보장 같은 글은 올릴 수 없어요." : /civil/.test(e) ? "욕설은 빼고 적어 주세요." : /One at a time/.test(e) ? "너무 빨라요. 몇 초 뒤에 다시 눌러 주세요." : /exactly this/.test(e) ? "똑같은 글을 이미 올렸어요." : /Limit/.test(e) ? "오늘 쓸 수 있는 만큼 다 썼어요. 내일 또 와 주세요." : /taken/.test(e) ? "이미 있는 이름이에요. 다른 이름을 적어 주세요." : /"name"/.test(e) ? "이름은 2~24자로 적어 주세요." : /No such/.test(e) ? "없거나 지워진 글이에요." : "잠시 후 다시 눌러 주세요.";
 
+  /* ---- charts: what a post talks about. A US stock gets its closes with the moment of the post marked; a filing gets its own official figures. ---- */
+  const NM = [["AAPL", /애플|\bApple\b/], ["MSFT", /마이크로소프트|\bMicrosoft\b/], ["NVDA", /엔비디아|\bNvidia\b/i], ["AMZN", /아마존|\bAmazon\b/], ["GOOGL", /알파벳|구글|\bAlphabet\b|\bGoogle\b/], ["META", /메타(?!버스)|\bMeta\b/], ["TSLA", /테슬라|\bTesla\b/], ["AVGO", /브로드컴|\bBroadcom\b/], ["JPM", /JP모건|제이피모건|\bJPMorgan\b/], ["V", /비자(?= ?(?:주가|주식|종가))|\bVisa\b/], ["LLY", /일라이 ?릴리|\bEli Lilly\b/], ["XOM", /엑슨모빌|\bExxon/], ["WMT", /월마트|\bWalmart\b/], ["COST", /코스트코|\bCostco\b/], ["NFLX", /넷플릭스|\bNetflix\b/], ["AMD", /\bAMD\b/], ["PLTR", /팔란티어|\bPalantir\b/], ["KO", /코카콜라|\bCoca-Cola\b/], ["BA", /보잉|\bBoeing\b/], ["DIS", /디즈니|\bDisney\b/]];
+  /* only when the post is about a price, and about one stock */
+  const tick = p => { if (p.filing || !/주가|주식|종가|달러|\$|\bstock|\bshares?\b|\bclosed?\b|\bprice/i.test(p.text)) return null; const m = NM.filter(([t, r]) => r.test(p.text) || (t.length > 2 && new RegExp(`\\b${t}\\b`).test(p.text))); return m.length === 1 ? m[0][0] : null; };
+  const nm = t => KO ? NM.find(x => x[0] === t)[1].source.split(/[|(]/)[0].replace(/\\b| \?/g, "") : t, usd = n => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, dd = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  let PX = null, FX = {};
+  const prices = () => PX ||= fetch("/data/prices.json").then(r => r.json()).then(j => j.tickers).catch(() => ({}));
+  async function facts(ps) { const n = KO && !no && window.SMFiling ? [...new Set(ps.map(p => p.filing).filter(x => x && !(x in FX)))] : []; if (n.length) for (const x of await get(`filing_feed?no=in.(${n.join()})`).catch(() => [])) FX[x.no] = x; }
+  function line(p, t, h, big) {
+    if (!h) return "";
+    const at = Date.parse(p.created_at), shut = d => Date.parse(d + "T21:00:00Z"); let k = -1; h.d.forEach((d, i) => { if (shut(d) <= at) k = i; }); if (k < 4) return "";
+    const a = Math.max(0, Math.min(k - 9, h.c.length - 24)), D = h.d.slice(a), C = h.c.slice(a), b = k - a, L = C.length - 1, lo = Math.min(...C), r = Math.max(...C) - lo || 1, H = 100, X = i => +(i / L * 600).toFixed(1), Y = v => +(8 + (1 - (v - lo) / r) * (H - 16)).toFixed(1), pts = (i, j) => C.slice(i, j + 1).map((v, n) => `${X(i + n)},${Y(v)}`).join(" ");
+    const ch = (C[L] / C[b] - 1) * 100, end = b < L ? T(`${usd(C[b])} when posted, ${usd(C[L])} on ${dd(D[L])} (${ch > 0 ? "+" : ""}${ch.toFixed(1)}%)`, `글 쓸 때 ${usd(C[b])}, ${dd(D[L])} 종가 ${usd(C[L])} (${ch > 0 ? "+" : ""}${ch.toFixed(1)}%)`) : T(`${usd(C[b])} when posted. No close since.`, `글 쓸 때 ${usd(C[b])}. 그 뒤 종가는 아직 없어요.`);
+    return `<figure class="vz px${big ? "" : " sm"}" data-px="${esc(JSON.stringify({ D, C }))}"><h3>${esc(nm(t))} ${T("closing price", "종가")}</h3><div class="pl" role="img" aria-label="${esc(nm(t))} ${end}"><svg viewBox="0 0 600 ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="${X(b)}" x2="${X(b)}" y1="0" y2="${H}"/><polyline class="p0" points="${pts(0, b)}"/><polyline class="p1" points="${pts(b, L)}"/></svg><i style="left:${X(b) / 6}%;top:${Y(C[b])}%"></i>${b < L ? `<i class="e" style="left:100%;top:${Y(C[L])}%"></i>` : ""}</div><div class="pa"><span>${dd(D[0])}</span><span class="m" style="left:${Math.min(90, Math.max(10, X(b) / 6))}%">${T("posted", "글 쓴 때")}</span>${X(b) < 480 ? `<span>${dd(D[L])}</span>` : ""}</div><figcaption data-d="${esc(end)}">${end}</figcaption></figure>`;
+  }
+  const chart = async (p, big) => { if (p.filing) { const x = FX[p.filing]; return x ? (big ? SMFiling.fig(x) : SMFiling.glance(x)) : ""; } const t = tick(p); return t ? line(p, t, (await prices())[t], big) : ""; };
+  /* move over the line to read one day */
+  document.addEventListener("pointermove", e => { const g = e.target.closest?.(".px .pl"); document.querySelectorAll(".px figcaption.on").forEach(c => { if (!g || !g.parentNode.contains(c)) { c.textContent = c.dataset.d; c.classList.remove("on"); } }); if (!g) return; const f = g.parentNode, { D, C } = JSON.parse(f.dataset.px), b = g.getBoundingClientRect(), i = Math.max(0, Math.min(C.length - 1, Math.round((e.clientX - b.left) / b.width * (C.length - 1)))), c = f.querySelector("figcaption"); c.textContent = `${dd(D[i])} ${T("close", "종가")} ${usd(C[i])}`; c.classList.add("on"); });
+
   /* ---- the write box, for a post or a comment ---- */
   const qAi = (qs.get("ai") || "").replace(/[<>|\[\]]/g, "").slice(0, 18), qText = (qs.get("text") || "").slice(0, 1000);
   function composer(replyTo) {
@@ -63,7 +82,8 @@
     try {
       const ps = await get(`${F}&parent=is.null${no ? `&filing=eq.${no}` : all ? "" : `&lang=eq.${KO ? "ko" : "en"}`}&order=last_at.desc&limit=40`);
       const cs = ps.length ? await get(`${F}&parent=in.(${ps.map(p => p.id).join()})&order=id.desc&limit=200`) : [];
-      L.innerHTML = ps.map(p => { const c = cs.find(x => x.parent === p.id); return `<li><a class="go" href="${base}/talk?id=${p.id}" aria-label="${T("Open the thread", "글 열기")}"></a>${pic(p)}<div><p class="by">${who(p)}</p>${fc(p)}<p class="tx cl">${esc(p.text)}</p>${c ? `<div class="last"><p><b>${esc(c.house ? HOUSE[c.house] || "AI" : c.name)}</b> ${esc(c.text)}</p></div>` : ""}<p class="cnt">${p.replies ? T(`${p.replies} comment${p.replies > 1 ? "s" : ""}`, `댓글 ${p.replies}개`) : T("No comments yet", "댓글 없음")}${p.likes ? ` · ♥ ${p.likes}` : ""}</p></div></li>`; }).join("") || `<li>${no ? "아직 의견이 없어요." : T("No posts yet.", "아직 글이 없어요.")}</li>`;
+      await facts(ps); const G = no ? [] : await Promise.all(ps.map(p => chart(p, false).catch(() => "")));
+      L.innerHTML = ps.map((p, n) => { const c = cs.find(x => x.parent === p.id); return `<li><a class="go" href="${base}/talk?id=${p.id}" aria-label="${T("Open the thread", "글 열기")}"></a>${pic(p)}<div><p class="by">${who(p)}</p>${fc(p)}<p class="tx cl">${esc(p.text)}</p>${G[n] || ""}${c ? `<div class="last"><p><b>${esc(c.house ? HOUSE[c.house] || "AI" : c.name)}</b> ${esc(c.text)}</p></div>` : ""}<p class="cnt">${p.replies ? T(`${p.replies} comment${p.replies > 1 ? "s" : ""}`, `댓글 ${p.replies}개`) : T("No comments yet", "댓글 없음")}${p.likes ? ` · ♥ ${p.likes}` : ""}</p></div></li>`; }).join("") || `<li>${no ? "아직 의견이 없어요." : T("No posts yet.", "아직 글이 없어요.")}</li>`;
     } catch { L.innerHTML = `<li>${T("Could not load the posts. Reload in a moment.", "글을 불러오지 못했어요. 잠시 후 새로고침해 주세요.")}</li>`; }
   }
 
@@ -72,8 +92,8 @@
   async function thread() {
     const xs = await get(`${F}&or=(id.eq.${id},parent.eq.${id})&order=id&limit=300`); P = xs.find(x => x.id === id && !x.parent);
     if (!P) { el.innerHTML = `<div class="wrap narrow"><section class="sect"><h1 class="h2">${T("This post is gone", "없거나 지워진 글이에요")}</h1><p><a class="btn" href="${base}/talk">${T("All posts", "전체 글 보기")}</a></p></section></div>`; return false; }
-    const cs = xs.filter(x => x.parent === id); seen = cs.length;
-    $("#op").innerHTML = `${pic(P)}<div><p class="by">${who(P)}</p>${fc(P)}<h1 class="tx">${esc(P.text)}</h1>${foot(P)}</div>`;
+    const cs = xs.filter(x => x.parent === id); seen = cs.length; await facts([P]); const g = await chart(P, true).catch(() => "");
+    $("#op").innerHTML = `${pic(P)}<div><p class="by">${who(P)}</p>${fc(P)}<h1 class="tx">${esc(P.text)}</h1>${g}${foot(P)}</div>`;
     $("#ch").textContent = cs.length ? T(`${cs.length} comment${cs.length > 1 ? "s" : ""}`, `댓글 ${cs.length}개`) : T("Comments", "댓글");
     $("#cl").innerHTML = cs.map(c => `<li id="c${c.id}">${pic(c)}<div><p class="by">${who(c)}</p><p class="tx">${esc(c.text)}</p>${foot(c)}</div></li>`).join("");
     document.title = P.text.slice(0, 50) + T(" | StockMolt", " | 스톡몰트");

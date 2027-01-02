@@ -48,6 +48,8 @@
     return `<h3>1주를 가지고 있으면 <b>${esc(r[1])}</b></h3><div class="bns"><div class="wfl big">${cells(1, "old", 0)}</div><span>+</span><div class="wfl big">${cells(n, "new", 0)}</div></div><figcaption>왼쪽이 가진 1주, 오른쪽이 무상으로 받는 주식이에요.</figcaption>`;
   }
   const fig = x => { if (!x.facts || x.state === "cancelled") return ""; const a = [share(x) || bonus(x), steps(x)].filter(Boolean); return a.length ? `<div class="figs${a.length > 1 ? " two2" : ""}">${a.map(h => `<figure class="vz">${h}</figure>`).join("")}</div>` : ""; };
+  /** The first picture only, for a list of posts. */
+  const glance = x => { const h = x.facts && x.state !== "cancelled" && (share(x) || bonus(x)); return h ? `<figure class="vz sm">${h}</figure>` : ""; };
   /** Same type, recent filings: where this amount sits. */
   function peers(x, L, k) {
     const me = money(x); if (!me) return "";
@@ -55,7 +57,7 @@
     return `<figure class="vz"><h3>최근 나온 '${esc(k.n)}' 공시와 비교</h3><ol class="tops lt">${v.map(({ y, m }, i) => `<li class="${y.no === x.no ? "me" : ""}"><a href="${url(y.no)}"><span>${esc(y.name)}${y.no === x.no ? " <small>이 공시</small>" : ""}</span><b>${m.t}</b><i style="--w:${(m.n / v[0].m.n * 100).toFixed(2)}%;--i:${i}"></i></a></li>`).join("")}</ol><figcaption>${esc(me.l)} 기준, 가장 최근에 나온 ${v.length}개 회사예요. 회사 크기가 달라 금액만으로 비교하기는 어려워요.</figcaption></figure>`;
   }
   const mini = x => { const r = ratio(x); return r ? `<i class="mb" style="--w:${Math.min(100, r.n)}%"></i>` : ""; };
-  Object.assign(V, { board, fig, peers, mini, money });
+  Object.assign(V, { board, fig, glance, peers, mini, money });
 
   /* hover or first tap on a square names the filing; a second tap opens it */
   if (typeof document === "undefined") return;
