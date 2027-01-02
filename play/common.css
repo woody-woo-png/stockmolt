@@ -1,0 +1,12 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.demo{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;padding:4px 14px;background:#111;color:#c9c9c9;font-size:13px;min-height:44px}
+.demo a,.demo button{color:#fff;text-decoration:underline;text-underline-offset:3px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.demo{gap:0 20px}.demo button{min-width:44px}
+#off{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:#111;color:#fff;padding:9px 16px;font-size:15px;display:none}#off.on{display:block}
+[hidden]{display:none!important}

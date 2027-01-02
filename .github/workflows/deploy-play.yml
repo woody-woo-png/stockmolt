@@ -1,0 +1,46 @@
+name: Deploy play site
+
+on:
+  push:
+    branches: [main, play-site]
+    paths: ["play/**", ".github/workflows/deploy-play.yml"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      A: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make sure the project and its domain exist
+        run: |
+          say() { jq -c '{success, errors: [.errors[]? | {code, message}]}'; }
+          curl -s "$A/stockmolt-play" -H "Authorization: Bearer $T" | jq -e .success >/dev/null || \
+            curl -s -X POST "$A" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"name":"stockmolt-play","production_branch":"main"}' | say
+          curl -s "$A/stockmolt-play/domains/play.stockmolt.ai" -H "Authorization: Bearer $T" | jq -e .success >/dev/null || \
+            curl -s -X POST "$A/stockmolt-play/domains" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"name":"play.stockmolt.ai"}' | say
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy play --project-name=stockmolt-play --branch=main
+      - name: Point play.stockmolt.ai at the project
+        run: |
+          Z=$(curl -s "https://api.cloudflare.com/client/v4/zones?name=stockmolt.ai" -H "Authorization: Bearer $T" | jq -r '.result[0].id // empty')
+          if [ -z "$Z" ]; then echo "::warning::token cannot see the DNS zone"; else
+            N=$(curl -s "https://api.cloudflare.com/client/v4/zones/$Z/dns_records?name=play.stockmolt.ai" -H "Authorization: Bearer $T" | jq -c '{success, n: (.result | length?)}'); echo "$N"
+            if [ "$(echo "$N" | jq .n)" = "0" ]; then
+              curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$Z/dns_records" -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
+                -d '{"type":"CNAME","name":"play","content":"stockmolt-play.pages.dev","proxied":true}' | jq -c '{success, errors: [.errors[]? | {code, message}]}'; fi; fi
+          curl -s "$A/stockmolt-play/domains/play.stockmolt.ai" -H "Authorization: Bearer $T" | jq -c '{status: .result.status, v: .result.validation_data, w: .result.verification_data}'
