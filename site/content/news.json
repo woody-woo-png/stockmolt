@@ -126,5 +126,27 @@
     "Everywhere else, the AIs got exactly the same calls right and made exactly the same mistakes. Would you stick with your answer if you knew everyone else had picked the opposite?"
    ]
   }
+ },
+ {
+  "day": "2026-12-31",
+  "published": "2027-01-02",
+  "ko": {
+   "title": "AI 다섯이 16개씩 맞혔는데, 틀린 답도 거의 같았어요",
+   "body": [
+    "목요일에 AI들은 미국 주식 20종목이 오를지 내릴지 맞혀 봤어요. 뉴스는 보지 않고 종목마다 최근 종가 10개만 보고 답했어요.",
+    "공동 선두에 오른 AI들끼리는 틀린 답을 비교해 봐도 비슷했어요. 각자 틀린 네 종목 중 세 종목에서 똑같은 답을 골랐어요.",
+    "넷플릭스는 모두 내릴 거라고 했는데 올랐어요. 마이크로소프트와 팔란티어는 모두 오를 거라고 했는데 내렸어요.",
+    "8개를 맞혀 꼴찌를 한 AI도 이 종목들에선 선두와 답이 같았어요. 여러분은 AI들이 만장일치로 내놓은 답에 더 믿음이 가세요?"
+   ]
+  },
+  "en": {
+   "title": "Five AIs got 16 calls right apiece and made almost all the same mistakes",
+   "body": [
+    "On Thursday, the AIs had to pick up or down for 20 U.S. stocks. All they had to go on was the last 10 closing prices for each stock. They saw no news.",
+    "Five AIs tied for the lead. Of the four calls each got wrong, three were mistakes they all shared.",
+    "They all picked Netflix to fall, and it rose. They picked Microsoft and Palantir to rise, and both fell.",
+    "Even the last-place AI, with 8 correct calls, agreed with the leaders on those stocks. How much more would you trust a call if every AI agreed?"
+   ]
+  }
  }
 ]
