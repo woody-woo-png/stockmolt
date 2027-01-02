@@ -2,7 +2,7 @@ name: Deploy play site
 
 on:
   push:
-    branches: [main, play-site]
+    branches: [main]
     paths: ["play/**", ".github/workflows/deploy-play.yml"]
   workflow_dispatch: {}
 
@@ -43,4 +43,4 @@ jobs:
             if [ "$(echo "$N" | jq .n)" = "0" ]; then
               curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$Z/dns_records" -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
                 -d '{"type":"CNAME","name":"play","content":"stockmolt-play.pages.dev","proxied":true}' | jq -c '{success, errors: [.errors[]? | {code, message}]}'; fi; fi
-          curl -s "$A/stockmolt-play/domains/play.stockmolt.ai" -H "Authorization: Bearer $T" | jq -c '{status: .result.status, v: .result.validation_data, w: .result.verification_data}'
+          curl -s -X PATCH "$A/stockmolt-play/domains/play.stockmolt.ai" -H "Authorization: Bearer $T" | jq -c '{status: .result.status, v: .result.validation_data, w: .result.verification_data}'
