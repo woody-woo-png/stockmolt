@@ -56,9 +56,13 @@ declare o int; b int; t timestamptz:=play_now(); u date:=(t at time zone 'utc'):
   if p_do='hold' then
     perform 1 from play_food where id=p_key and eaten_at is null; if not found then return json_build_object('ok',false,'why','gone'); end if;
     o:=play_once('hold',p_key::text,p_vid,2000); if o<0 then return json_build_object('ok',false,'why','busy'); end if;
-    update play_mark set ms=least(coalesce(ms,2400),greatest(1,least(2400,p_look))) where kind='hold' and key=p_key::text and vid=p_vid returning ms into b;
-    if o>0 then update play_food set held=held+1 where id=p_key returning held into x; else select held into x from play_food where id=p_key; end if;
-    return (select json_build_object('ok',true,'n',x,'new',o>0,'best',b,'of',count(*),'beat',count(*) filter(where ms>b)) from play_mark where kind='hold' and vid<>p_vid and ms is not null and at>now()-interval '1 day');
+    -- An old page sends no time (0): that must not become a record.
+    if p_look between 1 and 2400 then update play_mark set ms=least(coalesce(ms,2400),p_look) where kind='hold' and key=p_key::text and vid=p_vid; end if;
+    if o>0 and not exists(select 1 from play_mark where kind='eat' and key=u::text and vid=p_vid) then update play_food set held=held+1 where id=p_key; end if;
+    select held into x from play_food where id=p_key;
+    select min(ms) into b from play_mark where kind='hold' and vid=p_vid and at>now()-interval '1 day';
+    -- One row per person, not per dish.
+    return (select json_build_object('ok',true,'n',x,'best',b,'of',count(*),'beat',count(*) filter(where q.ms>b)) from (select min(ms) ms from play_mark where kind='hold' and vid<>p_vid and ms is not null and at>now()-interval '1 day' group by vid)q);
   elsif p_do='eat' then
     perform pg_advisory_xact_lock(7101);
     select * into f from play_food where id=p_key and eaten_at is null and started_at<=t; if not found then return json_build_object('ok',false,'why','gone'); end if;
@@ -73,7 +77,7 @@ declare o int; b int; t timestamptz:=play_now(); u date:=(t at time zone 'utc'):
     insert into play_pose values(lt::date,p_vid,p_key,p_look,c2,t) on conflict(shot,vid) do update set pose=excluded.pose,look=excluded.look; return json_build_object('ok',true);
   elsif p_do='gate' then
     if p_off not between -720 and 840 then raise exception 'bad request'; end if;
-    lt:=(t at time zone 'utc')+make_interval(mins=>p_off); if extract(hour from lt)<18 then o:=play_once('early',lt::date::text,p_vid,300); return json_build_object('ok',false,'why','early','n',(select count(*) from play_mark where kind='early' and at>now()-interval '1 day' and at<=(select at from play_mark where kind='early' and key=lt::date::text and vid=p_vid))); end if;
+    lt:=(t at time zone 'utc')+make_interval(mins=>p_off); if extract(hour from lt)<18 then o:=play_once('early',lt::date::text,p_vid,300); if o<0 then return json_build_object('ok',false,'why','busy'); end if; return json_build_object('ok',false,'why','early','n',(select count(*) from play_mark where kind='early' and at>now()-interval '1 day' and at<=(select at from play_mark where kind='early' and key=lt::date::text and vid=p_vid))); end if;
     perform pg_advisory_xact_lock(7102);
     if exists(select 1 from play_gate where vid=p_vid and at>t-interval '14 hours') then return json_build_object('ok',false,'why','again'); end if; o:=play_once('gate',lt::date::text,p_vid,300); if o<1 then return json_build_object('ok',false,'why',case when o<0 then 'busy' else 'again' end); end if;
     select coalesce(max(n),0)+1 into x from play_gate where day=lt::date and cc=c2; insert into play_gate values(lt::date,c2,x,p_vid,t); return json_build_object('ok',true,'n',x);
